@@ -7053,3 +7053,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Verificati 385 file build, nove componenti NSIS e tre backup; runtime e funzioni verificati, nessun artefatto personale. AuditShell Windows passato. Firma effettiva NotSigned. Nessuna installazione personale, Android o nuova chiamata AI; compressione invariata e build unica.
 - **Follow-up:** Commit e push di tutte le modifiche pubblicabili, bozza e pubblicazione autorizzata con verifica dei tre asset remoti. Upgrade Windows temporaneo, UAC e SmartScreen restano non collaudati.
 - **File coinvolti:** DECISIONI.md, STRUTTURA_PROGETTO.md, docs/quality/esportazione-musica-qna-2026-11-30.md, docs/publishing/aggiornamenti-windows.md, dist (ignorato)
+
+## D-0641 — Materiali PDF locali esclusi dalla pubblicazione dei sorgenti
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** privacy
+- **Decisione:** Conservare in posizione i tre PDF non versionati comparsi dopo il commit della release ed escluderne la cartella soltanto tramite .git/info/exclude locale. Non aggiungere file o nomi personali alla repository pubblica e non modificare i binari gia caricati.
+- **Motivazione:** Il controllo di checkout pulito ha bloccato la pubblicazione. I materiali non fanno parte dei sorgenti o del pacchetto generale; le regole local-first vietano di includere dati personali nei file versionati.
+- **Impatto:** Nessun file spostato, cancellato o pubblicato. Applicazione, note della versione e asset restano quelli del commit cb787e06146b127f9f5224f6ac2bda183e3a91fc. Solo registro documentale aggiuntivo e regola Git locale reversibile.
+- **Follow-up:** Pubblicare il solo aggiornamento documentale e completare la bozza con source-commit originale dopo verifica dell antenato e dei file applicativi invariati.
+- **File coinvolti:** DECISIONI.md, .git/info/exclude (solo locale, non versionato)
