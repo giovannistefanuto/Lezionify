@@ -96,4 +96,20 @@ Blockmap: 363.368 byte; manifesto: 3.596 byte. ASAR:
 `92f060fddbd0abcd458449b32b48dc8c2fe3b84e271b0f7760da53b5a841775e`.
 Firma effettiva NotSigned. Binari conservati senza ricostruzione per l'upload.
 D-0640 registra esiti e limiti: upgrade Windows temporaneo, UAC e SmartScreen
-non collaudati; nessuna installazione personale. Pubblicazione ancora da verificare.
+non collaudati; nessuna installazione personale.
+
+## Pubblicazione verificata
+
+[v0.10.0](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.10.0)
+è pubblica e stabile latest, sul commit dei binari
+`cb787e06146b127f9f5224f6ac2bda183e3a91fc`.
+[CI Windows](https://github.com/giovannistefanuto/Lezionify/actions/runs/46409549327)
+completamente verde su quel commit. Helper `prepare`, `publish --source-commit`
+e `verify` completati: tre asset uploaded con digest API e dimensioni identici
+ai locali; tag sullo SHA atteso e manifesto anonimo identico byte per byte.
+
+Il commit documentale `e5fb628` registra soltanto la protezione locale dei PDF
+comparsi dopo il commit sorgente. Non sono entrati in Git, pacchetto o upload.
+Applicazione e note della versione invariate, nessuna ricostruzione dei binari.
+D-0642 registra la pubblicazione. Audio e dati personali invariati; nessuna
+installazione o modifica del lavoro AI già in corso nell'app personale.

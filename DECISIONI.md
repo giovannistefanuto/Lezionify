@@ -7064,3 +7064,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessun file spostato, cancellato o pubblicato. Applicazione, note della versione e asset restano quelli del commit cb787e06146b127f9f5224f6ac2bda183e3a91fc. Solo registro documentale aggiuntivo e regola Git locale reversibile.
 - **Follow-up:** Pubblicare il solo aggiornamento documentale e completare la bozza con source-commit originale dopo verifica dell antenato e dei file applicativi invariati.
 - **File coinvolti:** DECISIONI.md, .git/info/exclude (solo locale, non versionato)
+
+## D-0642 — Windows 0.10.0 pubblicata e verificata
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata v0.10.0 sul commit cb787e06146b127f9f5224f6ac2bda183e3a91fc, con gate completo locale e CI Windows 46409549327 verdi. Tre asset uploaded con dimensioni e digest identici ai locali, release stabile latest e manifesto pubblico anonimo identico byte per byte; tag pubblico sul commit dei binari.
+- **Motivazione:** Completare le otto richieste operative autorizzate distribuendo esattamente la build collaudata, senza ricostruzioni dopo packaging o upload. Le altre chat risultano concluse o fermate; i PDF personali comparsi dopo il commit restano locali secondo D-0641.
+- **Impatto:** Aggiornamento disponibile agli utenti. Setup 353318593 byte SHA256 065a788b0af4a520b9aecc9b7026c2ef45367d9486da5eed28eac23a4c8d8b15; blockmap 363368 byte e manifesto 3596 byte verificati. L aggiornamento documentale e5fb628 non modifica applicazione o note; helper publish usa source-commit originale con controllo antenato. Nessuna installazione personale.
+- **Follow-up:** Pubblicare il riepilogo documentale e verificare HEAD sul remoto. Restano soltanto i limiti noti delle note: firma assente, upgrade Windows temporaneo non collaudato, snapshot Q&A disponibili dalle nuove domande e coda YouTube di sessione.
+- **File coinvolti:** DECISIONI.md, STRUTTURA_PROGETTO.md, docs/quality/esportazione-musica-qna-2026-11-30.md, docs/publishing/aggiornamenti-windows.md

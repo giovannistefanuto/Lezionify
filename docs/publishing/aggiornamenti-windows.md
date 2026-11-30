@@ -19,8 +19,17 @@ verificati. Build unica e compressione invariata; AuditShell passato.
 | `latest.yml` | 3596 | `3ab3356f925670a5811c9724766fc5f763e35251b4829729a7bc7b405bfd221b` |
 
 Firma effettiva NotSigned. Upgrade su Windows temporaneo, UAC e SmartScreen
-non collaudati; nessuna installazione personale. Asset locali pronti, pubblicazione
-in corso: l'aggiornamento non va dichiarato disponibile prima della verifica pubblica.
+non collaudati; nessuna installazione personale.
+
+D-0642: [v0.10.0](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.10.0)
+pubblica, stabile latest e verificata. Tag sul commit della build
+`cb787e06146b127f9f5224f6ac2bda183e3a91fc`, con
+[CI Windows verde](https://github.com/giovannistefanuto/Lezionify/actions/runs/46409549327).
+Tre asset uploaded con dimensioni e digest API identici ai locali; manifesto
+pubblico anonimo identico byte per byte. Aggiornamento disponibile agli utenti.
+La decisione documentale `e5fb628` successiva al packaging non modifica app o
+note; pubblicazione completata con source-commit originale verificato dall'helper.
+Nessun PDF personale aggiunto al commit o al pacchetto.
 
 
 ## Release 0.8.0 — 25 novembre 2026

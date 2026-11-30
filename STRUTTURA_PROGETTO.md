@@ -2,7 +2,7 @@
 
 ## Stato attuale
 
-Windows 0.10.0 preparata e verificata il 30 novembre, pubblicazione in corso: esportazione diretta
+Windows 0.10.0 pubblicata e verificata il 30 novembre: esportazione diretta
 per lezione e dialogo unico filtrabile (`PdfExportDialog`, selezione esplicita
 anche fra corsi), coda sequenziale in `YoutubeAudioService`, lettore locale
 parcheggiato nel documento fuori dalla scheda Musica e caricamento immediato
