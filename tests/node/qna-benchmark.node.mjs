@@ -4,11 +4,19 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { CANDIDATES, loadCredentials, redact, endpoint, requestPayload, parseDuration, visibleAnswer, sseEvents, streamRequest, normalizeUsage, waitingMs, canReserve, actualCharge, screenAnswer, summarize } from '../../tools/qna_benchmark_core.mjs'
-import { createJobs } from '../../tools/qna_benchmark.mjs'
+import { createJobs, remainingJobs } from '../../tools/qna_benchmark.mjs'
 import { buildContext, buildMessages } from '../fixtures/qna-benchmark/context.mjs'
 import { terminalCheckpoint, reservedAttempts, missingAttemptCheckpoint, sessionDelay } from '../../tools/qna_benchmark_checkpoint.mjs'
 
 const credentials = { groq: 'test-groq-secret-123456789', cloudflare: 'test-cloudflare-secret-123456789', account: 'a'.repeat(32) }
+test('new runs select only historical budget skips, preserving successes and ambiguous attempts', () => {
+  const jobs = createJobs('extended').slice(0, 6)
+  const records = jobs.map((job, i) => ({ jobId: job.id, candidateId: job.candidateId,
+    status: i < 3 ? 'skipped' : 'success', errorCategory: ['daily_budget', 'interrupted_attempt_unknown', 'candidate_disabled'][i % 3] }))
+  assert.deepEqual(remainingJobs(jobs, records, 2048, 2048), [jobs[0]])
+  assert.throws(() => remainingJobs(jobs, records, 1024, 2048), /historical_output_mismatch/)
+  assert.throws(() => remainingJobs(jobs, [...records, records[0]], 2048, 2048), /duplicate_historical_job/)
+})
 const messages = [{ role: 'user', content: 'Test sintetico' }]
 const event = data => `data: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`
 const response = (text, chunkSize = 7) => {

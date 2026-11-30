@@ -552,8 +552,8 @@ export default function App() {
         {!showMemoPage && mainView === 'collections' && <Suspense fallback={<LazyFallback />}><ErrorBoundary fallbackTitle="Errore nelle raccolte"><CollectionsWorkspace configuredModel={settings.model} collectionId={selectedCollectionId} archived={collectionsArchived} onSelectCollection={(id, archived = false) => { setSelectedCollectionId(id); setCollectionsArchived(archived) }} /></ErrorBoundary></Suspense>}
         {!showMemoPage && mainView === 'archive' && (
           <ErrorBoundary fallbackTitle="Errore nel caricamento dell'archivio lezioni">
-            <ArchiveSearch query={searchQuery} onChange={setSearchQuery} order={searchOrder} onOrderChange={setSearchOrder} inputRef={searchInputRef} />
             <LectureList
+              search={<ArchiveSearch query={searchQuery} onChange={setSearchQuery} order={searchOrder} onOrderChange={setSearchOrder} inputRef={searchInputRef} />}
               selectedCourse={selectedCourse}
               isArchivedCourse={isSelectedCourseArchived}
               courses={courseDefinitions}

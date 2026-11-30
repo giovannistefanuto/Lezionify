@@ -190,6 +190,7 @@ const archiveApi: ArchiveApi = {
   listQnaImages: () => ipcRenderer.invoke('archive:list-qna-images'),
   readQnaImage: id => ipcRenderer.invoke('archive:read-qna-image', id),
   deleteQnaImages: selection => ipcRenderer.invoke('archive:delete-qna-images', selection),
+  prepareQnaRequest: (id, thread, options) => ipcRenderer.invoke('archive:prepare-qna', id, thread, options),
   generateQnaResponse: (
     lectureId: string,
     thread: QnaThread,

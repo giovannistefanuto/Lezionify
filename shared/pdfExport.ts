@@ -1,4 +1,5 @@
 export type PdfExportRequest =
+  | { kind: 'selection'; lectureIds: string[]; language: 'it' | 'en' }
   | { kind: 'lecture'; lectureId: string; language: 'it' | 'en' }
   | {
       kind: 'course'
@@ -36,8 +37,8 @@ export function validatePdfExportRequest(value: unknown): PdfExportRequest {
   )
     throw new Error('Opzione laboratorio PDF non valida.')
   if (
-    request.kind === 'course' &&
-    request.lectureIds !== undefined &&
+    (request.kind === 'course' || request.kind === 'selection') &&
+    (request.kind === 'selection' || request.lectureIds !== undefined) &&
     (!Array.isArray(request.lectureIds) ||
       !request.lectureIds.length ||
       request.lectureIds.length > 10000 ||
@@ -47,6 +48,7 @@ export function validatePdfExportRequest(value: unknown): PdfExportRequest {
       ))
   )
     throw new Error('Selezione delle lezioni PDF non valida.')
+  if (request.kind === 'selection') return request
   if (
     request.kind === 'lecture' &&
     typeof request.lectureId === 'string' &&
@@ -83,5 +85,5 @@ export function pdfExportFileName(
   const day = Number.isNaN(date.getTime())
     ? 'Data_non_disponibile'
     : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-  return `${request.kind === 'lecture' ? 'Lezione' : 'Corso'}_${part(request.kind === 'lecture' ? document.lectures[0].title : request.courseCode)}_${request.language.toUpperCase()}_${day}.pdf`
+  return `${request.kind === 'lecture' ? 'Lezione' : 'Corso'}_${part(request.kind === 'lecture' ? document.lectures[0].title : request.kind === 'course' ? request.courseCode : document.title)}_${request.language.toUpperCase()}_${day}.pdf`
 }

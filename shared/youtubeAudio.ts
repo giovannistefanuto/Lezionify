@@ -1,8 +1,9 @@
-export type YoutubeAudioPhase = 'missing' | 'downloading' | 'converting' | 'ready' | 'error'
+export type YoutubeAudioPhase = 'missing' | 'queued' | 'downloading' | 'converting' | 'ready' | 'error'
 export interface YoutubeAudioItem {
   videoId: string
   phase: YoutubeAudioPhase
   progress?: number
+  queuePosition?: number
   durationSeconds?: number
   error?: string
 }

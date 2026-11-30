@@ -26,13 +26,13 @@ export async function preparePdfExport(
   const request = validatePdfExportRequest(value)
   const all = await source.listLectures()
   if (
-    request.kind === 'course' &&
+    (request.kind === 'course' || request.kind === 'selection') &&
     request.lectureIds?.some(
       (id) =>
         !all.some(
           (lecture) =>
             lecture.id === id &&
-            (lecture.courseCode ?? 'Senza corso') === request.courseCode
+            (request.kind === 'selection' || (lecture.courseCode ?? 'Senza corso') === request.courseCode)
         )
     )
   )
@@ -43,6 +43,7 @@ export async function preparePdfExport(
     .filter((lecture) =>
       request.kind === 'lecture'
         ? lecture.id === request.lectureId
+        : request.kind === 'selection' ? request.lectureIds.includes(lecture.id)
         : (lecture.courseCode ?? 'Senza corso') === request.courseCode &&
           (request.lectureIds
             ? request.lectureIds.includes(lecture.id)
@@ -78,7 +79,7 @@ export async function preparePdfExport(
       'Nessuna dispensa disponibile nella lingua scelta.'
     )
   return {
-    title: request.kind === 'course' ? request.courseCode : entries[0].title,
+    title: request.kind === 'course' ? request.courseCode : request.kind === 'selection' ? 'Lezioni selezionate' : entries[0].title,
     language: request.language,
     lectures: entries
   }

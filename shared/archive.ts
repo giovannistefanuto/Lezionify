@@ -210,6 +210,7 @@ export interface PublishingStatus {
 }
 
 export interface QnaMessage {
+  request?: import('./qnaPrompt').QnaRequest
   model?: string
   thinking?: 'HIGH' | 'predefinito'
   attachmentIds?: string[]
@@ -713,6 +714,7 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   listQnaImages: () => Promise<import('./qnaImages').QnaImage[]>
   readQnaImage: (id: string) => Promise<{ image: import('./qnaImages').QnaImage; data: string }>
   deleteQnaImages: (selection: import('./qnaImages').QnaImageDeletion) => Promise<number>
+  prepareQnaRequest: (lectureId: string, thread: QnaThread, options: Omit<import('./qnaPrompt').QnaRequest, 'systemInstruction' | 'question' | 'attachmentIds' | 'attachmentPages'>) => Promise<import('./qnaPrompt').QnaRequest>
   generateQnaResponse: (
     lectureId: string,
     thread: QnaThread,

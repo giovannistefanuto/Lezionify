@@ -153,6 +153,9 @@ export function validateMermaidSource(source: string): string {
       return line
     }).join('\n')
   }
+  // Mermaid math uses double-dollar delimiters even inside quoted labels.
+  // Normalize only paired inline math in labels, leaving stored source intact.
+  normalized = normalized.replace(/"([^"\r\n]*)"/g, (_label, text: string) => '"' + text.replace(/(?<![\\$])\$(?!\$)([^$\r\n]+)\$(?!\$)/g, (_match, formula: string) => '$$' + formula + '$$') + '"')
   const supportsStaticStyles = /^(?:(?:graph|flowchart)\s+|stateDiagram-v2\b)/i.test(firstDefinition)
   for (const line of normalized.split(/\r?\n/)) {
     if (
@@ -172,10 +175,33 @@ export function validateMermaidSource(source: string): string {
 }
 
 export function isSafeMermaidSvg(svg: string): boolean {
-  return (
-    svg.startsWith('<svg') &&
-    !/<script\b|\bon\w+\s*=|javascript:|<foreignObject\b/i.test(svg)
-  )
+  if (!svg.startsWith('<svg') || /<script\b|\bon\w+\s*=|javascript:/i.test(svg)) return false
+  const objects = svg.match(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi) ?? []
+  if ((svg.match(/<foreignObject\b/gi) ?? []).length !== objects.length) return false
+  if (objects.length && !/<math[\s>]/i.test(svg)) return false
+  return objects.every(object => {
+    if (/(?:href|src)\s*=|url\s*\(|expression\s*\(/i.test(object)) return false
+    const allowed = new Set(['foreignobject', 'div', 'span', 'p', 'strong', 'em', 'math', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'mtext', 'mspace', 'mfrac', 'msup', 'msub', 'msubsup', 'munder', 'mover', 'munderover', 'msqrt', 'mroot', 'mtable', 'mtr', 'mtd', 'menclose', 'mpadded', 'mphantom', 'mstyle', 'br'])
+    return [...object.matchAll(/<\/?([a-z][\w:-]*)\b/gi)].every(match => allowed.has(match[1].toLowerCase()))
+  })
+}
+
+/** Preserve readable math spacing and contrast on explicitly colored nodes. */
+function finishMermaidSvg(svg: string): string {
+  if (!isSafeMermaidSvg(svg)) throw new Error('Il renderer ha prodotto un risultato non sicuro.')
+  if (!svg.includes('<math')) return svg
+  const document = new DOMParser().parseFromString(svg, 'image/svg+xml')
+  for (const node of document.querySelectorAll('.node')) {
+    const shape = node.querySelector('rect, polygon, path')
+    const fill = /(?:^|;)\s*fill:\s*(#[a-f0-9]{6})/i.exec(shape?.getAttribute('style') ?? '')?.[1]
+    const bright = fill && [1, 3, 5].reduce((sum, offset, index) => sum + Number.parseInt(fill.slice(offset, offset + 2), 16) * [0.2126, 0.7152, 0.0722][index], 0) > 150
+    for (const label of node.querySelectorAll('.nodeLabel')) {
+      if (fill) {
+        for (const part of [label, ...label.querySelectorAll('span, math')]) part.setAttribute('style', `${part.getAttribute('style') ?? ''};color:${bright ? '#18211f' : '#f4faf6'} !important`)
+      }
+    }
+  }
+  return new XMLSerializer().serializeToString(document.documentElement)
 }
 
 /** Export a separate light rendering; never capture the dark reading surface. */
@@ -184,11 +210,11 @@ export async function mermaidPng(source: string): Promise<Uint8Array> {
   const svg = await enqueueRender(async () => {
     const { default: mermaid } = await import('mermaid')
     mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
-      maxTextSize: MAX_SOURCE_LENGTH, maxEdges: 300, htmlLabels: false, theme: 'default',
+      maxTextSize: MAX_SOURCE_LENGTH, maxEdges: 300, htmlLabels: definition.includes('$$'), theme: 'default',
       secure: ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'suppressErrorRendering', 'maxEdges', 'theme', 'themeCSS', 'themeVariables', 'fontFamily', 'altFontFamily'] })
     const result = await mermaid.render(`ipad-${crypto.randomUUID()}`, definition)
     if (!isSafeMermaidSvg(result.svg)) throw new Error('Schema non esportabile.')
-    return result.svg
+    return finishMermaidSvg(result.svg)
   })
   await document.fonts.ready
   const element = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement
@@ -197,7 +223,7 @@ export async function mermaidPng(source: string): Promise<Uint8Array> {
   const width = Math.ceil(box[2] * 2) + 32, height = Math.ceil(box[3] * 2) + 32
   if (width > 12000 || height > 12000 || width * height > 24_000_000) throw new Error('Schema troppo grande per iPad.')
   element.setAttribute('width', String(box[2])); element.setAttribute('height', String(box[3]))
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(element)], { type: 'image/svg+xml' }))
+  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(element))}`
   try {
     const image = new Image()
     image.src = url
@@ -273,7 +299,7 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
             suppressErrorRendering: true,
             maxTextSize: MAX_SOURCE_LENGTH,
             maxEdges: 300,
-            htmlLabels: false,
+            htmlLabels: definition.includes('$$'),
             theme: isDark ? 'dark' : 'default',
             ...(printing ? {
               themeVariables: { fontSize: '14px' },
@@ -314,13 +340,13 @@ export function MermaidDiagram({ source }: MermaidDiagramProps) {
                 const candidateSize = dimensions(candidate.svg)
                 // Require a material improvement; keep the original when neither layout fits.
                 if (isSafeMermaidSvg(candidate.svg) && candidateSize && originalSize &&
-                  mermaidPrintScale(candidateSize[2], candidateSize[3]) > mermaidPrintScale(originalSize[2], originalSize[3]) + 0.05) return candidate.svg
+                  mermaidPrintScale(candidateSize[2], candidateSize[3]) > mermaidPrintScale(originalSize[2], originalSize[3]) + 0.05) return finishMermaidSvg(candidate.svg)
               } catch {
                 // A valid original remains available if the optional layout fails.
               }
             }
           }
-          return result.svg
+          return finishMermaidSvg(result.svg)
         })
         if (!cancelled) setSvg(renderedSvg)
       } catch (renderError) {

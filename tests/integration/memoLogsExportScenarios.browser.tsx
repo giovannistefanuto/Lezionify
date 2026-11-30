@@ -187,15 +187,14 @@ export async function runMemoLogsExportScenarios(root: Root, api: any) {
     )
     await click('Esporta')
     check(exports.length === 0, 'Opening export generated a PDF')
-    await click('Corso')
-    await click('Information Retrieval (IR)')
+    await click('Seleziona tutto')
     check(
       [
         ...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
       ].every((input) => input.checked),
       'Default selection must include labs'
     )
-    await click('Escludi laboratori')
+    await act(async () => document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click())
     await act(async () =>
       document
         .querySelector<HTMLInputElement>('input[type="checkbox"]')!
@@ -203,7 +202,7 @@ export async function runMemoLogsExportScenarios(root: Root, api: any) {
     )
     await click('Esporta')
     check(
-      JSON.stringify(exports[0].lectureIds) === JSON.stringify(['lesson']),
+      exports[0].kind === 'lecture' && exports[0].lectureId === 'lesson',
       'Manual and lab exclusions were not preserved'
     )
     check(
@@ -249,24 +248,15 @@ export async function runMemoLogsExportScenarios(root: Root, api: any) {
       'feature-test-window-size',
       false
     )
-    await click('← Indietro')
-    await click('← Indietro')
-    await click('Lezione')
-    const languages = [
-      ...document.querySelectorAll<HTMLButtonElement>('.pdf-export-row button')
-    ]
-    check(
-      languages[1].disabled,
-      'Missing English notes should not trigger translation'
-    )
-    await act(async () => languages[3].click())
-    await wait()
-    check(
-      exports.at(-1).kind === 'lecture' &&
-        exports.at(-1).lectureId === 'lab' &&
-        exports.at(-1).language === 'en',
-      'Wrong individual PDF language'
-    )
+    const language = document.querySelectorAll<HTMLSelectElement>('.pdf-export-filters select')[2]
+    await act(async () => { language.value = 'en'; language.dispatchEvent(new Event('change', { bubbles: true })) })
+    check(document.body.textContent?.includes('Dispensa mancante'), 'Missing English notes should be identified without translation')
+    await act(async () => {
+      const inputs = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+      inputs[0].click(); inputs[2].click()
+    })
+    await click('Esporta'); await wait()
+    check(exports.at(-1).kind === 'lecture' && exports.at(-1).lectureId === 'lab' && exports.at(-1).language === 'en', 'Wrong individual PDF language')
     await click('Chiudi esportazione')
     check(
       !document.querySelector('[aria-label="Esporta PDF"]'),

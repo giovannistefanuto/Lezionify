@@ -1,6 +1,24 @@
 import { expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { validateMermaidSource } from '../../src/components/MermaidDiagram'
+import { validateMermaidSource, isSafeMermaidSvg } from '../../src/components/MermaidDiagram'
+
+it('normalizes paired math only inside quoted labels without changing stored source or native double dollars', () => {
+  const source = String.raw`flowchart TD
+A["Calcola $G_t = \sum_{k=t+1}^{T} R_k$"] --> B["Già $$\theta$$"]`
+  const result = validateMermaidSource(source)
+  expect(result).toContain(String.raw`$$G_t = \sum_{k=t+1}^{T} R_k$$`)
+  expect(result).toContain(String.raw`Già $$\theta$$`)
+  expect(source).not.toContain('$$G_t')
+})
+
+it('allows only bounded MathML label markup and rejects active foreign content', () => {
+  const wrap = (label: string) => `<svg><foreignObject><div><math><mi>x</mi></math>${label}</div></foreignObject></svg>`
+  expect(isSafeMermaidSvg(wrap(''))).toBe(true)
+  for (const markup of ['<img src="https://example.com/x"/>', '<iframe/>', '<script/>', '<span onclick="alert(1)">x</span>', '<a href="https://example.com">x</a>', '<span style="background:url(https://example.com)">x</span>']) {
+    expect(isSafeMermaidSvg(wrap(markup))).toBe(false)
+  }
+  expect(isSafeMermaidSvg('<svg><foreignObject><div>ordinary HTML</div></foreignObject></svg>')).toBe(false)
+})
 
 it('normalizza solo dichiarazioni complete di nodi flowchart senza alterare etichette o direttive', () => {
   const source = 'flowchart TD\n  P ["Prediction (Policy Evaluation)"]\n  C ["Control [step]"]\n  P --> C'

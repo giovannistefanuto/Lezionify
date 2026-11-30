@@ -39,6 +39,15 @@ const source = () => ({
 })
 
 describe('PDF export from local derivations', () => {
+  it('exports an explicit selection across courses without widening it and rejects missing IDs', async () => {
+    const archive = source()
+    const result = await preparePdfExport(archive, { kind: 'selection', lectureIds: ['a', 'other'], language: 'en' })
+    expect(result.lectures.map(item => item.id)).toEqual(['a', 'other'])
+    expect(archive.readMarkdownEn.mock.calls.flat()).toEqual(['a', 'other'])
+    for (const lectureIds of [[], ['a', 'a'], ['deleted'], ['../outside']]) {
+      await expect(preparePdfExport(archive, { kind: 'selection', lectureIds, language: 'it' })).rejects.toThrow()
+    }
+  })
   it('exports only selected IDs in chronological order, including selected labs, and rejects foreign IDs', async () => {
     const archive = source()
     archive.listLectures.mockResolvedValue([

@@ -7,7 +7,7 @@ import { getFfmpegPath } from '../../electron/main/ffmpegPath'
 const id = 'mdJU5ogrPMY'
 const resolveTools = async () => ({ ytdlp: 'download-fixture', deno: 'runtime-fixture' })
 async function settled(service: YoutubeAudioService) {
-  for (let n=0;n<200;n++) { const status=await service.status(); if (!status.some(item=>['downloading','converting'].includes(item.phase))) return status; await new Promise(resolve=>setTimeout(resolve,5)) }
+  for (let n=0;n<200;n++) { const status=await service.status(); if (!status.some(item=>['queued','downloading','converting'].includes(item.phase))) return status; await new Promise(resolve=>setTimeout(resolve,5)) }
   throw new Error('Download did not finish')
 }
 function fakeRunner(): YoutubeToolRunner {
@@ -53,7 +53,9 @@ it('annulla e drena il processo prima di rimuovere lo staging, senza pubblicare 
   try {
     const service=new YoutubeAudioService(root,'unused',()=> 'ffmpeg-fixture',run,[id,'VB0xl9tem9o'],resolveTools)
     await service.download(id); await ready
-    await expect(service.download('VB0xl9tem9o')).rejects.toThrow('già in corso')
+    await service.download('VB0xl9tem9o')
+    expect((await service.status())[1]).toMatchObject({ phase: 'queued', queuePosition: 1 })
+    await service.cancel('VB0xl9tem9o')
     await service.cancel(id)
     expect(await readdir(root)).toEqual([])
     expect((await service.status())[0].phase).toBe('missing')
@@ -71,6 +73,55 @@ it('rifiuta ID estranei e strumenti alterati senza eseguire programmi', async ()
     expect((await settled(service))[0].phase).toBe('error')
     expect(run).not.toHaveBeenCalled()
   } finally { await rm(root,{recursive:true,force:true}) }
+})
+it('accoda senza duplicati, prosegue dopo un errore e ferma la coda senza avviare nuovi processi', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'youtube-queue-'))
+  const second = 'VB0xl9tem9o', third = 'BaW_jenozKc'
+  const base = fakeRunner(), starts: string[] = []
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  const runner: YoutubeToolRunner = async (exe, args, signal, line) => {
+    if (exe === 'download-fixture') {
+      const video = args.at(-1)!.split('=').at(-1)!
+      starts.push(video)
+      if (video === id) { await gate; throw new Error('Video non disponibile.') }
+    }
+    return base(exe, args, signal, line)
+  }
+  const service = new YoutubeAudioService(root, 'unused', () => 'ffmpeg-fixture', runner, [id, second, third], resolveTools)
+  try {
+    await service.download(id)
+    await Promise.all([service.download(second), service.download(second), service.download(third)])
+    expect((await service.status()).map(item => item.phase)).toEqual(['downloading', 'queued', 'queued'])
+    await service.cancel(third)
+    release()
+    const result = await settled(service)
+    expect(result.map(item => item.phase)).toEqual(['error', 'ready', 'missing'])
+    expect(starts).toEqual([id, second])
+    expect(service.isBusy()).toBe(false)
+  } finally { release(); await service.stop(); await rm(root, { recursive: true, force: true }) }
+})
+it('alla chiusura svuota le attese e drena solo il processo attivo prima di confermare', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'youtube-stop-'))
+  const second = 'VB0xl9tem9o', starts: string[] = []
+  let started!: () => void
+  const ready = new Promise<void>(resolve => { started = resolve })
+  const runner: YoutubeToolRunner = async (_exe, args, signal) => {
+    starts.push(args.at(-1)!)
+    started()
+    await new Promise<void>(resolve => signal.addEventListener('abort', () => setTimeout(resolve, 10), { once: true }))
+    signal.throwIfAborted()
+  }
+  const service = new YoutubeAudioService(root, 'unused', () => 'ffmpeg-fixture', runner, [id, second], resolveTools)
+  try {
+    await service.download(id); await ready
+    await service.download(second)
+    expect(service.isBusy()).toBe(true)
+    await service.stop()
+    expect(starts).toHaveLength(1)
+    expect(service.isBusy()).toBe(false)
+    expect((await service.status()).map(item => item.phase)).toEqual(['missing', 'missing'])
+  } finally { await service.stop(); await rm(root, { recursive: true, force: true }) }
 })
 it('verifica con FFmpeg reale che l’MP3 derivato sia decodificabile e abbia durata positiva', async () => {
   const root=await mkdtemp(join(tmpdir(),'youtube-ffmpeg-')), ffmpeg=getFfmpegPath()

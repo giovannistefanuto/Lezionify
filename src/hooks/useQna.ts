@@ -142,7 +142,8 @@ export function useQna(lectureId: string | null) {
     includeOtherQna = false,
     responseLength: 'brief' | 'medium' | 'long' = 'brief',
     searchOnline = false,
-    thinkDeeper = false
+    thinkDeeper = false,
+    sourceIndex?: number
   ) => {
     if (preparingUpdate.current || !lectureId || running.current || adding.current || !text.trim()) return false
     const currentThread = threads.find((t) => t.id === threadId)
@@ -153,17 +154,20 @@ export function useQna(lectureId: string | null) {
     setQnaError(null)
     setIsGeneratingQna(true)
     const lastMessage = currentThread.messages.at(-1)
-    const history = lastMessage?.role === 'user' && lastMessage.text.trim() === text.trim()
+    const source = sourceIndex === undefined ? undefined : currentThread.messages[sourceIndex]
+    const history = sourceIndex !== undefined ? currentThread.messages.slice(0, sourceIndex) : lastMessage?.role === 'user' && lastMessage.text.trim() === text.trim()
       ? currentThread.messages.slice(0, -1) : currentThread.messages
     const requestThread: QnaThread = {
       ...currentThread,
+      attachmentIds: source?.request?.attachmentIds ?? currentThread.attachmentIds,
       messages: [
         ...history,
-        { role: 'user', text: text.trim(), timestamp: new Date().toISOString(), ...(currentThread.attachmentIds?.length ? { attachmentIds: [...currentThread.attachmentIds] } : {}) }
+        { role: 'user', ...(source?.request ? { request: { ...source.request, thinkDeeper: true } } : {}), text: text.trim(), timestamp: new Date().toISOString(), ...((source?.request?.attachmentIds ?? currentThread.attachmentIds)?.length ? { attachmentIds: [...(source?.request?.attachmentIds ?? currentThread.attachmentIds ?? [])] } : {}) }
       ],
       updatedAt: new Date().toISOString()
     }
-    const base = threads.map((t) => (t.id === threadId ? requestThread : t))
+    const displayThread = sourceIndex === undefined ? requestThread : { ...currentThread, messages: [...currentThread.messages, requestThread.messages.at(-1)!] }
+    const base = threads.map((t) => (t.id === threadId ? displayThread : t))
     setThreads(
       base.map((t) =>
         t.id === threadId
@@ -178,6 +182,8 @@ export function useQna(lectureId: string | null) {
       )
     )
     try {
+      const userMessage = requestThread.messages.at(-1)!
+      if (!userMessage.request && window.archive.prepareQnaRequest) userMessage.request = await window.archive.prepareQnaRequest(owner, requestThread, { useFullContext, includeOtherQna, responseLength, searchOnline, thinkDeeper })
       await window.archive.saveQnaThreads(owner, base)
       const res = await window.archive.generateQnaResponse(
         owner,
@@ -278,6 +284,12 @@ export function useQna(lectureId: string | null) {
     qnaStatuses,
     createThread,
     sendMessage,
+    regenerateMessage: async (threadId: string, index: number) => {
+      const message = latestThreads.current.find(thread => thread.id === threadId)?.messages[index]
+      if (!message || message.role !== 'user' || !message.request) return false
+      const request = message.request
+      return sendMessage(threadId, message.text, request.useFullContext, request.includeOtherQna, request.responseLength, request.searchOnline, true, index)
+    },
     deleteThread,
     attachImages,
     removeImage,

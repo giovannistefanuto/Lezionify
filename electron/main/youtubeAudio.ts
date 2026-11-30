@@ -52,6 +52,8 @@ interface Job { id: string; controller: AbortController; item: YoutubeAudioItem;
 export class YoutubeAudioService {
   private lock = new AsyncMutex()
   private active: Job | null = null
+  private queue: string[] = []
+  private stopping = false
   private errors = new Map<string, string>()
   private verified = new Map<string, string>()
   private ids: Set<string>
@@ -96,6 +98,8 @@ export class YoutubeAudioService {
   async status(): Promise<YoutubeAudioItem[]> {
     return Promise.all([...this.ids].map(async videoId => {
       if (this.active?.id === videoId) return { ...this.active.item }
+      const position = this.queue.indexOf(videoId)
+      if (position >= 0) return { videoId, phase: 'queued' as const, queuePosition: position + 1 }
       const recording = await this.recording(videoId)
       return recording ? { videoId, phase: 'ready' as const, durationSeconds: recording.durationSeconds } :
         { videoId, phase: this.errors.has(videoId) ? 'error' as const : 'missing' as const, error: this.errors.get(videoId) }
@@ -113,31 +117,45 @@ export class YoutubeAudioService {
   async download(value: unknown): Promise<YoutubeAudioItem[]> {
     const id = this.id(value)
     await this.lock.runExclusive(async () => {
-      if (await this.recording(id)) return
-      if (this.active) {
-        if (this.active.id === id) return
-        throw new Error('Un download è già in corso. Attendi oppure annullalo.')
-      }
+      if (this.stopping) throw new Error('Chiusura download in corso.')
+      if (this.active?.id === id || this.queue.includes(id) || await this.recording(id)) return
       this.errors.delete(id)
-      const job: Job = { id, controller: new AbortController(), item: { videoId: id, phase: 'downloading', progress: 0 }, done: Promise.resolve() }
-      this.active = job
-      job.done = this.perform(job).catch(error => {
-        if (!job.controller.signal.aborted) this.errors.set(id, error instanceof Error ? error.message : 'Download non riuscito.')
-      }).finally(() => { if (this.active === job) this.active = null })
+      this.queue.push(id)
+      this.advance()
     })
     return this.status()
   }
+  private advance(): void {
+    if (this.active || this.stopping) return
+    const id = this.queue.shift()
+    if (!id) return
+    const job: Job = { id, controller: new AbortController(), item: { videoId: id, phase: 'downloading', progress: 0 }, done: Promise.resolve() }
+    this.active = job
+    job.done = this.perform(job).catch(error => {
+      if (!job.controller.signal.aborted) this.errors.set(id, error instanceof Error ? error.message : 'Download non riuscito.')
+    }).finally(() => {
+      if (this.active === job) this.active = null
+      this.advance()
+    })
+  }
   async cancel(value: unknown): Promise<YoutubeAudioItem[]> {
-    const id = this.id(value), job = this.active
-    if (job?.id === id) { job.controller.abort(); await job.done }
-    this.errors.delete(id)
+    const id = this.id(value)
+    await this.lock.runExclusive(async () => {
+      this.queue = this.queue.filter(value => value !== id)
+      const job = this.active
+      if (job?.id === id) { job.controller.abort(); await job.done }
+      this.errors.delete(id)
+    })
     return this.status()
   }
-  isBusy(): boolean { return this.active !== null }
+  isBusy(): boolean { return this.active !== null || this.queue.length > 0 }
   async stop(): Promise<void> {
     await this.lock.runExclusive(async () => {
+      this.stopping = true
+      this.queue = []
       const job = this.active
       if (job) { job.controller.abort(); await job.done }
+      this.stopping = false
     })
   }
   private async tool(name: 'yt-dlp.exe' | 'deno.exe', expected: string | null): Promise<string> {

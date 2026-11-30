@@ -574,6 +574,7 @@ function registerIpcHandlers(): void {
   handle('archive:generate-study-set', (_event, id: string) =>
     archive.generateStudySet(id)
   )
+  handle('archive:prepare-qna', (_event, id, thread, options) => archive.prepareQnaRequest(id, thread, options))
   handle('archive:load-qna', (_event, id: string) =>
     archive.loadQnaThreads(id)
   )

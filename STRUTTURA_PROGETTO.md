@@ -2,6 +2,20 @@
 
 ## Stato attuale
 
+Windows 0.10.0 preparata e verificata il 30 novembre, pubblicazione in corso: esportazione diretta
+per lezione e dialogo unico filtrabile (`PdfExportDialog`, selezione esplicita
+anche fra corsi), coda sequenziale in `YoutubeAudioService`, lettore locale
+parcheggiato nel documento fuori dalla scheda Musica e caricamento immediato
+dei metadati dell'archivio con scansione in background. La ricerca vive sotto
+l'intestazione dell'elenco. `shared/qnaPrompt.ts` possiede il prompt comune a
+provider e copia; i messaggi conservano lo snapshot locale per Think e copia
+anche dopo errori. Mermaid normalizza la matematica nelle etichette e accetta
+solo il markup MathML limitato del renderer; PNG con SVG incorporato.
+La configurazione `vitest.config.ts` scopre tutti i test correnti sotto
+`tests/unit/`, evitando doppie esecuzioni dai worktree storici negli artefatti.
+Stato e prove: [interventi del 30 novembre](docs/quality/esportazione-musica-qna-2026-11-30.md).
+
+
 La 0.9.0, pubblicata e verificata il 27 novembre, aggiunge la conferma dei metadati audio
 (`shared/audioImport.ts`, `AudioImportModal`, sessione temporanea in `ArchiveService`)
 prima dell'eventuale elaborazione automatica. `documentStudyEstimate.ts` espone

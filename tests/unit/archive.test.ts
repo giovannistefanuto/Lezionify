@@ -1277,6 +1277,38 @@ describe('ScratchpadService & Quick Capture Data Persistence', () => {
 })
 
 describe('ArchiveService — QnA Key Rotation & Diagnostic Status', () => {
+  it('prepara senza chiavi una richiesta copiabile e riusa il prompt salvato dopo modifiche della fonte', async () => {
+    const root = await (await import('node:fs/promises')).mkdtemp(join(tmpdir(), 'lezionify-qna-snapshot-'))
+    const service = new ArchiveService(root)
+    try {
+      await service.initialize()
+      await service['repository'].writeLibrary({ version: 1, lectures: [{ id: 'lesson', courseCode: 'IR', title: 'Titolo originale' } as any] })
+      const markdown = vi.spyOn(service, 'readMarkdown').mockResolvedValue('Fonte originale')
+      const thread: any = { id: 'snapshot', quote: 'Citazione', messages: [{ role: 'user', text: 'Domanda?' }] }
+      const snapshot = await service.prepareQnaRequest('lesson', thread, { useFullContext: true, includeOtherQna: false, responseLength: 'medium', searchOnline: false, thinkDeeper: false })
+      expect(snapshot.systemInstruction).toContain('Fonte originale')
+      expect(snapshot.systemInstruction).toContain('Titolo originale')
+      thread.messages[0].request = snapshot
+      await service.saveQnaThreads('lesson', [thread])
+      expect((await service.loadQnaThreads('lesson'))[0].messages[0].request).toEqual(snapshot)
+      for (const attachmentIds of [undefined, 'slide', [12]]) {
+        const malformed = structuredClone(thread)
+        malformed.messages[0].request.attachmentIds = attachmentIds
+        await expect(service.saveQnaThreads('lesson', [malformed])).rejects.toThrow()
+      }
+      expect((await service.loadQnaThreads('lesson'))[0].messages[0].request).toEqual(snapshot)
+      await service.saveSettings({ apiKeys: ['synthetic-snapshot'], model: 'gemini-3.6-flash' })
+      markdown.mockResolvedValue('Fonte modificata')
+      let sent: any
+      vi.spyOn(service['geminiService'], 'generateQnaResponse').mockImplementation(async function* (params: any) { sent = params; yield 'Risposta' })
+      expect((await service.generateQnaResponse('lesson', thread, true)).success).toBe(true)
+      expect(sent.prompt).toEqual(snapshot)
+      expect(sent.prompt.systemInstruction).not.toContain('Fonte modificata')
+    } finally {
+      await (await import('../../electron/main/logger')).logger.flush()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
   it('invia altri Q&A della sola lezione richiesta esclusivamente dopo opt-in valido', async () => {
     const root = await (await import('node:fs/promises')).mkdtemp(join(tmpdir(), 'lezionify-qna-consent-'))
     const service = new ArchiveService(root)

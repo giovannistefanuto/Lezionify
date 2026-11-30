@@ -55,7 +55,7 @@ try {
   })
   writeFileSync(
     join(directory, 'index.html'),
-    '<link rel="stylesheet" href="katex.css"><link rel="stylesheet" href="test.css"><div id="root"></div><script src="test.js"></script>'
+    '<meta charset="utf-8"><link rel="stylesheet" href="katex.css"><link rel="stylesheet" href="test.css"><div id="root"></div><script src="test.js"></script>'
   )
   writeFileSync(
     join(directory, 'main.cjs'),

@@ -14,6 +14,7 @@ import { PdfExportButton } from './PdfExportButton'
 import { LectureTitleEditor } from './LectureTitleEditor'
 
 interface LectureListProps {
+  search?: React.ReactNode
   selectedCourse: string
   isArchivedCourse?: boolean
   courses?: CourseDefinition[]
@@ -79,6 +80,7 @@ function lectureDisplayTitle(
 }
 
 export function LectureList({
+  search,
   selectedCourse,
   isArchivedCourse = false,
   courses = [],
@@ -348,6 +350,7 @@ export function LectureList({
           </div>
         </div>
       </header>
+      {search}
 
       {pipelineStatus && (
         <ArchivePipelinePanel

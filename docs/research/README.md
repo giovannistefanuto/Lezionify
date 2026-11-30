@@ -12,6 +12,8 @@ Deep Research e la possibile indagine con REA; nessuna prova hardware eseguita.
 
 | Documento | Contenuto |
 | --- | --- |
+| [Backup AI — ripresa dei test](backup-ai-ripresa-2026-11-30.md) | Ripresa delle varianti e sessioni Groq sospese, pilota sintetico Mistral per italiano e inglese, confronto reasoning e limiti; stato di esecuzione nel report |
+| [Backup AI — verifica delle fonti](modelli-backup-verifica-2026-11-30.md) | Disponibilità e quote Groq, ritiro Qwen Cloudflare, Mistral Large 4 e checklist indipendente per Bellman, DLT e C++ |
 | [YouTube → MP3: librerie e integrazione](youtube-mp3-librerie-2026-11-25.md) | Confronto documentale tra yt-dlp, wrapper Node, YouTube.js, ytdl-core e pytubefix; conversione MP3, runtime, manutenzione e riuso di FFmpeg in Lezionify; nessun download o integrazione |
 | [Pilota Mistral Q&A](mistral-qna-pilota-2026-11-23.md) | Cinque domande reali, baseline Gemini storica, snapshot privati e runner separato; completato il 24 novembre per circa 0.0483 USD, valutazione e limiti documentati |
 | [Aggiornamenti automatici da GitHub](aggiornamenti-automatici-github-2026-11-15.md) | Ricerca iniziale Windows Electron/NSIS; implementazione 0.2.0, setup e limiti nella [procedura aggiornata](../publishing/aggiornamenti-windows.md) |

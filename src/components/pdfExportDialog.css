@@ -114,3 +114,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.pdf-export-filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.pdf-export-filters label { display: grid; gap: 6px; flex: 1 1 130px; font-size: 13px; }
+.pdf-export-filters select { width: 100%; min-width: 0; }
+.pdf-export-dialog button.primary-button { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.pdf-export-dialog footer small { flex: 1 1 220px; color: var(--text-muted); }
+.pdf-export-row input { accent-color: var(--primary); }

@@ -1,5 +1,28 @@
 # Aggiornamenti Windows
 
+## Windows 0.10.0 — 30 novembre 2026
+
+Esportazione diretta e filtrabile, coda YouTube, musica persistente, archivio
+immediato, formule Mermaid e richieste Q&A riproducibili: [note](../releases/0.10.0.md),
+[collaudi](../quality/esportazione-musica-qna-2026-11-30.md), D-0635–D-0640.
+Preparazione locale completa `release-20261130-121645`, cinque passaggi verdi
+con impronta dei sorgenti invariata. 1.016 unitari in tutti i 95 file correnti,
+49 Python, 52 Node e controlli desktop/build/PDF passati. Discovery corretto
+per escludere i soli checkout storici negli artefatti (D-0639).
+385 file build, nove componenti NSIS, tre backup e assenza dati personali
+verificati. Build unica e compressione invariata; AuditShell passato.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.10.0.exe` | 353318593 | `065a788b0af4a520b9aecc9b7026c2ef45367d9486da5eed28eac23a4c8d8b15` |
+| `Lezionify-Setup-0.10.0.exe.blockmap` | 363368 | `65b622b9ed8642f8f8d46da2c81425d12a4985760c096473d4c00db718974464` |
+| `latest.yml` | 3596 | `3ab3356f925670a5811c9724766fc5f763e35251b4829729a7bc7b405bfd221b` |
+
+Firma effettiva NotSigned. Upgrade su Windows temporaneo, UAC e SmartScreen
+non collaudati; nessuna installazione personale. Asset locali pronti, pubblicazione
+in corso: l'aggiornamento non va dichiarato disponibile prima della verifica pubblica.
+
+
 ## Release 0.8.0 — 25 novembre 2026
 
 YouTube locale, ritmo consigliato corretto, tempo di studio nelle informazioni

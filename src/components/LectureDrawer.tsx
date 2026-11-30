@@ -329,6 +329,7 @@ export function LectureDrawer({
     qnaStatuses,
     createThread,
     sendMessage,
+    regenerateMessage,
     deleteThread,
     attachImages,
     removeImage,
@@ -790,7 +791,7 @@ export function LectureDrawer({
                   configuredModel={settingsModel}
                   onSelectSlides={() => { setIsQnaComposing(true); setSlideSelectionRequest(value => value + 1) }}
                   isGenerating={isGeneratingQna || isAttachingImages} qnaStatus={activeThreadId ? (qnaStatuses[activeThreadId] ?? null) : null}
-                  error={qnaError} onSendMessage={sendMessage} onDeleteThread={deleteThread}
+                  error={qnaError} onSendMessage={sendMessage} onRegenerateMessage={regenerateMessage} onDeleteThread={deleteThread}
                   onClose={() => setIsQnaSidebarOpen(false)} onRemoveImage={removeImage} />
               </React.Suspense>
             ) : null}>
@@ -1373,7 +1374,7 @@ export function LectureDrawer({
                                 : null
                             }
                             error={qnaError}
-                            onSendMessage={sendMessage}
+                            onSendMessage={sendMessage} onRegenerateMessage={regenerateMessage}
                             onDeleteThread={deleteThread}
                             onRemoveImage={removeImage}
                             onClose={() => setIsQnaSidebarOpen(false)}

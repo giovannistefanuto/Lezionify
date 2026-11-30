@@ -5,7 +5,7 @@ import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
 import { getQnaModelFallbackChain, qnaThinkingLabel, qnaThinkingConfig } from '../../shared/qnaModelPolicy'
-import type { GeminiModel, QnaThread, QnaStatusUpdate } from '../../shared/archive'
+import type { GeminiModel, QnaThread, QnaMessage, QnaStatusUpdate } from '../../shared/archive'
 import '../qna.css'
 import { useNumericPreference } from '../hooks/useNumericPreference'
 import { QnaImagePreview } from './QnaImagePreview'
@@ -21,6 +21,7 @@ interface QnaSidebarProps {
   qnaStatus?: QnaStatusUpdate | null
   error: string | null
   onSendMessage: (threadId: string, text: string, useFullContext: boolean, includeOtherQna?: boolean, responseLength?: 'brief' | 'medium' | 'long', searchOnline?: boolean, thinkDeeper?: boolean) => void | boolean | Promise<void | boolean>
+  onRegenerateMessage?: (threadId: string, index: number) => unknown
   onDeleteThread: (threadId: string) => void
   onClose: () => void
   onRemoveImage?: (threadId: string, id: string) => void
@@ -74,6 +75,7 @@ export function QnaSidebar({
   qnaStatus,
   error,
   onSendMessage,
+  onRegenerateMessage,
   onDeleteThread,
   onClose,
   onRemoveImage,
@@ -263,6 +265,9 @@ export function QnaSidebar({
         {activeThread.messages.map((m, idx) => {
           // Converte i delimitatori standard LaTeX usati da Gemini in dollari (supportati da remark-math)
           const sanitizedText = normalizeDisplayMath(m.text)
+          const questionIndex = m.role === 'user' ? idx : activeThread.messages.slice(0, idx).findLastIndex(message => message.role === 'user')
+          const question = activeThread.messages[questionIndex]
+          const actions = question?.request && (m.role === 'ai' || idx === activeThread.messages.length - 1) && !(isGenerating && idx === activeThread.messages.length - 1)
 
           return (
             <div key={idx} className={`qna-message ${m.role}`}>
@@ -303,6 +308,7 @@ export function QnaSidebar({
                   </>
                 )}
               </div>
+              {actions && <QnaMessageActions question={question} canThink={supportsThinking && m.role === 'ai' && m.thinking !== 'HIGH'} busy={isGenerating} onThink={() => onRegenerateMessage?.(activeThread.id, questionIndex)} />}
             </div>
           )
         })}
@@ -362,4 +368,27 @@ export function QnaSidebar({
       </div>
     </div>
   )
+}
+
+function QnaMessageActions({ question, canThink, busy, onThink }: { question: QnaMessage; canThink: boolean; busy: boolean; onThink: () => void }) {
+  const [status, setStatus] = React.useState('')
+  const request = question.request!
+  const copy = async (imageId?: string) => {
+    try {
+      if (imageId) {
+        const { data } = await window.archive.readQnaImage(imageId)
+        const blob = await (await fetch(`data:image/png;base64,${data}`)).blob()
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      } else {
+        await navigator.clipboard.writeText(`ISTRUZIONI DI SISTEMA\n${request.systemInstruction}\n\n${request.attachmentIds.map((_id, index) => request.attachmentPages?.[index] ? `Slide allegata: pagina ${request.attachmentPages[index]}.` : `Slide allegata: ${index + 1}.`).join('\n')}\nDOMANDA\n${request.question}`)
+      }
+      setStatus(imageId ? 'Slide copiata' : 'Richiesta copiata')
+    } catch { setStatus('Copia non riuscita. Riprova.') }
+  }
+  return <footer className="qna-message-actions">
+    {canThink && <button disabled={busy} onClick={onThink}>Rigenera con Think</button>}
+    <button onClick={() => void copy()}>Copia richiesta</button>
+    {request.attachmentIds.map((id, index) => <button key={id} onClick={() => void copy(id)}>Copia slide {index + 1}</button>)}
+    {status && <span role="status">{status}</span>}
+  </footer>
 }

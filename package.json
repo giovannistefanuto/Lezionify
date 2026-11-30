@@ -1,6 +1,6 @@
 {
   "name": "lezionify",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "App desktop local-first per trasformare registrazioni universitarie in materiale di studio strutturato.",
   "author": "Giovanni",
   "private": true,
@@ -44,7 +44,7 @@
     "test:pdf-export": "node tools/run_pdf_export_regressions.cjs",
     "test:qna-real": "node tools/run_real_qna.cjs",
     "test:rag-retrieval": "node tools/evaluate_course_rag.mjs --gate",
-    "test:qna-benchmark": "node --test tests/node/qna-benchmark.node.mjs tests/node/qna-private.node.mjs",
+    "test:qna-benchmark": "node --test tests/node/qna-benchmark.node.mjs tests/node/qna-private.node.mjs tests/node/mistral_qna_test.node.mjs tests/node/backup-notes-benchmark.node.mjs",
     "benchmark:qna": "node tools/qna_benchmark.mjs",
     "benchmark:gemini-transcription": "electron tools/run_gemini_benchmark_with_app_keys.cjs",
     "audit:styles": "node tools/audit_styles.mjs",

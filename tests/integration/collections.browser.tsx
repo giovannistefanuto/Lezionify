@@ -91,7 +91,14 @@ export async function runCollectionsScenarios(root: Root) {
     await ipc.invoke('collection-test', 'wait')
     await wait(1700)
     await click('Episodio sintetico')
-    check(document.querySelector('.collection-reader .markdown-body')?.textContent?.includes('esperienza concreta'), 'Generated document missing')
+    const documentReady = () => Boolean(document.querySelector('.collection-reader .markdown-body')?.textContent?.includes('esperienza concreta'))
+    if (!documentReady()) {
+      const before = document.querySelector('.collection-reader')?.textContent ?? 'reader absent'
+      const state = await api.state()
+      const saved = await api.read(state.items[0].id)
+      await wait(300)
+      throw new Error(`Generated document missing; persisted=${Boolean(saved.markdown?.includes('esperienza concreta'))}; appearedAfterRead=${documentReady()}; before=${before.slice(0, 250)}`)
+    }
     const beforeModelChange = await ipc.invoke('collection-test', 'counters')
     await act(async () => changeConfiguredModel('synthetic-next-model')); await wait()
     check(document.querySelector('.collection-reader-shell > .collections-meta')?.textContent?.includes('Prossima scheda: synthetic-next-model'), 'Next generation model label did not update')

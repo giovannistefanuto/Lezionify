@@ -9302,3 +9302,7 @@ mark {
 .screenshot-instructions button { margin-left: 12px; }
 
 [data-theme='dark'] .audio-import-dialog { color-scheme: dark; }
+
+.content > .archive-search { margin: 0 0 18px; padding: 10px 0 16px; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: transparent; }
+.content > .archive-search > label { color: var(--text-muted); font-size: 12px; }
+.content > .archive-search .search-input { max-width: 560px; background: var(--bg-surface); }

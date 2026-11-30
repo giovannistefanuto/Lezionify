@@ -1,3 +1,4 @@
+import { buildQnaPrompt, type QnaRequest } from '../../shared/qnaPrompt'
 import type { AudioImportSelection, AudioImportMetadata } from '../../shared/audioImport'
 import { KeyUsageStore } from './ai/keyUsage'
 import { StudyHistory } from './studyHistory'
@@ -1594,7 +1595,12 @@ export class ArchiveService {
     }
   }
 
-  async scanAndSyncLibrary(): Promise<Lecture[]> {
+  private libraryScan: Promise<Lecture[]> | null = null
+  scanAndSyncLibrary(): Promise<Lecture[]> {
+    if (!this.libraryScan) this.libraryScan = this.scanAndSyncLibraryWork().finally(() => { this.libraryScan = null })
+    return this.libraryScan
+  }
+  private async scanAndSyncLibraryWork(): Promise<Lecture[]> {
     return this.repository.runExclusive(async () => {
       this.repository.invalidateCache()
       await this.storage.initialize()
@@ -1609,13 +1615,11 @@ export class ArchiveService {
           const fullAudioPath = path.join(this.storage.audioDirectory, file)
           const audioStats = await stat(fullAudioPath).catch(() => null)
           if (!audioStats?.isFile()) continue
-          const measuredDuration = await readMp3Duration(fullAudioPath).catch(
-            () => null
-          )
+          const existingLecture = library.lectures.find(l => l.audioFileName === file)
+          const measuredDuration = existingLecture?.durationSeconds !== undefined
+            ? existingLecture.durationSeconds
+            : await readMp3Duration(fullAudioPath).catch(() => null)
 
-          const existingLecture = library.lectures.find(
-            (l) => l.audioFileName === file
-          )
           if (
             existingLecture &&
             existingLecture.durationSeconds === undefined &&
@@ -2357,6 +2361,19 @@ export class ArchiveService {
     return { sources, missingTranscripts }
   }
 
+  async prepareQnaRequest(lectureId: string, thread: QnaThread, options: Omit<QnaRequest, 'systemInstruction' | 'question' | 'attachmentIds' | 'attachmentPages'>): Promise<QnaRequest> {
+    validateQnaThread(thread)
+    if (!options || ['useFullContext', 'includeOtherQna', 'searchOnline', 'thinkDeeper'].some(key => typeof options[key as keyof typeof options] !== 'boolean') || !['brief', 'medium', 'long'].includes(options.responseLength)) throw new Error('Opzioni Q&A non valide.')
+    const lecture = (await this.repository.readLibrary()).lectures.find(item => item.id === lectureId)
+    if (!lecture) throw new Error('Lezione non disponibile.')
+    const images = await this.qnaImages.forRequest(thread.attachmentIds, lectureId, thread.id)
+    const prompt = buildQnaPrompt({ ...options, thread, courseCode: lecture.courseCode, lectureTitle: lecture.title,
+      fullLectureText: options.useFullContext ? await this.readMarkdown(lectureId) ?? undefined : undefined,
+      otherQnaContext: options.includeOtherQna ? relatedQnaContext(thread, await this.loadQnaThreads(lectureId)) : undefined })
+    if (prompt.systemInstruction.length > 2_000_000) throw new Error('Contesto Q&A troppo grande.')
+    return { ...prompt, ...options, attachmentIds: [...(thread.attachmentIds ?? [])], attachmentPages: images.map(image => image.page) }
+  }
+
   async generateQnaResponse(lectureId: string, thread: unknown, useFullContext: unknown, includeOtherQna: unknown = false,
     responseLength: unknown = 'brief', searchOnline: unknown = false, thinkDeeper: unknown = false
   ): Promise<{ success: boolean; text?: string; error?: string; model?: string; thinking?: 'HIGH' | 'predefinito' }> {
@@ -2382,7 +2399,8 @@ export class ArchiveService {
       if (typeof useFullContext !== 'boolean' || typeof includeOtherQna !== 'boolean') {
         throw new Error('Opzione del contesto Q&A non valida.')
       }
-      const images = await this.qnaImages.forRequest(thread.attachmentIds, lectureId, thread.id)
+      const snapshot = thread.messages.filter(message => message.role === 'user').at(-1)?.request
+      const images = await this.qnaImages.forRequest(snapshot?.attachmentIds ?? thread.attachmentIds, lectureId, thread.id)
       const settings = await this.getSettings()
       const allManagedKeys = await this.getManagedKeys()
       const managedKeys = settings.autoRotateOnQuota
@@ -2400,12 +2418,12 @@ export class ArchiveService {
       const lecture = library.lectures.find((l) => l.id === lectureId)
 
       let fullLectureText: string | undefined = undefined
-      if (useFullContext && lecture) {
+      if (!snapshot && useFullContext && lecture) {
         const markdown = await this.readMarkdown(lectureId)
         fullLectureText = markdown ?? undefined
       }
 
-      const otherQnaContext = includeOtherQna ? relatedQnaContext(thread, await this.loadQnaThreads(lectureId)) : undefined
+      const otherQnaContext = !snapshot && includeOtherQna ? relatedQnaContext(thread, await this.loadQnaThreads(lectureId)) : undefined
 
       const totalKeysCount =
         settings.apiKeys && settings.apiKeys.length > 0
@@ -2421,10 +2439,11 @@ export class ArchiveService {
         `Avvio richiesta QnA con modello ${qnaPrimaryModel}; ragionamento ${thinkDeeper ? 'HIGH' : 'standard'}; ${images.length} slide allegate; ricerca online ${searchOnline ? 'richiesta' : 'disattivata'}.`
       )
 
-      if (Buffer.byteLength(JSON.stringify({ thread, fullLectureText, otherQnaContext, images }), 'utf8') > 18_000_000) throw new Error('Contesto troppo grande: riduci le slide o disattiva il contesto completo.')
+      if (Buffer.byteLength(JSON.stringify({ prompt: snapshot ?? buildQnaPrompt({ thread, fullLectureText, otherQnaContext, courseCode: lecture?.courseCode, lectureTitle: lecture?.title, responseLength, searchOnline }), images }), 'utf8') > 18_000_000) throw new Error('Contesto troppo grande: riduci le slide o disattiva il contesto completo.')
 
       const stream = this.geminiService.generateQnaResponse({
         signal,
+        prompt: snapshot,
         keys: managedKeys,
         model: settings.model,
         courseCode: lecture?.courseCode || null,

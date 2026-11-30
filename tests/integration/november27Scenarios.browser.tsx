@@ -1,3 +1,4 @@
+import { runNovember30Scenarios } from './november30Scenarios.browser'
 import { useFocusModeController } from '../../src/hooks/useFocusModeController'
 import React, { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
@@ -9,6 +10,7 @@ declare const require: any
 const ipc = require('electron').ipcRenderer
 const check = (condition: unknown, message: string) => { if (!condition) throw new Error(message) }
 export async function runNovember27Scenarios(root: Root, api: any) {
+  await runNovember30Scenarios(root, api)
   const previous = { ...api }
   const previousWindow = await ipc.invoke('nov27-window-state')
   const previousTheme = document.documentElement.getAttribute('data-theme')

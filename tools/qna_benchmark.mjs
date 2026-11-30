@@ -32,10 +32,14 @@ function parseArgs(args) {
     else if (arg === '--suite') options.suite = args[++i]
     else if (arg === '--run') options.run = safeId(args[++i] || '')
     else if (arg === '--max-output') options.maxOutput = Number(args[++i])
+    else if (arg === '--remaining-from') options.remainingFrom = safeId(args[++i] || '')
+    else if (arg === '--candidates') options.candidateIds = (args[++i] || '').split(',')
     else throw new BenchError('arguments_invalid')
   }
   if (!['pilot', 'main', 'extended', 'long', 'context', 'session', 'all', 'report', 'preflight'].includes(options.suite)) throw new BenchError('suite_invalid')
   if (!Number.isInteger(options.maxOutput) || options.maxOutput < 512 || options.maxOutput > 4096) throw new BenchError('output_limit_invalid')
+  if (options.candidateIds?.some(id => !CANDIDATES.some(c => c.id === id))) throw new BenchError('candidate_invalid')
+  if (options.remainingFrom === options.run) throw new BenchError('historical_run_must_be_preserved')
   return options
 }
 
@@ -64,6 +68,16 @@ export function createJobs(suite) {
   }
   if (suite === 'session' || suite === 'all') for (let i = 0; i < 20; i++) for (const candidate of CANDIDATES) add(candidate, cases[i % cases.length], i, 'session', 2000, 'middle', 'document', i * 180000)
   return jobs
+}
+
+export function remainingJobs(jobs, records, maxOutput, historicalMaxOutput) {
+  if (maxOutput !== historicalMaxOutput) throw new BenchError('historical_output_mismatch')
+  const byId = new Map(records.map(row => [row.jobId, row]))
+  if (byId.size !== records.length) throw new BenchError('duplicate_historical_job')
+  return jobs.filter(job => {
+    const old = byId.get(job.id)
+    return old?.candidateId === job.candidateId && old.status === 'skipped' && old.errorCategory === 'daily_budget'
+  })
 }
 
 function variant(base, index) {
@@ -148,7 +162,14 @@ async function run() {
     return
   }
   const credentials = loadCredentials(join(root, '.env'))
-  const jobs = createJobs(options.suite)
+  let jobs = createJobs(options.suite)
+  if (options.candidateIds) jobs = jobs.filter(job => options.candidateIds.includes(job.candidateId))
+  if (options.remainingFrom) {
+    const previous = join(artifactRoot, options.remainingFrom)
+    const manifest = readJson(join(previous, 'manifest.json'))
+    jobs = remainingJobs(jobs, recordFiles(previous), options.maxOutput, manifest?.maxOutput)
+    if (!jobs.length) throw new BenchError('no_budget_skipped_jobs')
+  }
   const signature = hash({ jobs, cases, maxOutput: options.maxOutput, core: readFileSync(join(root, 'tools/qna_benchmark_core.mjs'), 'utf8'), context: readFileSync(join(root, 'tests/fixtures/qna-benchmark/context.mjs'), 'utf8'), runner: readFileSync(fileURLToPath(import.meta.url), 'utf8'), checkpoint: readFileSync(join(root, 'tools/qna_benchmark_checkpoint.mjs'), 'utf8') })
   if (!options.live) { console.log(JSON.stringify({ dryRun: true, suite: options.suite, jobs: jobs.length, candidates: CANDIDATES.map(c => c.id), signature })); return }
 

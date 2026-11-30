@@ -89,6 +89,14 @@ export function validateQnaThread(value: unknown): asserts value is QnaThread {
     throw new Error('Conversazione Q&A non valida.')
   }
   for (const message of value.messages) {
+    if (isRecord(message) && message.request !== undefined) {
+      const request = message.request
+      if (!isRecord(request) || !Array.isArray(request.attachmentIds) || !validText(request.systemInstruction, 2_000_000) || !validText(request.question, 200_000) ||
+        !['brief', 'medium', 'long'].includes(request.responseLength as string) ||
+        ['useFullContext', 'includeOtherQna', 'searchOnline', 'thinkDeeper'].some(key => typeof request[key] !== 'boolean')) throw new Error('Richiesta Q&A non valida.')
+      validateQnaImageIds(request.attachmentIds)
+      if (request.attachmentPages !== undefined && (!Array.isArray(request.attachmentPages) || request.attachmentPages.length !== (request.attachmentIds as string[]).length || request.attachmentPages.some(page => !Number.isInteger(page) || Number(page) < 1 || Number(page) > 10000))) throw new Error('Pagine Q&A non valide.')
+    }
     if (isRecord(message)) validateQnaImageIds(message.attachmentIds)
     if (isRecord(message) && message.timestamp === undefined) {
       message.timestamp = ''

@@ -26,9 +26,8 @@ export function YoutubeLibrary({ configuration = false }: { configuration?: bool
   const entry = catalog.find(item => item.videoId === selected)!
   const tracks = overrides[selected] ?? entry.tracks
   const downloaded = local.items.find(item => item.videoId === selected)
-  const downloading = downloaded?.phase === 'downloading' || downloaded?.phase === 'converting'
+  const downloading = downloaded?.phase === 'queued' || downloaded?.phase === 'downloading' || downloaded?.phase === 'converting'
   const activeDownload = local.items.find(item => item.phase === 'downloading' || item.phase === 'converting')
-  const anyDownload = Boolean(activeDownload)
   const ready = downloaded?.phase === 'ready'
   const localAction = async (start = 0) => {
     if (ready) {
@@ -37,9 +36,9 @@ export function YoutubeLibrary({ configuration = false }: { configuration?: bool
     }
     else await local.download(selected)
   }
-  const actionLabel = ready ? 'Riproduci' : downloading ? downloaded.phase === 'converting' ? 'Conversione…' : `Download${downloaded.progress !== undefined ? ` ${downloaded.progress}%` : '…'}` : 'Scarica in locale'
+  const actionLabel = ready ? 'Riproduci' : downloaded?.phase === 'queued' ? `In coda · ${downloaded.queuePosition}` : downloading ? downloaded.phase === 'converting' ? 'Conversione…' : `Download${downloaded.progress !== undefined ? ` ${downloaded.progress}%` : '…'}` : 'Scarica in locale'
   const localButton = (start = 0, title = entry.title) => <button type="button" className="music-primary youtube-local-action"
-    aria-label={`${ready ? 'Riproduci in locale' : 'Scarica in locale'} ${title}`} disabled={local.loading || anyDownload && !ready}
+    aria-label={`${ready ? 'Riproduci in locale' : 'Scarica in locale'} ${title}`} disabled={local.loading || downloading}
     onClick={() => void localAction(start)}><MusicIcon name={ready ? 'play' : 'download'} size={16} />{actionLabel}</button>
   useEffect(() => {
     alive.current = true
@@ -79,6 +78,12 @@ export function YoutubeLibrary({ configuration = false }: { configuration?: bool
     <section className="youtube-detail" aria-label={`Tracce di ${entry.title}`}>
       <div className="youtube-detail-heading"><div><span className="music-source-label"><span className="youtube-brand-icon"><MusicIcon name="play" size={12} /></span>YouTube</span><h3>{entry.title}</h3><p>{tracks.length ? `${tracks.length} tracce · scegli da dove iniziare` : 'Apri il video completo oppure aggiungi i tuoi timestamp.'}</p></div><button type="button" className="music-primary youtube-play" disabled={busy} onClick={() => void open(0)}><MusicIcon name="play" size={18} /> Apri su YouTube <MusicIcon name="external" size={14} /></button>{localButton()}</div>
       <YoutubeLocalPlayer />
+      <section className="youtube-download-queue" aria-label="Coda download">
+        {local.items.filter(item => item.phase === 'queued' || item.phase === 'error').map(item => <div className="youtube-download-status" key={item.videoId}>
+          <span>{catalog.find(entry => entry.videoId === item.videoId)?.title} · {item.phase === 'queued' ? `In coda · ${item.queuePosition}` : item.error}</span>
+          <button className="music-text-button" onClick={() => void (item.phase === 'queued' ? local.cancel(item.videoId) : local.download(item.videoId))}>{item.phase === 'queued' ? 'Rimuovi dalla coda' : 'Riprova download'}</button>
+        </div>)}
+      </section>
       {activeDownload && activeDownload.videoId !== selected && <div className="youtube-download-status" role="status"><span>{activeDownload.phase === 'converting' ? 'Conversione' : 'Download'} · {catalog.find(item => item.videoId === activeDownload.videoId)?.title}</span><button type="button" className="music-text-button" onClick={() => void local.cancel(activeDownload.videoId)}>Annulla download</button></div>}
       {(downloading || ready) && <div className="youtube-download-status" role="status"><span>{downloading ? `${actionLabel} · ${entry.title}` : 'Compilation disponibile offline · tutte le tracce usano lo stesso audio locale.'}</span>{downloading && <button type="button" className="music-text-button" onClick={() => void local.cancel(selected)}>Annulla download</button>}{ready && playback.videoId === selected && playback.playing && <button type="button" className="music-text-button" onClick={pauseYoutubeAudio}>Pausa</button>}</div>}
       <div className="youtube-track-heading"><span>#</span><span>TITOLO</span><span>INIZIO</span><span /></div>

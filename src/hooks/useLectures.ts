@@ -30,6 +30,8 @@ export function useLectures() {
   const [lectures, setLectures] = useState<Lecture[]>([])
   const [archivedCourseCodes, setArchivedCourseCodes] = useState<string[] | null>(null)
   const [isSavingCourseArchive, setIsSavingCourseArchive] = useState(false)
+  const libraryRequest = useRef(0)
+  const initialStarted = useRef(false)
   const archiveRevision = useRef(0)
   const archiveSavePending = useRef(false)
   const [selectedCourse, setSelectedCourse] = useState<string>('tutti')
@@ -64,37 +66,45 @@ export function useLectures() {
       )
       return
     }
+    const request = ++libraryRequest.current
     setIsLoading(true)
     try {
       const revision = archiveRevision.current
       const [list, archived] = await Promise.all([
         window.archive.listLectures(), window.archive.getArchivedCourseCodes()
       ])
+      if (request !== libraryRequest.current) return
       setLectures(list)
+      setIsLoading(false)
       if (revision === archiveRevision.current) setArchivedCourseCodes(archived)
-      await refreshCourseStats()
+      void refreshCourseStats()
     } catch (err) {
       console.error('Errore lettura archivio:', err)
       setNotice('Non riesco a leggere l’archivio locale.')
     } finally {
-      setIsLoading(false)
+      if (request === libraryRequest.current) setIsLoading(false)
     }
   }, [refreshCourseStats])
 
-  const syncAndRefreshLibrary = useCallback(async (): Promise<void> => {
-    setIsLoading(true)
+  const syncAndRefreshLibrary = useCallback(async (background = false): Promise<void> => {
+    const request = ++libraryRequest.current
+    if (!background) setIsLoading(true)
     try {
       const revision = archiveRevision.current
       const [list, archived] = await Promise.all([
         window.archive.scanAndSyncLibrary(), window.archive.getArchivedCourseCodes()
       ])
+      if (request !== libraryRequest.current) return
       setLectures(list)
       if (revision === archiveRevision.current) setArchivedCourseCodes(archived)
-      await refreshCourseStats()
+      void refreshCourseStats()
     } catch {
-      await refreshLibrary()
+      if (request === libraryRequest.current) {
+        if (background) setNotice('La verifica delle cartelle non è riuscita. Le lezioni salvate restano disponibili; usa Aggiorna cartelle per riprovare.')
+        else await refreshLibrary()
+      }
     } finally {
-      setIsLoading(false)
+      if (request === libraryRequest.current) setIsLoading(false)
     }
   }, [refreshCourseStats, refreshLibrary])
 
@@ -109,8 +119,10 @@ export function useLectures() {
 
   // Initial load
   useEffect(() => {
-    void syncAndRefreshLibrary()
-  }, [syncAndRefreshLibrary])
+    if (initialStarted.current) return
+    initialStarted.current = true
+    void refreshLibrary().then(() => syncAndRefreshLibrary(true))
+  }, [refreshLibrary, syncAndRefreshLibrary])
 
   // Listen for background generation/transcription completion to keep library in sync
   useEffect(() => {

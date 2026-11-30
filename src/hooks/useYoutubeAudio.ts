@@ -22,7 +22,7 @@ export function useYoutubeAudio() {
     const invalidate = () => { generation.current++ }
     return () => { invalidate(); window.removeEventListener('focus', refresh) }
   }, [refresh])
-  const active = items.some(item => item.phase === 'downloading' || item.phase === 'converting')
+  const active = items.some(item => item.phase === 'queued' || item.phase === 'downloading' || item.phase === 'converting')
   useEffect(() => {
     if (!active) return
     const timer = setInterval(() => void refresh(), 1500)

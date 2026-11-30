@@ -6976,3 +6976,80 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile agli utenti. Setup SHA256 f4e9ea5938272f1b6d91f1c07f08830dddefa8c688119da79c3fe25f5a69477a 353318491 byte; blockmap 362116 byte e manifesto 3185 byte con digest remoti identici. Nessuna installazione personale; audio e dati invariati.
 - **Follow-up:** Pubblicare anche il riepilogo documentale e verificare HEAD sul remoto. Restano i limiti documentati su Windows temporaneo, firma e sincronizzazione Apple; nessun altro lavoro del backlog avviato.
 - **File coinvolti:** DECISIONI.md, STRUTTURA_PROGETTO.md, docs/quality/studio-import-screenshot-2026-11-27.md, docs/publishing/aggiornamenti-windows.md
+
+## D-0634 — Ripresa delle prove QnA e pilota backup dispense
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** benchmark-ai
+- **Decisione:** Completare in un run separato i soli 109 job Groq saltati per budget nel benchmark storico e provare Mistral Large 4 su tre casi sintetici di generazione italiana e traduzione inglese. Riutilizzare risultati Mistral QnA gia completi, senza reinviarli.
+- **Motivazione:** L utente richiede entrambi i confronti per scegliere un backup durante indisponibilita Gemini. Il vecchio Qwen Cloudflare e ritirato; non sostituirlo implicitamente.
+- **Impatto:** Soli strumenti e ricerca, nessuna integrazione applicativa. Fonti sintetiche per i nuovi invii, ledger e cap Groq invariati, tetto Mistral 1 USD e nessun retry automatico. Integrita della traduzione verificata con il codice corrente dell app.
+- **Follow-up:** Completare run, revisione semantica, risultati e limiti. Nessuna release applicativa per soli test; preservare modifiche concorrenti e dati personali.
+- **File coinvolti:** tools/qna_benchmark.mjs, tools/backup_notes_benchmark.mjs, tests/node/qna-benchmark.node.mjs, tests/node/backup-notes-benchmark.node.mjs, docs/research/modelli-backup-verifica-2026-11-30.md
+
+## D-0635 — Esportazione filtrabile, coda musica e richieste Q&A riproducibili
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** studio-export
+- **Decisione:** Implementare le otto richieste del 30 novembre: export diretto per lezione e dialogo unico filtrabile con selezione esplicita fra corsi; coda YouTube sequenziale tollerante agli errori; media DOM persistente; indice archivio prima della scansione; ricerca integrata; formule Mermaid; snapshot Q&A con rigenerazione Think e copia testo e slide.
+- **Motivazione:** Flusso export e conservazione delle risposte confermati in chat. Le prove native riproducono pausa alla rimozione del media e blocco del caricamento su scansione e statistiche. Snapshot locale e costruttore condiviso mantengono il prompt originale anche dopo errori del provider.
+- **Impatto:** Nessuna dipendenza o migrazione delle fonti. Q&A conserva localmente istruzioni e contesto per ogni nuova domanda. Think e copia sono espliciti; errori YouTube non bloccano gli altri download, coda non persistente fra riavvii. Mermaid ammette solo markup matematico limitato, rasterizzato con SVG incorporato. Release Windows MINOR 0.10.0 con gate completo.
+- **Follow-up:** Completare gate, controllo visivo, build unica, verifiche asset, commit e push e pubblicazione autorizzata. Nessuna installazione personale o Android; limiti nelle note 0.10.0.
+- **File coinvolti:** shared/qnaPrompt.ts, shared/archive.ts, shared/pdfExport.ts, shared/youtubeAudio.ts, electron/main, electron/preload, src, tests, docs, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml
+
+## D-0636 — Contratti export diretti e controlli visivi del renderer
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** collaudi
+- **Decisione:** Aggiornare le regressioni del drawer per richiedere export diretto della lezione in italiano e inglese. Dichiarare UTF-8 nella pagina sintetica Electron e verificare Cerca lezioni alle larghezze Windows supportate 1440, 1100 e 900 pixel. Rendere leggibile MathML sui nodi con colori espliciti senza alterare le dimensioni del layout.
+- **Motivazione:** Il primo gate passa 1998 unitari e si ferma su una vecchia aspettativa di apertura del dialogo, ora incompatibile con il requisito confermato. Le schermate mostrano contrasto matematico insufficiente e gli accenti errati nella pagina di test priva di charset; finestra applicativa e body hanno minimo 900 pixel.
+- **Impatto:** Restano tutti i controlli precedenti, adattati al nuovo contratto. Nessun pacchetto dai tentativi falliti. Una prova nativa parallela ha interferito con il focus: le successive suite desktop saranno eseguite una alla volta. Nessuna nuova dipendenza o migrazione dati.
+- **Follow-up:** Ripetere il gate completo sui sorgenti definitivi e conservare solo la build verde per packaging e pubblicazione.
+- **File coinvolti:** tests/integration/hookRegression.browser.tsx, tests/integration/november30Scenarios.browser.tsx, tests/integration/memoLogsExportScenarios.browser.tsx, tests/unit, tools/run_hook_regressions.cjs, src/components/MermaidDiagram.tsx, docs/quality/esportazione-musica-qna-2026-11-30.md
+
+## D-0637 — Diagnostica conservativa della fixture raccolte
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** test
+- **Decisione:** Conservare le asserzioni della fixture raccolte aggiungendo solo, in caso di fallimento, la distinzione fra documento persistito e lettore ancora non pronto. Nessuna modifica al codice applicativo delle raccolte e nessuna tolleranza che trasformi il fallimento in successo.
+- **Motivazione:** Il gate release-20261130-115553 passa 1999 unitari e gli altri controlli fino a Electron, dove una volta manca il documento nel lettore. La prova raccolte isolata e la successiva suite generale con riavvio passano; la causa del fallimento occasionale non e dimostrata.
+- **Impatto:** Nessun installer dai gate falliti; la pubblicazione resta subordinata a un nuovo gate completo verde. Le fonti sintetiche e il controllo del contenuto generato rimangono gli stessi.
+- **Follow-up:** Ripetere preparazione completa; se il caso ricompare usare persisted, appearedAfterRead e stato del lettore per isolare la causa prima di pubblicare.
+- **File coinvolti:** tests/integration/collections.browser.tsx, docs/quality/esportazione-musica-qna-2026-11-30.md
+
+## D-0638 — Validazione completa degli allegati nello snapshot Q&A
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** qna
+- **Decisione:** Richiedere sempre un array di identificativi allegati nello snapshot del prompt, anche vuoto. Rifiutare snapshot malformati prima di scrivere conversazioni e preservare il precedente file valido.
+- **Motivazione:** Il nuovo contratto viene letto anche dai comandi copia: un metadato incompleto non deve arrivare al renderer. Il test verifica array assente, stringa e identificativo non valido, con snapshot precedente invariato.
+- **Impatto:** Nessuna modifica delle fonti e nessuna migrazione. Test archivio e YouTube mirati verdi, 174 casi nel discovery corrente; corretti anche quattro escape superflui nel test Node concorrente senza cambiarne i valori.
+- **Follow-up:** Gate completo su sorgenti invariati, build unica e verifica degli asset prima della pubblicazione 0.10.0.
+- **File coinvolti:** electron/main/archiveValidation.ts, tests/unit/archive.test.ts, tests/node/backup-notes-benchmark.node.mjs, docs/quality/esportazione-musica-qna-2026-11-30.md
+
+## D-0639 — Discovery Vitest limitato ai test correnti del repository
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** test
+- **Decisione:** Aggiungere vitest.config.ts con include tests/unit/**/*.test.ts, preservando tutti i 95 file correnti e i due worker esistenti. Escludere dal discovery solo le copie di checkout storici conservate negli artefatti locali, senza cancellarle.
+- **Motivazione:** Il gate release-20261130-120552 fallisce sul loopback Spotify della copia 0.5.0. Comando con entrambe le copie: 37 passati e un fallimento sulla porta 43821. Copia storica da sola: 19 su 19 passati. Il discovery precedente eseguiva insieme codice corrente e storico con la stessa porta fissa.
+- **Impatto:** Confronto automatico fra discovery e filesystem: 95 file attesi, 95 scoperti, zero mancanti e zero estranei. Nessuna asserzione rimossa, nessun timeout aumentato, nessuna modifica Spotify applicativa, nessuna nuova dipendenza. Il conteggio del gate non include piu i test duplicati del vecchio worktree ignorato.
+- **Follow-up:** Ripetere gate completo, confrontare conteggio con inventario corrente e usare solo la build collaudata per packaging e release.
+- **File coinvolti:** vitest.config.ts, STRUTTURA_PROGETTO.md, docs/quality/esportazione-musica-qna-2026-11-30.md
+
+## D-0640 — Gate completo e installer Windows 0.10.0 verificati
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Adottare gli asset del rapporto release-20261130-121645, cinque passaggi verdi con impronta dei sorgenti invariata. Setup 353318593 byte SHA256 065a788b0af4a520b9aecc9b7026c2ef45367d9486da5eed28eac23a4c8d8b15. Conservare questa build e questi binari per upload.
+- **Motivazione:** Le otto richieste sono implementate e verificate. Gate: 1016 unitari in tutti i 95 file correnti, 49 Python, 52 Node, Java, Bluetooth, RAG, updater, Electron con riavvio, raccolte e Sessione compilate, PDF reali passati. Il precedente gate verde era stato fermato prima del packaging per documenti e tool concorrenti; altre chat ora concluse o fermate come richiesto.
+- **Impatto:** Verificati 385 file build, nove componenti NSIS e tre backup; runtime e funzioni verificati, nessun artefatto personale. AuditShell Windows passato. Firma effettiva NotSigned. Nessuna installazione personale, Android o nuova chiamata AI; compressione invariata e build unica.
+- **Follow-up:** Commit e push di tutte le modifiche pubblicabili, bozza e pubblicazione autorizzata con verifica dei tre asset remoti. Upgrade Windows temporaneo, UAC e SmartScreen restano non collaudati.
+- **File coinvolti:** DECISIONI.md, STRUTTURA_PROGETTO.md, docs/quality/esportazione-musica-qna-2026-11-30.md, docs/publishing/aggiornamenti-windows.md, dist (ignorato)

@@ -7,17 +7,17 @@ import './pdfExportDialog.css'
 
 export function PdfExportDialog({
   initialLanguage,
+  initialCourse,
   onClose
 }: {
   initialLanguage: 'it' | 'en'
+  initialCourse?: string
   onClose: () => void
 }) {
   const [lectures, setLectures] = useState<Lecture[]>([])
   const [courses, setCourses] = useState<Record<string, CourseDefinition>>({})
-  const [step, setStep] = useState<'kind' | 'lecture' | 'course' | 'selection'>(
-    'kind'
-  )
-  const [course, setCourse] = useState('')
+  const [course, setCourse] = useState(initialCourse ?? 'tutti')
+  const [kind, setKind] = useState('all')
   const [selected, setSelected] = useState(new Set<string>())
   const [language, setLanguage] = useState(initialLanguage)
   const [loading, setLoading] = useState(true)
@@ -60,15 +60,12 @@ export function PdfExportDialog({
   }, [load])
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
-  }, [step])
-  const entries = lectures.filter(
-    (item) => (item.courseCode ?? 'Senza corso') === course
-  )
-  const labs = entries.filter((item) => item.isLaboratory)
-  const allSelected =
-    entries.length > 0 && entries.every((item) => selected.has(item.id))
-  const allLabsSelected =
-    labs.length > 0 && labs.every((item) => selected.has(item.id))
+  }, [])
+  const entries = lectures.filter(item =>
+    (course === 'tutti' || (item.courseCode ?? 'Senza corso') === course) &&
+    (kind === 'all' || Boolean(item.isLaboratory) === (kind === 'lab')))
+  const selectedEntries = entries.filter(item => selected.has(item.id))
+  const allSelected = entries.length > 0 && selectedEntries.length === entries.length
   const codes = [
     ...new Set([
       ...Object.keys(courses),
@@ -102,11 +99,6 @@ export function PdfExportDialog({
       pending.current = false
       if (alive.current) setBusy(false)
     }
-  }
-  const back = () => {
-    setStep(step === 'selection' ? 'course' : 'kind')
-    setMessage('')
-    setError('')
   }
   const title = (lecture: Lecture) => lectureTitle(lecture, 'it') || 'Lezione'
   const date = (item: Lecture) =>
@@ -162,220 +154,49 @@ export function PdfExportDialog({
             ×
           </button>
         </header>
-        {step !== 'kind' && (
-          <button disabled={busy} onClick={back}>
-            ← Indietro
-          </button>
-        )}
-        {loading ? (
-          <p role="status">Caricamento lezioni…</p>
-        ) : (
-          <>
-            {step === 'kind' && (
-              <div className="pdf-export-kinds">
-                <button onClick={() => setStep('lecture')}>
-                  <strong>Lezione</strong>
-                  <span>Una dispensa in italiano o inglese</span>
-                </button>
-                <button onClick={() => setStep('course')}>
-                  <strong>Corso</strong>
-                  <span>Scegli le lezioni da raccogliere</span>
-                </button>
-              </div>
-            )}
-            {step === 'lecture' && (
-              <div className="pdf-export-list">
-                {!lectures.length && <p>Nessuna lezione disponibile.</p>}
-                {lectures.map((item) => (
-                  <div className="pdf-export-row" key={item.id}>
-                    <span>
-                      <strong>{title(item)}</strong>
-                      <small>
-                        {item.courseCode ?? 'Senza corso'} · {date(item)}
-                        {item.isLaboratory && ' · Laboratorio'}
-                      </small>
-                    </span>
-                    <div>
-                      {(['it', 'en'] as const).map((lang) => (
-                        <button
-                          key={lang}
-                          disabled={
-                            busy ||
-                            !(lang === 'it'
-                              ? item.markdownFileName
-                              : item.markdownEnFileName)
-                          }
-                          title={
-                            !(lang === 'it'
-                              ? item.markdownFileName
-                              : item.markdownEnFileName)
-                              ? 'Dispensa non disponibile'
-                              : undefined
-                          }
-                          onClick={() =>
-                            void run({
-                              kind: 'lecture',
-                              lectureId: item.id,
-                              language: lang
-                            })
-                          }
-                        >
-                          {lang === 'it' ? 'Italiano' : 'Inglese'}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {step === 'course' && (
-              <div className="pdf-export-list">
-                {!codes.length && <p>Nessun corso disponibile.</p>}
-                {codes.map((code) => (
-                  <button
-                    key={code}
-                    className="pdf-export-course"
-                    onClick={() => {
-                      setCourse(code)
-                      setSelected(
-                        new Set(
-                          lectures
-                            .filter(
-                              (item) =>
-                                (item.courseCode ?? 'Senza corso') === code
-                            )
-                            .map((item) => item.id)
-                        )
-                      )
-                      setStep('selection')
-                    }}
-                  >
-                    {courses[code]?.name
-                      ? `${courses[code].name} (${code})`
-                      : code}
-                  </button>
-                ))}
-              </div>
-            )}
-            {step === 'selection' && (
-              <>
-                <h3>{courses[course]?.name ?? course}</h3>
-                <div className="pdf-export-selection-actions">
-                  <button
-                    disabled={busy || !entries.length}
-                    onClick={() =>
-                      setSelected(
-                        new Set(
-                          allSelected ? [] : entries.map((item) => item.id)
-                        )
-                      )
-                    }
-                  >
-                    {allSelected ? 'Deseleziona tutto' : 'Seleziona tutto'}
-                  </button>
-                  <button
-                    disabled={busy || !labs.length}
-                    onClick={() =>
-                      setSelected((previous) => {
-                        const next = new Set(previous)
-                        for (const item of labs) {
-                          if (allLabsSelected) next.delete(item.id)
-                          else next.add(item.id)
-                        }
-                        return next
-                      })
-                    }
-                  >
-                    {allLabsSelected
-                      ? 'Escludi laboratori'
-                      : 'Includi laboratori'}
-                  </button>
-                  <span>
-                    {selected.size} di {entries.length} selezionate
-                  </span>
-                </div>
-                <div className="pdf-export-list">
-                  {!entries.length && <p>Nessuna lezione in questo corso.</p>}
-                  {entries.map((item) => (
-                    <label className="pdf-export-row" key={item.id}>
-                      <input
-                        type="checkbox"
-                        disabled={busy}
-                        checked={selected.has(item.id)}
-                        onChange={() =>
-                          setSelected((previous) => {
-                            const next = new Set(previous)
-                            if (next.has(item.id)) next.delete(item.id)
-                            else next.add(item.id)
-                            return next
-                          })
-                        }
-                      />
-                      <span>
-                        <strong>{title(item)}</strong>
-                        <small>
-                          {date(item)}
-                          {item.isLaboratory && ' · Laboratorio'}
-                          {!(language === 'it'
-                            ? item.markdownFileName
-                            : item.markdownEnFileName) &&
-                            ' · Dispensa mancante'}
-                        </small>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-                <footer>
-                  <label>
-                    Lingua{' '}
-                    <select
-                      disabled={busy}
-                      value={language}
-                      onChange={(event) =>
-                        setLanguage(event.target.value as 'it' | 'en')
-                      }
-                    >
-                      <option value="it">Italiano</option>
-                      <option value="en">Inglese</option>
-                    </select>
-                  </label>
-                  <button
-                    className="primary-button"
-                    disabled={busy || !selected.size}
-                    onClick={() =>
-                      void run({
-                        kind: 'course',
-                        courseCode: course,
-                        language,
-                        lectureIds: [...selected]
-                      })
-                    }
-                  >
-                    {busy ? 'Esportazione…' : 'Esporta'}
-                  </button>
-                </footer>
-                {entries.some(
-                  (item) =>
-                    selected.has(item.id) &&
-                    !(language === 'it'
-                      ? item.markdownFileName
-                      : item.markdownEnFileName)
-                ) && (
-                  <p>
-                    Le dispense mancanti saranno segnalate nel PDF. Se mancano
-                    tutte, scegli un’altra lingua o selezione.
-                  </p>
-                )}
-              </>
-            )}
-          </>
-        )}
+        {loading ? <p role="status">Caricamento lezioni…</p> : <>
+          <div className="pdf-export-filters">
+            <label>Materia<select value={course} disabled={busy} onChange={event => setCourse(event.target.value)}>
+              <option value="tutti">Tutte le materie</option>
+              {codes.map(code => <option key={code} value={code}>{courses[code]?.name ? `${courses[code].name} (${code})` : code}</option>)}
+            </select></label>
+            <label>Tipo<select value={kind} disabled={busy} onChange={event => setKind(event.target.value)}>
+              <option value="all">Tutte</option><option value="theory">Teoria</option><option value="lab">Laboratorio</option>
+            </select></label>
+            <label>Lingua<select value={language} disabled={busy} onChange={event => setLanguage(event.target.value as 'it' | 'en')}>
+              <option value="it">Italiano</option><option value="en">Inglese</option>
+            </select></label>
+          </div>
+          <div className="pdf-export-selection-actions">
+            <button disabled={busy || !entries.length} onClick={() => setSelected(previous => {
+              const next = new Set(previous)
+              for (const item of entries) { if (allSelected) next.delete(item.id); else next.add(item.id) }
+              return next
+            })}>{allSelected ? 'Deseleziona tutto' : 'Seleziona tutto'}</button>
+            <span>{selectedEntries.length} di {entries.length} selezionate</span>
+          </div>
+          <div className="pdf-export-list">
+            {!entries.length && <p>Nessuna lezione per questi filtri.</p>}
+            {entries.map(item => <label className="pdf-export-row" key={item.id}>
+              <input type="checkbox" disabled={busy} checked={selected.has(item.id)} onChange={() => setSelected(previous => {
+                const next = new Set(previous); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next
+              })} />
+              <span><strong>{title(item)}</strong><small>{item.courseCode ?? 'Senza corso'} · {date(item)} · {item.isLaboratory ? 'Laboratorio' : 'Teoria'}
+                {!(language === 'it' ? item.markdownFileName : item.markdownEnFileName) && ' · Dispensa mancante'}
+              </small></span>
+            </label>)}
+          </div>
+          <footer><small>Esporta solo la selezione visibile con questi filtri.</small>
+            <button className="primary-button" disabled={busy || !selectedEntries.length} onClick={() => void run(selectedEntries.length === 1 ? {
+              kind: 'lecture', lectureId: selectedEntries[0].id, language
+            } : { kind: 'selection', language, lectureIds: selectedEntries.map(item => item.id) })}>{busy ? 'Esportazione…' : 'Esporta'}</button>
+          </footer>
+          {selectedEntries.some(item => !(language === 'it' ? item.markdownFileName : item.markdownEnFileName)) && <p>Le dispense mancanti saranno segnalate nel PDF. Nessuna traduzione automatica.</p>}
+        </>}
         {error && (
           <p role="alert">
             {error}{' '}
-            {step === 'kind' && (
-              <button onClick={() => void load()}>Riprova</button>
-            )}
+            <button disabled={busy} onClick={() => void load()}>Riprova elenco</button>
           </p>
         )}
         {message && <p role="status">{message}</p>}
