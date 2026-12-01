@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import * as path from 'node:path'
+import { isKnownAudioExtension } from '../../shared/audioFormats'
 
 export const AUDIO_EXTENSION = '.mp3'
 export const FILE_NAME_PATTERN = /^(?:(?<course>[\p{L}\p{N}_-]+)\s+)?(?<year>\d{4})-(?<month>\d{2})(?<day>\d{2})-(?<hour>\d{2})-(?<minute>\d{2})-(?<second>\d{2})$/u
@@ -11,7 +12,7 @@ export interface ParsedFileName {
 }
 
 export function parseFileName(sourceFileName: string): ParsedFileName | null {
-  if (path.extname(sourceFileName).toLowerCase() !== AUDIO_EXTENSION) return null
+  if (!isKnownAudioExtension(sourceFileName)) return null
 
   const baseName = path.basename(sourceFileName, path.extname(sourceFileName))
   const match = FILE_NAME_PATTERN.exec(baseName)

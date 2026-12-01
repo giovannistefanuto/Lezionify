@@ -93,7 +93,38 @@ final class StatisticsStore {
         for (int i=0;i<days.length();i++) { JSONObject d=days.getJSONObject(i); String date=d.getString("date"); LocalDate.parse(date); if (!dates.add(date) || d.getLong("seconds") < 0 || d.getLong("seconds") > 9007199254740991L) throw new Exception(); }
         for (int i=0;i<courses.length();i++) { JSONObject course=courses.getJSONObject(i); String code=course.getString("code"); if (code.isEmpty() || code.length()>200 || !codes.add(code) || course.getInt("remaining")<0 || course.getInt("remaining")>100000) throw new Exception(); }
         if (data.has("memo")) validateMemo(data.getJSONObject("memo"));
+        if (data.has("processing")) validateProcessing(data.getJSONObject("processing"));
         return data;
+    }
+    private static void validateProcessing(JSONObject processing) throws Exception {
+        String status = processing.getString("status");
+        if (!"idle".equals(status) && !"planning".equals(status) && !"running".equals(status)
+                && !"paused".equals(status) && !"stopped".equals(status)
+                && !"completed".equals(status) && !"completed_with_errors".equals(status)) throw new Exception();
+        if (!processing.isNull("activeStage")) {
+            String stage = processing.getString("activeStage");
+            if (!"transcription".equals(stage) && !"notes".equals(stage) && !"translation".equals(stage)) throw new Exception();
+        }
+        if (!processing.isNull("startedAt")) Instant.parse(processing.getString("startedAt"));
+        Instant.parse(processing.getString("updatedAt"));
+        if (!processing.isNull("completedAt")) Instant.parse(processing.getString("completedAt"));
+        if (!processing.isNull("currentTitle") && processing.getString("currentTitle").length() > 200) throw new Exception();
+        processing.getBoolean("includeTranslation");
+        int queued = processing.getInt("queuedImports");
+        int totalTasks = processing.getInt("totalTasks");
+        int doneTasks = processing.getInt("doneTasks");
+        int remainingTasks = processing.getInt("remainingTasks");
+        int failedTasks = processing.getInt("failedTasks");
+        if (queued < 0 || queued > 100000 || totalTasks < 0 || totalTasks > 100000 || doneTasks < 0 || doneTasks > 100000
+                || remainingTasks < 0 || remainingTasks > 100000 || failedTasks < 0 || failedTasks > 100000) throw new Exception();
+        JSONObject stages = processing.getJSONObject("stages");
+        for (String name : new String[]{"transcription", "notes", "translation"}) {
+            JSONObject stage = stages.getJSONObject(name);
+            for (String field : new String[]{"total", "done", "remaining", "running", "failed", "blocked"}) {
+                int count = stage.getInt(field);
+                if (count < 0 || count > 100000) throw new Exception();
+            }
+        }
     }
     private static void validateMemo(JSONObject memo) throws Exception {
         JSONArray groups=memo.getJSONArray("groups"), todos=memo.getJSONArray("todos");

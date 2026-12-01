@@ -10,7 +10,38 @@ const weight = (item: ParagraphFeatures, factor: number, style = neutral) => Mat
 export function paragraphFeatures(text: string, formulas = 0): ParagraphFeatures {
   return { words: text.match(/[\p{L}\p{N}]+/gu)?.length ?? 0, numbers: text.match(/\d+(?:[.,]\d+)?/g)?.length ?? 0, formulas }
 }
-export function paragraphModel(samples: ParagraphSample[], day: string) {
+export interface LocalPaceAdjustment {
+  multiplier: number
+  level: number
+  trend: number
+  count: number
+}
+
+/**
+ * Bounded EWMA + damped trend on observed/expected ratios within the current document.
+ * Requires at least two completed blocks so a single outlier cannot shift the forecast.
+ */
+export function localDocumentPace(ratios: number[]): LocalPaceAdjustment {
+  const valid = ratios.filter((ratio) => Number.isFinite(ratio) && ratio > 0)
+  if (valid.length < 2) return { multiplier: 1, level: 1, trend: 0, count: valid.length }
+  const alpha = 0.45
+  const beta = 0.3
+  const phi = 0.6
+  const clamped = valid.map((ratio) => Math.max(0.5, Math.min(2, ratio)))
+  let level = clamped[0]
+  let trend = 0
+  for (let i = 1; i < clamped.length; i++) {
+    const previous = level
+    level = alpha * clamped[i] + (1 - alpha) * (level + phi * trend)
+    trend = Math.max(-0.15, Math.min(0.15, beta * (level - previous) + (1 - beta) * phi * trend))
+  }
+  const projected = level + phi * trend
+  const confidence = Math.min(0.75, (clamped.length - 1) / 5)
+  const multiplier = Math.max(0.65, Math.min(1.65, 1 + confidence * (projected - 1)))
+  return { multiplier, level, trend, count: clamped.length }
+}
+
+export function paragraphModel(samples: ParagraphSample[], day: string, currentDocument?: string) {
   const valid = samples.filter(item => Number.isFinite(item.seconds) && item.seconds >= 15 && item.seconds <= 7200 && Number.isFinite(item.words) && item.words >= 8 && Number.isFinite(item.numbers) && item.numbers >= 0 && Number.isFinite(item.formulas) && item.formulas >= 0)
   if (valid.length < 2 || valid.reduce((sum, item) => sum + item.seconds, 0) < 60) return null
   const documents = [...new Set(valid.map(item => item.document))]
@@ -48,7 +79,21 @@ export function paragraphModel(samples: ParagraphSample[], day: string) {
   const rate = median(valid.map(item => item.seconds / weight(item, factor, style)))
   const today = valid.filter(item => item.day === day)
   const adjustment = today.length >= 3 ? Math.max(0.5, Math.min(2, (median(today.map(item => item.seconds / weight(item, factor, style))) / rate - 1) * Math.min(0.7, today.length / 20) + 1)) : 1
-  return { factor, style, samples: valid.length, documents: documents.length, provisional: documents.length < 3 || valid.length < 12,
+  const currentSamples = currentDocument
+    ? valid
+        .map((item, index) => ({ item, index }))
+        .filter(({ item }) => item.document === currentDocument && item.day === day)
+        .sort((a, b) => {
+          const posA = Number.isFinite(a.item.position) ? a.item.position! : a.index
+          const posB = Number.isFinite(b.item.position) ? b.item.position! : b.index
+          return posA !== posB ? posA - posB : a.index - b.index
+        })
+        .map(({ item }) => item)
+    : []
+  const localPace = localDocumentPace(
+    currentSamples.map(item => item.seconds / Math.max(1, rate * weight(item, factor, style) * adjustment))
+  )
+  return { factor, style, localPace, samples: valid.length, documents: documents.length, provisional: documents.length < 3 || valid.length < 12,
     validationError: Number.isFinite(validationError) ? validationError : null, baselineError: Number.isFinite(baselineError) ? baselineError : null,
-    predict: (features: ParagraphFeatures) => rate * weight(features, factor, style) * adjustment }
+    predict: (features: ParagraphFeatures) => rate * weight(features, factor, style) * adjustment * localPace.multiplier }
 }

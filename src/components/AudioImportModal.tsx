@@ -30,7 +30,7 @@ export function AudioImportModal({ selection, courses, onClose, onImported }: {
     <form onSubmit={event => { event.preventDefault(); void save() }}>
       <h2 id="audio-import-title">Importa audio · Corso e registrazione</h2>
       <p>Controlla corso, data e ora prima di importare. L’elaborazione automatica, se attiva nelle Impostazioni, partirà solo dopo la conferma.</p>
-      {!files.length && <p>Nessun file MP3 nella selezione.</p>}
+      {!files.length && <p>Nessun file audio supportato nella selezione.</p>}
       {files.map((file, index) => <fieldset key={file.id} disabled={busy}>
         <legend>{file.name}</legend>
         <label>Corso <select value={file.courseCode ?? ''} onChange={event => setFiles(current => current.map((item, i) => i === index ? { ...item, courseCode: event.target.value || null } : item))}>

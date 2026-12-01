@@ -96,7 +96,15 @@ async function exercise(mode) {
     assert(getComputedStyle(document.querySelector('.session-note button')).backgroundColor === 'rgba(0, 0, 0, 0)',
       'countdown text covered by a separate opaque button')
     assert(document.querySelectorAll('.session-legend').length === 1, 'missing compact legend')
-    assert(document.querySelector('.session-day-past') && document.querySelector('[aria-current=date]'), 'today and past states missing')
+    assert(document.querySelector('[aria-current=date]'), 'today state missing')
+    if (new Date().getDate() === 1) {
+      findButton('Mese precedente').click()
+      await waitFor(() => document.querySelector('.session-day-past'), 'past states missing in previous month')
+      findButton('Mese successivo').click()
+      await waitFor(() => document.querySelector('[aria-current=date]'), 'today state missing after returning to current month')
+    } else {
+      assert(document.querySelector('.session-day-past'), 'past states missing')
+    }
     // Real app navigation: Sessione must leave the sidebar operable and preserve the selected plan.
     assert(!document.querySelector('.session-overlay').matches(':modal'), 'Sessione makes the sidebar inert')
     document.querySelectorAll('.view-toggle button')[1].click()

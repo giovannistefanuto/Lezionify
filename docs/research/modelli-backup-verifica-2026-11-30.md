@@ -132,3 +132,83 @@ all'esaurimento del budget senza usage e metadata sarebbe un'ipotesi.
 Conservare usage, modello, finish reason e tipi di chunk prima della
 validazione del testo permette la diagnosi senza memorizzare il reasoning.
 [Contratto della risposta](https://docs.mistral.ai/api/endpoint/chat).
+
+## Gemini: confronto con il default locale dichiarato
+
+Precisazione: 3.7 è il fallback/default nel codice consultato, non una lettura
+delle impostazioni personali. Il parent ha successivamente verificato il solo
+campo modello dell'app e riferisce `gemini-4-hydrogen` come scelta effettiva.
+
+La scheda ufficiale di `gemini-3.7-flash` esiste, ma dichiara il modello
+deprecato e **routing automatico delle richieste API a gemini-3.8-flash**.
+Non presentare quindi un run odierno come misura isolata di 3.7: registrare
+identificativo richiesto e `modelVersion` restituito, preservando l'eventuale
+assenza di quest'ultimo. Non è stata cambiata la configurazione dell'app.
+La scheda riporta output massimo 65.536 token e supporto low/medium/high;
+minimal non è supportato. I cap 8.192 e 16.384 sono inferiori al limite
+documentato, senza garantire che una risposta completa vi rientri.
+[Scheda ufficiale 3.7](https://aistudio.google.com/docs/models/gemini-3.7-flash).
+
+La tabella corrente conferma per 3.8 low/medium/high e default medium.
+Low/high sono quindi configurazioni confrontabili, da dichiarare esplicitamente
+e misurare separatamente; ridurre thinking può ridurre token/attesa ma non
+certifica qualità equivalente. La pagina corrente contiene anche esempi
+Interactions: i loro nomi snake_case non vanno copiati automaticamente in
+generateContent. Per il contratto locale, `@google/genai` installato è 2.19.0
+e `dist/genai.d.ts` espone `ThinkingConfig.thinkingLevel` con enum LOW/HIGH
+e `GenerateContentConfig.maxOutputTokens`. `shared/qnaModelPolicy.ts` usa già
+HIGH su generateContent; questo non dimostra un collaudo live odierno.
+[Thinking ufficiale](https://aistudio.google.com/docs/thinking).
+
+Per 3.8 Standard il listino distingue Free Tier (input/output gratuiti) e
+Paid: fino al 31 dicembre 2026 0,75 USD/M input, 3,75 USD/M output inclusi
+token thinking; dal 1 gennaio 2027 1,50 e 7,50 USD/M rispettivamente.
+Non è stato verificato il piano dell'account, il residuo o l'addebito di un
+invio. Una tabella Free non implica disponibilità o quota sufficiente nel
+progetto concreto; conservare costo equivalente e costo fatturato distinti.
+[Listino ufficiale, sezione 3.8](https://aistudio.google.com/docs/pricing#gemini-3.8-flash).
+
+### Modello effettivamente configurato: Gemini 4 Hydrogen
+
+La scheda corrente documenta `gemini-4-hydrogen`, contesto unificato
+1.048.576 token e output sincrono massimo 65.536; long decode è un percorso
+distinto. La tabella thinking indica low/medium/high/xhigh, default high.
+Low/high e cap 8.192/16.384 sono compatibili con questi limiti documentati;
+nessuna disponibilità operativa è dedotta dal catalogo.
+[Scheda Hydrogen](https://aistudio.google.com/docs/models/gemini-4-hydrogen),
+[thinking](https://aistudio.google.com/docs/thinking).
+
+Standard Hydrogen: Free input/output gratuiti; Paid 1,50 USD/M input e
+7,50 USD/M output incluso thinking. Non usare le tariffe promozionali 3.8
+per una guardia Hydrogen. Calcolo locale: tre riserve output da 8.192 più
+tre da 16.384 fanno 73.728 token, equivalenti a 0,55296 USD Paid prima
+dell'input. Un tetto di 0,50 USD non copre quindi il worst-case di tutti
+i sei invii Paid. Distinguere gruppo free configurato e costo equivalente;
+la lettura del listino non certifica il piano dell'account.
+[Listino Hydrogen](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen).
+
+### Precisazione sulla guardia di costo generateContent
+
+La guida thinking dice che il massimo comprende i thought tokens, ma la
+sezione corrente usa Interactions. Il reference generateContent descrive
+`maxOutputTokens` genericamente come massimo dei token nel candidato.
+Risposte del supporto Google confermano il limite combinato
+`candidatesTokenCount + thoughtsTokenCount` per generateContent 3.8 e 3.1 Pro;
+non è stata trovata una conferma altrettanto specifica per Hydrogen.
+Il thread 3.8 contiene anche segnalazioni utente di superamento: non sono
+una misura indipendente del nostro modello, ma impediscono di chiamare
+la riserva basata sul parametro un tetto di spesa sperimentalmente certificato.
+[Reference](https://aistudio.google.com/api-reference/generate-content),
+[supporto 3.1 Pro](https://discuss.ai.google.dev/t/gemini-3-1-pro-preview-does-maxoutputtokens-include-thinking-tokens/198591/3),
+[supporto e discussione 3.8](https://discuss.ai.google.dev/t/gemini-3-8-flash-high-does-maxoutputtokens-include-thinking-tokens/181077).
+
+Per la ripresa conservare usage e verificare la somma al primo risultato;
+un superamento richiede arresto e revisione delle riserve prima di altri invii.
+Non inventare un numeric thinkingBudget compatibile con Hydrogen.
+Il supporto nel thread 3.8 dichiara non fatturabili gli output di richieste
+HTTP non200 come 503; la guida troubleshooting non specifica la fatturazione
+e non è stata trovata una conferma puntuale separata per 429. Conservare
+la riserva in assenza di usage evita di scambiare una dichiarazione generale
+del supporto con una verifica della fattura o dell'esito di rete concreto.
+[Risposta supporto](https://discuss.ai.google.dev/t/gemini-3-8-flash-high-does-maxoutputtokens-include-thinking-tokens/181077/2),
+[troubleshooting](https://aistudio.google.com/docs/troubleshooting).

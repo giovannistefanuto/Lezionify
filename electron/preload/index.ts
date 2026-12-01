@@ -35,6 +35,7 @@ const archiveApi: ArchiveApi = {
   },
   mobileCompanion: {
     setMemoEnabled: enabled => ipcRenderer.invoke('mobile:memo', enabled),
+    setProcessingEnabled: enabled => ipcRenderer.invoke('mobile:processing', enabled),
     state: () => ipcRenderer.invoke('mobile:state'),
     configure: input => ipcRenderer.invoke('mobile:configure', input),
     pairing: () => ipcRenderer.invoke('mobile:pairing'),

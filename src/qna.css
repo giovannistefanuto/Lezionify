@@ -323,6 +323,23 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+.qna-cancel-btn {
+  background: transparent;
+  color: var(--danger, #dc2626);
+  border: 1px solid var(--danger, #dc2626);
+  border-radius: 8px;
+  padding: 0 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, opacity 0.2s;
+}
+.qna-cancel-btn:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.1);
+}
+.qna-cancel-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .qna-text-controls { display: flex; flex-shrink: 0; gap: 6px; padding: 6px 12px; align-items: center; border-bottom: 1px solid var(--border); }
 .qna-text-controls button { cursor: pointer; background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 5px; padding: 3px 8px; }

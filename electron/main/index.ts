@@ -17,6 +17,7 @@ import { app, BrowserWindow, dialog, ipcMain, protocol, Menu, shell, safeStorage
 import { ExamReminderService } from './examReminders'
 import { configureGeminiConnectivity } from './ai/connectivity'
 import { SpotifyService } from './spotify'
+import { audioMimeTypeForPlayback } from '../../shared/audioFormats'
 import { MobileCompanionService } from './mobileCompanion'
 import { spotifyItemUrl } from '../../shared/spotify'
 import { compilationUrl } from '../../shared/music'
@@ -172,10 +173,22 @@ function createWindow(): void {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('archive:video-import-progress', progress)
   })
 
+  let lastMobilePipelineRunStatus: string | null = null
+  let lastMobilePipelineSyncAt = 0
   archive.setArchivePipelineStatusCallback((status) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('archive:pipeline-progress', status)
     }
+    if (!mobileCompanion) return
+    const statusChanged = status.status !== lastMobilePipelineRunStatus
+    lastMobilePipelineRunStatus = status.status
+    const now = Date.now()
+    if (!statusChanged && now - lastMobilePipelineSyncAt < 45_000) return
+    lastMobilePipelineSyncAt = now
+    void mobileCompanion.state().then(state => {
+      if (state.enabled && state.processingEnabled) return mobileCompanion.publish()
+      return undefined
+    }).catch(() => {})
   })
 
   archive.setQnaStreamCallback((data) => {
@@ -228,9 +241,9 @@ function registerProtocols(): void {
             : `/${url.hostname}${url.pathname}`
         )
           .replace(/^\//, '')
-          .replace(/\.mp3$/, '')
+          .replace(/\.[a-z0-9]{1,8}$/i, '')
 
-        filePath = await archive.getAudioFilePath(lectureId)
+        filePath = await archive.getPlayableAudioFilePath(lectureId)
       }
 
       if (!filePath || !existsSync(filePath)) {
@@ -241,11 +254,8 @@ function registerProtocols(): void {
       const range = request.headers.get('range')
       const ext = extname(filePath).toLowerCase()
       const contentType =
-        ext === '.wav'
-          ? 'audio/wav'
-          : ext === '.m4a' || ext === '.mp4'
-            ? 'audio/mp4'
-            : 'audio/mpeg'
+        audioMimeTypeForPlayback(filePath)
+        ?? (ext === '.mp4' ? 'audio/mp4' : 'audio/mpeg')
 
       if (range) {
         const parsedRange = parseByteRange(range, fileSize)
@@ -306,6 +316,7 @@ function registerIpcHandlers(): void {
     return action(event, ...args)
   })
   mobileHandle('mobile:memo', (_event, enabled) => mobileCompanion.setMemoEnabled(enabled))
+  mobileHandle('mobile:processing', (_event, enabled) => mobileCompanion.setProcessingEnabled(enabled))
   mobileHandle('mobile:state', () => mobileCompanion.state())
   mobileHandle('mobile:configure', (_event, input) => mobileCompanion.configure(input))
   mobileHandle('mobile:pairing', () => mobileCompanion.pairing())
@@ -734,11 +745,12 @@ app.whenReady().then(async () => {
     mobileCompanion = new MobileCompanionService(join(app.getPath('userData'), 'mobile-companion.bin'), {
       available: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
       encrypt: value => safeStorage.encryptString(value), decrypt: value => safeStorage.decryptString(value)
-    }, async (includeMemo) => {
+    }, async (includeMemo, includeProcessing) => {
       const [courses, lectures, analytics, archived, scratchpad] = await Promise.all([archive.getCourses(), archive.listLectures(), archive.getStudyAnalytics(), archive.getArchivedCourseCodes(), includeMemo ? archive.getScratchpad() : Promise.resolve(undefined)])
       if (!analytics.dailyHistory) throw new Error('Storico studio non disponibile.')
       const codes = new Set([...courses.map(course => course.code), ...lectures.flatMap(lecture => lecture.courseCode ? [lecture.courseCode] : [])])
-      return { courses: [...codes].sort().map(code => ({ code, archived: archived.includes(code) })), lectures, scratchpad, dailyHistory: analytics.dailyHistory }
+      const pipelineStatus = includeProcessing ? archive.getArchivePipelineStatus() : undefined
+      return { courses: [...codes].sort().map(code => ({ code, archived: archived.includes(code) })), lectures, scratchpad, pipelineStatus, dailyHistory: analytics.dailyHistory }
     })
     const updateMobile = async () => { if ((await mobileCompanion.state()).enabled) await mobileCompanion.publish() }
     mobileTimer = setInterval(() => { void updateMobile().catch(() => {}) }, 5 * 60_000)

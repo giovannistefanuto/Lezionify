@@ -23,6 +23,11 @@
     <string name="widget_open">Apri Lezionify</string>
     <string name="widget_refresh">Aggiorna statistiche</string>
     <string name="widget_snapshot_date">Dati del %1$s</string>
+    <string name="processing_widget_title">Lezionify · Elaborazione</string>
+    <string name="processing_refresh">Aggiorna elaborazione</string>
+    <string name="processing_stage_transcription">Trascrizioni</string>
+    <string name="processing_stage_notes">Dispense / Schemi</string>
+    <string name="processing_stage_translation">Traduzioni ENG</string>
     <plurals name="widget_course_description">
         <item quantity="one">%1$s, %2$d lezione rimanente</item>
         <item quantity="other">%1$s, %2$d lezioni rimanenti</item>

@@ -179,6 +179,10 @@ export async function runVideoImportScenarios(root: Root, api: any) {
       times[0].value === '16:30' && times[1].value === '18:00',
       'Shortcut did not set 16:30–18:00'
     )
+    const enqueue = document.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    check(enqueue && !enqueue.checked, 'Video conversion must not implicitly request AI processing')
+    await act(async () => enqueue.click())
+    check(enqueue.checked, 'Explicit queue choice is not selectable')
     await require('electron').ipcRenderer.invoke(
       'capture-video-import',
       'destination-light'
@@ -207,7 +211,7 @@ export async function runVideoImportScenarios(root: Root, api: any) {
     check(
       saved[1].destination.courseCode === 'GT' &&
         saved[1].destination.startTime === '16:30' &&
-        saved[1].destination.date === '2026-10-05',
+        saved[1].destination.date === '2026-10-05' && saved[1].destination.queueAfterImport === true,
       'Wrong destination sent to archive'
     )
     check(

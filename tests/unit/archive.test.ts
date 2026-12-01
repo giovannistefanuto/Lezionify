@@ -120,8 +120,15 @@ describe('parseFileName — Edge cases & Date Validation', () => {
       expect(parseFileName('2026-0507-16-19-60.mp3')).toBeNull()
     })
 
-    it('rifiuta estensioni diverse da mp3 o stringhe vuote', () => {
-      expect(parseFileName('2026-0507-16-19-41.wav')).toBeNull()
+    it('accetta altri formati audio noti e rifiuta estensioni non audio o stringhe vuote', () => {
+      expect(parseFileName('2026-0507-16-19-41.wav')).toEqual({
+        courseCode: null,
+        recordedAt: '2026-05-07T16:19:41'
+      })
+      expect(parseFileName('RC 2026-0507-16-19-41.m4a')).toEqual({
+        courseCode: 'RC',
+        recordedAt: '2026-05-07T16:19:41'
+      })
       expect(parseFileName('2026-0507-16-19-41.txt')).toBeNull()
       expect(parseFileName('')).toBeNull()
       expect(parseFileName('   ')).toBeNull()

@@ -1,4 +1,5 @@
 import { buildQnaPrompt, type QnaPrompt } from '../../shared/qnaPrompt'
+import { geminiDirectAudioMime } from '../../shared/audioFormats'
 import { defaultClock } from './ai/geminiRequestManager'
 import { GoogleGenAI, createPartFromUri } from '@google/genai'
 import { REPETITION_INSTRUCTION, validateRepetitionAssessment } from './ai/repetitionPrompt'
@@ -62,7 +63,7 @@ Operational Constraints (Vincoli Operativi):
 - Terminologia: Usa l'Italiano come lingua principale. Includi SEMPRE la traduzione inglese per i termini tecnici alla prima occorrenza (es. 'Automa a Stati Finiti (Finite Automaton)').
 - Formule Matematiche: Scrivi SEMPRE ogni formula o simbolo matematico rigorosamente in formato LaTeX standard: $...$ per formule inline (es. $f(x) = x^2$) e $$...$$ per equazioni o blocchi isolati (es. $$\\sum_{i=1}^n x_i$$).
 - Codice: Usa blocchi di codice con syntax highlighting opportuno (\`\`\`c, \`\`\`python, \`\`\`java, ecc.).
-- Schemi Mermaid: Quando una relazione, un processo, una sequenza, uno stato o una gerarchia richiederebbero diversi paragrafi per essere compresi, aggiungi uno schema in un blocco \`\`\`mermaid. Usalo solo quando ha reale valore didattico, mai come decorazione. Sono ammessi esclusivamente flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram e mindmap. Usa identificatori semplici, etichette testuali tra virgolette, accTitle e accDescr nella lingua della dispensa. Nei flowchart puoi usare solo direttive di stile statiche nei formati style ID fill:#hex,stroke:#hex,stroke-width:2px e classDef ID fill:#hex,stroke:#hex,stroke-width:2px;, con colori esadecimali e spessore tra 0 e 12px. Non usare frontmatter, direttive click, link, HTML, linkStyle, theme o configurazioni init.
+- Schemi Mermaid: Quando una relazione, un processo, una sequenza, uno stato o una gerarchia richiederebbero diversi paragrafi per essere compresi, aggiungi uno schema in un blocco \`\`\`mermaid. Usalo solo quando ha reale valore didattico, mai come decorazione. Sono ammessi esclusivamente flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram e mindmap. Usa identificatori semplici, etichette testuali tra virgolette, accTitle e accDescr nella lingua della dispensa. Se un'etichetta contiene simboli o formule matematiche, scrivili in LaTeX tra \`$...$\` (es. \`$\\pi(a|s, \\theta)$\`, \`$G_t$\`, \`$\\hat{v}(S_t, w)$\`, \`$\\gamma^t$\`) invece di testo ASCII come \`pi\`, \`theta\`, \`G_t\` o \`v_hat\`. Nei flowchart puoi usare solo direttive di stile statiche nei formati style ID fill:#hex,stroke:#hex,stroke-width:2px e classDef ID fill:#hex,stroke:#hex,stroke-width:2px;, con colori esadecimali e spessore tra 0 e 12px. Non usare frontmatter, direttive click, link, HTML, linkStyle, theme o configurazioni init.
 
 Output Format (Formato Richiesto):
 Usa rigorosamente Markdown strutturato:
@@ -108,7 +109,7 @@ Operational Constraints (Vincoli Operativi):
 - Esercizi: Se viene svolto un esercizio, ricostruisci i passaggi logici. Se necessario integrare passaggi lacunosi per far tornare i calcoli, dichiara: "Nota: Passaggio integrato con chiarezza didattica".
 - Terminologia: Italiano con traduzione inglese tra parentesi alla prima occorrenza (es. 'Automa a Stati Finiti (Finite Automaton)').
 - Nessuna duplicazione di sezioni d'esame: NON inserire box o sezioni dedicate all'esame in questa parte (verranno gestite a livello globale).
-- Schemi Mermaid: Se chiariscono davvero un processo, una sequenza, uno stato, una struttura o una gerarchia, inserisci un blocco \`\`\`mermaid usando solo flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram o mindmap. Usa identificatori semplici, etichette tra virgolette, accTitle e accDescr in italiano. Nei flowchart puoi usare solo direttive di stile statiche nei formati style ID fill:#hex,stroke:#hex,stroke-width:2px e classDef ID fill:#hex,stroke:#hex,stroke-width:2px;, con colori esadecimali e spessore tra 0 e 12px. Non usare frontmatter, click, link, HTML, linkStyle, temi o configurazioni init. Non aggiungere schemi puramente decorativi.
+- Schemi Mermaid: Se chiariscono davvero un processo, una sequenza, uno stato, una struttura o una gerarchia, inserisci un blocco \`\`\`mermaid usando solo flowchart, sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram o mindmap. Usa identificatori semplici, etichette tra virgolette, accTitle e accDescr in italiano. Se un'etichetta contiene simboli o formule matematiche, scrivili in LaTeX tra \`$...$\` (es. \`$\\pi(a|s, \\theta)$\`, \`$G_t$\`, \`$\\hat{v}(S_t, w)$\`, \`$\\gamma^t$\`) invece di testo ASCII come \`pi\`, \`theta\`, \`G_t\` o \`v_hat\`. Nei flowchart puoi usare solo direttive di stile statiche nei formati style ID fill:#hex,stroke:#hex,stroke-width:2px e classDef ID fill:#hex,stroke:#hex,stroke-width:2px;, con colori esadecimali e spessore tra 0 e 12px. Non usare frontmatter, click, link, HTML, linkStyle, temi o configurazioni init. Non aggiungere schemi puramente decorativi.
 
 Output Format (Formato Richiesto):
 Usa Markdown strutturato (H3 per i titoli principali della sezione, H4 per sottosezioni, Bullet points).
@@ -577,7 +578,7 @@ Rules you MUST follow without exception:
 6. Preserve any GitHub-style alerts (e.g. > [!NOTE], > [!WARNING]) exactly as they are, translating only the text content inside them.
 7. Translate technical terms accurately — use established English terminology for the field (e.g. "Automa a Stati Finiti" → "Finite State Automaton").
 8. Keep inline code (\`...\`) and non-Mermaid code blocks (\`\`\`...\`\`\`) completely untouched.
-9. For every \`\`\`mermaid block, preserve the diagram type, node identifiers, arrows, relationships, static style and classDef directives and line structure exactly. Translate only human-readable labels enclosed in quotes plus accTitle and accDescr. Never add frontmatter, click, links, HTML, linkStyle, themes or init directives.`
+9. For every \`\`\`mermaid block, preserve the diagram type, node identifiers, arrows, relationships, static style and classDef directives and line structure exactly. Translate only human-readable labels enclosed in quotes plus accTitle and accDescr, keeping every LaTeX expression ($...$ or $$...$$) inside labels completely untouched. Never add frontmatter, click, links, HTML, linkStyle, themes or init directives.`
 
 
 export function formatTimecode(seconds: number): string {
@@ -1542,8 +1543,9 @@ ${sectionOutputs.join('\n\n---\n\n')}`
 
       let chunkFilePath = audioFilePath
       let isTempFile = false
+      const directMime = geminiDirectAudioMime(audioFilePath)
 
-      if (needsChunking) {
+      if (needsChunking || !directMime) {
         const audioChunker = await import('./audioChunker')
         const tempDir = tmpdir()
         chunkFilePath = join(tempDir, `chunk_${randomUUID()}.wav`)
@@ -1551,7 +1553,7 @@ ${sectionOutputs.join('\n\n---\n\n')}`
         const chunkMin = Math.round((boundary.end - boundary.start) / 60)
         if (onProgress) {
           onProgress(
-            `Estrazione parte ${chunkIdx} (${chunkMin} min)…`,
+            needsChunking ? `Estrazione parte ${chunkIdx} (${chunkMin} min)…` : 'Conversione audio temporanea in WAV per trascrizione…',
             progressPercent,
             {
               totalChunks,
@@ -1572,8 +1574,7 @@ ${sectionOutputs.join('\n\n---\n\n')}`
       const uploadedFiles: Array<{ client: GoogleGenAI; name: string }> = []
 
       try {
-        const ext = chunkFilePath.toLowerCase().split('.').pop()
-        const mimeType = ext === 'wav' ? 'audio/wav' : ext === 'm4a' ? 'audio/m4a' : 'audio/mp3'
+        const mimeType = isTempFile ? 'audio/wav' : (directMime ?? 'audio/mp3')
 
         if (onProgress) {
           onProgress(

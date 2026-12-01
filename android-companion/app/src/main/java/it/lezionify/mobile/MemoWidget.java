@@ -75,7 +75,7 @@ public class MemoWidget extends AppWidgetProvider {
     private void refresh(Context c) {
         PendingResult result=goAsync();
         new Thread(() -> { try { StatisticsStore.refresh(c.getApplicationContext()); } catch(Exception ignored) { }
-            finally { try { display(c); StatisticsWidget.display(c); } finally { result.finish(); } } }).start();
+            finally { try { display(c); StatisticsWidget.display(c); ProcessingWidget.display(c); } finally { result.finish(); } } }).start();
     }
     @Override public void onUpdate(Context c,AppWidgetManager manager,int[] ids) { display(c); refresh(c); }
     @Override public void onDeleted(Context c,int[] ids) {

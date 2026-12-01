@@ -27,6 +27,7 @@ export interface StagedFiles {
 export class FileStorageService {
   readonly rootDirectory: string
   readonly audioDirectory: string
+  readonly playbackCacheDirectory: string
   readonly transcriptDirectory: string
   readonly markdownDirectory: string
   readonly courseInfoDirectory: string
@@ -40,6 +41,7 @@ export class FileStorageService {
   constructor(rootDirectory: string) {
     this.rootDirectory = rootDirectory
     this.audioDirectory = path.join(this.rootDirectory, 'audio')
+    this.playbackCacheDirectory = path.join(this.rootDirectory, 'audio_playback_cache')
     this.transcriptDirectory = path.join(this.rootDirectory, 'transcripts')
     this.markdownDirectory = path.join(this.rootDirectory, 'markdown')
     this.courseInfoDirectory = path.join(this.rootDirectory, 'course_info')
@@ -192,6 +194,7 @@ export class FileStorageService {
     )
     const candidates = [
       path.join(this.audioDirectory, lecture.audioFileName),
+      path.join(this.playbackCacheDirectory, `${lecture.id}.mp3`),
       lecture.transcriptFileName
         ? path.join(this.transcriptDirectory, lecture.transcriptFileName)
         : null,

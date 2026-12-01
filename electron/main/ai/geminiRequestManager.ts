@@ -78,6 +78,16 @@ export interface LogicalRequestOptions<T> {
   recovery?: { maxTotalAttempts: number; modelPasses: number; passDelayMs: number }
   signal?: AbortSignal
   timeoutMs?: number
+  translationProgress?: {
+    phase: 'initial' | 'repair'
+    sectionCount: number
+    batchIndex: number
+    batchCount: number
+    batchSectionCount: number
+    completedSectionCount: number
+    remainingSectionCount: number
+    plannedRequestCount: number
+  }
   call: (apiKey: string, model: string, attemptSignal: AbortSignal) => Promise<T>
   onAttempt?: (info: RequestAttemptInfo) => void
   onRetry?: (attempt: number, delayMs: number, reason: string, keyIndex: number) => void
@@ -228,6 +238,7 @@ export class GeminiRequestManager {
       actionId: options.jobId,
       requestId: options.requestId || options.jobId,
       purpose: options.purpose,
+      translationProgress: options.translationProgress,
       outcome,
       physicalRequests: telemetry.physicalAttempts,
       distinctKeysUsed: keysUsed.length,
@@ -388,7 +399,7 @@ export class GeminiRequestManager {
       const lifecycle = (event: string, message: string, fields: Record<string, unknown> = {}) =>
         this.writeTelemetry('info', event, {
           actionId: options.jobId, requestId: options.requestId || options.jobId,
-          purpose: options.purpose, ...fields
+          purpose: options.purpose, translationProgress: options.translationProgress, ...fields
         }, message)
       const queuedItem: QueuedItem = {
         id: options.requestId || options.jobId,
@@ -444,7 +455,11 @@ export class GeminiRequestManager {
       }
 
       this.enqueue(queuedItem)
-      lifecycle('gemini_queue_enqueued', `Richiesta accodata con priorità ${priority}; ${this.queue.length} richieste in coda, ${this.activeCount} attive.`, {
+      const progress = options.translationProgress
+      const translationMessage = progress
+        ? ` ${progress.phase === 'repair' ? 'Riparazione traduzione' : 'Traduzione'}: gruppo ${progress.batchIndex} di ${progress.batchCount}, ${progress.batchSectionCount} sezioni nel gruppo; ${progress.completedSectionCount} di ${progress.sectionCount} sezioni elaborate, ${progress.remainingSectionCount} rimanenti. ${progress.plannedRequestCount} richieste pianificate${progress.phase === 'repair' ? ' incluse le correzioni note' : ' iniziali'}; tentativi aggiuntivi conteggiati separatamente. Verifica finale prima del salvataggio.`
+        : ''
+      lifecycle('gemini_queue_enqueued', `Richiesta accodata con priorità ${priority}; ${this.queue.length} richieste in coda, ${this.activeCount} attive.${translationMessage}`, {
         priority, queueLength: this.queue.length, activeCount: this.activeCount,
         models: [options.preferredModel, ...(options.fallbackModels || [])],
         keyCount: options.keys.length, maxTotalAttempts: this.attemptBudget(options)

@@ -1,8 +1,39 @@
-import type { ScratchpadData } from './archive'
+import type {
+  ArchivePipelineRunStatus,
+  ArchivePipelineStage,
+  ArchivePipelineStageSummary,
+  ArchivePipelineStatus,
+  ScratchpadData
+} from './archive'
 
 export interface MobileMemo {
   groups: Array<{ id: string; name: string; notes: string }>
   todos: Array<{ id: string; groupId: string; text: string; completed: boolean }>
+}
+
+export interface MobileProcessingStage {
+  total: number
+  done: number
+  remaining: number
+  running: number
+  failed: number
+  blocked: number
+}
+
+export interface MobileProcessing {
+  status: ArchivePipelineRunStatus
+  activeStage: ArchivePipelineStage | null
+  startedAt: string | null
+  updatedAt: string
+  completedAt: string | null
+  currentTitle: string | null
+  includeTranslation: boolean
+  queuedImports: number
+  totalTasks: number
+  doneTasks: number
+  remainingTasks: number
+  failedTasks: number
+  stages: Record<ArchivePipelineStage, MobileProcessingStage>
 }
 
 export function makeMobileMemo(data: ScratchpadData): MobileMemo {
@@ -12,9 +43,51 @@ export function makeMobileMemo(data: ScratchpadData): MobileMemo {
   }
 }
 
-/** Memo is included only after explicit desktop opt-in. */
+function summarizeStage(summary?: ArchivePipelineStageSummary): MobileProcessingStage {
+  const total = Math.max(0, summary?.total ?? 0)
+  const done = Math.max(0, (summary?.succeeded ?? 0) + (summary?.skipped ?? 0))
+  const remaining = Math.max(0, (summary?.pending ?? 0) + (summary?.running ?? 0))
+  const running = Math.max(0, summary?.running ?? 0)
+  const failed = Math.max(0, summary?.failed ?? 0)
+  const blocked = Math.max(0, summary?.blocked ?? 0)
+  return { total, done, remaining, running, failed, blocked }
+}
+
+export function makeMobileProcessing(status: ArchivePipelineStatus): MobileProcessing {
+  const stages: Record<ArchivePipelineStage, MobileProcessingStage> = {
+    transcription: summarizeStage(status.stageSummaries?.transcription),
+    notes: summarizeStage(status.stageSummaries?.notes),
+    translation: summarizeStage(status.stageSummaries?.translation)
+  }
+  const all = [stages.transcription, stages.notes, stages.translation]
+  const totalTasks = all.reduce((sum, stage) => sum + stage.total, 0)
+  const doneTasks = all.reduce((sum, stage) => sum + stage.done, 0)
+  const remainingTasks = all.reduce((sum, stage) => sum + stage.remaining, 0)
+  const failedTasks = all.reduce((sum, stage) => sum + stage.failed + stage.blocked, 0)
+  const title = typeof status.currentLectureTitle === 'string' && status.currentLectureTitle.trim()
+    ? status.currentLectureTitle.trim().slice(0, 120)
+    : null
+  return {
+    status: status.status,
+    activeStage: status.activeStage ?? null,
+    startedAt: status.startedAt ?? null,
+    updatedAt: status.updatedAt,
+    completedAt: status.completedAt ?? null,
+    currentTitle: title,
+    includeTranslation: Boolean(status.includeTranslation),
+    queuedImports: Array.isArray(status.queuedImportLectureIds) ? status.queuedImportLectureIds.length : 0,
+    totalTasks,
+    doneTasks,
+    remainingTasks,
+    failedTasks,
+    stages
+  }
+}
+
+/** Memo and processing are included only after explicit desktop opt-in. */
 export interface MobileStatistics {
   memo?: MobileMemo
+  processing?: MobileProcessing
   version: 1
   streamId: string
   revision: number

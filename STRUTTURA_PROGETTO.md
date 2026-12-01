@@ -2,6 +2,23 @@
 
 ## Stato attuale
 
+Interventi del 1° dicembre preparati per Windows 0.11.0 e Android 0.3.0:
+`shared/audioFormats.ts`, `audioProbe.ts` (`probeAudioFile`, `transcodeToPlayableMp3`)
+e `FileStorageService.playbackCacheDirectory` estendono importazione, durata,
+riproduzione e trascrizione a tutti i formati audio decodificabili da FFmpeg
+conservando sempre il file originale intatto. I prompt Mermaid in `gemini.ts`
+richiedono e preservano `$...$` nelle etichette matematiche. `LectureDrawer`,
+`MarkdownViewer` (`extractSelectionOffsets`) e `useHighlights` evidenziano o
+sottolineano subito il testo già selezionato all'attivazione dello strumento.
+`useQna` e `QnaSidebar` espongono il pulsante **Annulla** durante la generazione,
+ripristinando la bozza senza errore e senza lasciare domande incomplete su disco.
+`paragraphEstimate.ts` (`localDocumentPace`) applica un adattamento EWMA limitato
+sul rapporto osservato/atteso nella lezione corrente. `MobileStatistics.processing`,
+`MobileCompanionService.setProcessingEnabled` e il nuovo widget Android
+`ProcessingWidget`/`ProcessingContent`/`ProcessingActivity` (`android-companion/`
+0.3.0, codice 5, verificato in emulatore) sincronizzano opzionalmente stato,
+durata e conteggi delle fasi della pipeline.
+
 Windows 0.10.0 pubblicata e verificata il 30 novembre: esportazione diretta
 per lezione e dialogo unico filtrabile (`PdfExportDialog`, selezione esplicita
 anche fra corsi), coda sequenziale in `YoutubeAudioService`, lettore locale

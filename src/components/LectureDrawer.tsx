@@ -19,7 +19,7 @@ import {
   type LectureStudySet,
   type StudyStatus
 } from '../../shared/archive'
-import { MarkdownViewer } from './MarkdownViewer'
+import { MarkdownViewer, extractSelectionOffsets } from './MarkdownViewer'
 import { AudioPlayer } from './AudioPlayer'
 import { LectureRecordingTimes } from './LectureRecordingTimes'
 import { LectureStudyTime } from './LectureStudyTime'
@@ -325,10 +325,12 @@ export function LectureDrawer({
     activeThreadId,
     setActiveThreadId,
     isGeneratingQna,
+    isCancellingQna,
     qnaError,
     qnaStatuses,
     createThread,
     sendMessage,
+    cancelMessage,
     regenerateMessage,
     deleteThread,
     attachImages,
@@ -479,6 +481,25 @@ export function LectureDrawer({
     addHighlight,
     removeHighlightAtOffset
   } = useHighlights(highlightKey)
+
+  const activateAnnotationTool = React.useCallback((targetStyle: 'highlight' | 'underline') => {
+    const activating = !isHighlightMode || annotationStyle !== targetStyle
+    if (!activating) {
+      toggleHighlightMode()
+      return
+    }
+    setFabStyle(null)
+    const root = isFullScreen ? contentRef.current : standardContentRef.current
+    const body = root?.querySelector<HTMLElement>('.markdown-body')
+    const selection = window.getSelection()
+    const offsets = extractSelectionOffsets(body, selection)
+    if (offsets) {
+      addHighlight(offsets.start, offsets.end, offsets.text, targetStyle)
+      selection?.removeAllRanges()
+    }
+    setAnnotationStyle(targetStyle)
+    setIsHighlightMode(true)
+  }, [isHighlightMode, annotationStyle, toggleHighlightMode, isFullScreen, addHighlight, setAnnotationStyle, setIsHighlightMode])
 
   const handleToggleLanguage = (targetLang: 'it' | 'en') => {
     onToggleLanguage?.(targetLang)
@@ -738,10 +759,11 @@ export function LectureDrawer({
               {selectedLecture.markdownEnNeedsUpdate && <small>ENG da aggiornare</small>}
               {renderLanguageToggle()}
               <button
-                className={`focus-highlighter-btn ${isHighlightMode ? 'active' : ''}`}
-                onClick={() => { setAnnotationStyle('highlight'); if (annotationStyle === 'underline') setIsHighlightMode(true); else toggleHighlightMode() }}
+                className={`focus-highlighter-btn ${isHighlightMode && annotationStyle === 'highlight' ? 'active' : ''}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => activateAnnotationTool('highlight')}
                 title={
-                  isHighlightMode
+                  isHighlightMode && annotationStyle === 'highlight'
                     ? 'Disattiva evidenziatore'
                     : 'Attiva evidenziatore (giallo)'
                 }
@@ -763,7 +785,8 @@ export function LectureDrawer({
               </button>
               <button type="button" className={`focus-highlighter-btn ${isHighlightMode && annotationStyle === 'underline' ? 'active' : ''}`}
                 aria-label="Sottolineatura" aria-pressed={isHighlightMode && annotationStyle === 'underline'}
-                onClick={() => { setAnnotationStyle('underline'); if (annotationStyle !== 'underline') setIsHighlightMode(true); else toggleHighlightMode() }}>U̲</button>
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => activateAnnotationTool('underline')}>U̲</button>
               <button
                 className="focus-btn primary-focus-btn"
                 onClick={exitFocusMode}
@@ -790,8 +813,8 @@ export function LectureDrawer({
                   onCompositionChange={setIsQnaComposing}
                   configuredModel={settingsModel}
                   onSelectSlides={() => { setIsQnaComposing(true); setSlideSelectionRequest(value => value + 1) }}
-                  isGenerating={isGeneratingQna || isAttachingImages} qnaStatus={activeThreadId ? (qnaStatuses[activeThreadId] ?? null) : null}
-                  error={qnaError} onSendMessage={sendMessage} onRegenerateMessage={regenerateMessage} onDeleteThread={deleteThread}
+                  isGenerating={isGeneratingQna || isAttachingImages} isCancelling={isCancellingQna} qnaStatus={activeThreadId ? (qnaStatuses[activeThreadId] ?? null) : null}
+                  error={qnaError} onSendMessage={sendMessage} onCancelMessage={isGeneratingQna ? cancelMessage : undefined} onRegenerateMessage={regenerateMessage} onDeleteThread={deleteThread}
                   onClose={() => setIsQnaSidebarOpen(false)} onRemoveImage={removeImage} />
               </React.Suspense>
             ) : null}>
@@ -1088,7 +1111,8 @@ export function LectureDrawer({
                         {selectedLecture.markdownEnNeedsUpdate && <small>ENG da aggiornare</small>}
                         <button
                           className={`highlighter-toolbar-btn ${isHighlightMode ? 'active' : ''}`}
-                          onClick={toggleHighlightMode}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => activateAnnotationTool('highlight')}
                           title={
                             isHighlightMode
                               ? 'Disattiva evidenziatore'
@@ -1368,13 +1392,14 @@ export function LectureDrawer({
                             activeThreadId={activeThreadId}
                             setActiveThreadId={setActiveThreadId}
                             isGenerating={isGeneratingQna || isAttachingImages}
+                            isCancelling={isCancellingQna}
                             qnaStatus={
                               activeThreadId
                                 ? (qnaStatuses[activeThreadId] ?? null)
                                 : null
                             }
                             error={qnaError}
-                            onSendMessage={sendMessage} onRegenerateMessage={regenerateMessage}
+                            onSendMessage={sendMessage} onCancelMessage={isGeneratingQna ? cancelMessage : undefined} onRegenerateMessage={regenerateMessage}
                             onDeleteThread={deleteThread}
                             onRemoveImage={removeImage}
                             onClose={() => setIsQnaSidebarOpen(false)}
@@ -1415,7 +1440,7 @@ export function LectureDrawer({
                           <div className="ai-audio-icon">🎙️</div>
                           <h4>Trascrizione e Dispensa Diretta da Audio</h4>
                           <p>
-                            Questa lezione ha solo il file MP3. Gemini
+                            Questa lezione ha solo il file audio. Gemini
                             Multimodale può ascoltare direttamente l'audio per
                             trascriverlo e generare la dispensa con formule
                             LaTeX.

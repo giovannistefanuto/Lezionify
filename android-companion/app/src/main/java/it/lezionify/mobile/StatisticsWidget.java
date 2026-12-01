@@ -164,6 +164,7 @@ public class StatisticsWidget extends AppWidgetProvider {
                     try {
                         display(context);
                         MemoWidget.display(context);
+                        ProcessingWidget.display(context);
                     } finally {
                         pending.finish();
                     }

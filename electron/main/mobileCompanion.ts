@@ -1,18 +1,19 @@
 import { createHash } from 'node:crypto'
 import { rm } from 'node:fs/promises'
 import { AsyncMutex } from './asyncMutex'
-import type { ScratchpadData } from '../../shared/archive'
-import { makeMobileStatistics, makeMobileMemo } from '../../shared/mobileStatistics'
+import type { ArchivePipelineStatus, ScratchpadData } from '../../shared/archive'
+import { makeMobileStatistics, makeMobileMemo, makeMobileProcessing } from '../../shared/mobileStatistics'
 import { studyCalendarDate } from '../../shared/studyHistory'
 import type { MobileCompanionSetup, MobileCompanionStatus } from '../../shared/mobileCompanion'
 import { createMobileIdentity, mobilePairingCode } from './mobilePairing'
 import { publishMobileStatistics } from './mobileGithubPublisher'
 import { loadMobileSecureConfig, saveMobileSecureConfig, type MobileSecretStorage } from './mobileSecureConfig'
 
-type Source = (includeMemo: boolean) => Promise<{
+type Source = (includeMemo: boolean, includeProcessing?: boolean) => Promise<{
   courses: Array<{ code: string; archived?: boolean }>
   lectures: Array<{ courseCode: string | null; studyStatus: string }>
   scratchpad?: ScratchpadData
+  pipelineStatus?: ArchivePipelineStatus
   dailyHistory: Array<{ date: string; totalSeconds: number }>
 }>
 
@@ -26,7 +27,7 @@ export class MobileCompanionService {
   async state(): Promise<MobileCompanionStatus> {
     try {
       const config = await this.read()
-      return { enabled: true, memoEnabled: config.memoEnabled === true, destination: `${config.destination.owner}/${config.destination.repo}`, publishedAt: config.publishedAt, error: this.error }
+      return { enabled: true, memoEnabled: config.memoEnabled === true, processingEnabled: config.processingEnabled === true, destination: `${config.destination.owner}/${config.destination.repo}`, publishedAt: config.publishedAt, error: this.error }
     } catch {
       const exists = await import('node:fs/promises').then(fs => fs.stat(this.file).then(() => true, () => false))
       return exists ? { enabled: false, error: 'Configurazione protetta non disponibile.' } : { enabled: false }
@@ -55,6 +56,16 @@ export class MobileCompanionService {
     })
     return this.publish()
   }
+  async setProcessingEnabled(enabled: boolean): Promise<MobileCompanionStatus> {
+    if (typeof enabled !== 'boolean') throw new Error('Preferenza non valida.')
+    await this.lock.runExclusive(async () => {
+      const config = await this.read()
+      // Same revocation rule as Memo: discard pending snapshot and reserve its revision.
+      await saveMobileSecureConfig(this.file, { ...config, processingEnabled: enabled,
+        revision: Math.max(config.revision ?? 0, config.pending?.snapshot.revision ?? 0), pending: undefined, fingerprint: undefined }, this.secrets)
+    })
+    return this.publish()
+  }
   async pairing(): Promise<string> {
     const config = await this.read()
     return mobilePairingCode(config.destination, config.streamId, Buffer.from(config.key, 'base64'))
@@ -73,11 +84,20 @@ export class MobileCompanionService {
           await saveMobileSecureConfig(this.file, config, this.secrets)
         }
         if (config.pending) await send()
-        const source = await this.source(config.memoEnabled === true), now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+        const source = config.processingEnabled === true
+          ? await this.source(config.memoEnabled === true, true)
+          : await this.source(config.memoEnabled === true)
+        const now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
         const snapshot = makeMobileStatistics({ ...source, streamId: config.streamId, revision: (config.revision ?? 0) + 1, generatedAt: now.toISOString(), timeZone, today: studyCalendarDate(now.getTime(), timeZone) })
         if (config.memoEnabled && source.scratchpad) snapshot.memo = makeMobileMemo(source.scratchpad)
-        if (Buffer.byteLength(JSON.stringify(snapshot)) > 240_000) throw new Error('Memo troppo grande per il collegamento Android. Riduci le note o disattiva la sincronizzazione Memo.')
-        const fingerprint = createHash('sha256').update(JSON.stringify({ day: studyCalendarDate(now.getTime(), timeZone), timeZone, days: snapshot.days, courses: snapshot.courses, memo: snapshot.memo })).digest('hex')
+        if (config.processingEnabled && source.pipelineStatus) snapshot.processing = makeMobileProcessing(source.pipelineStatus)
+        if (Buffer.byteLength(JSON.stringify(snapshot)) > 240_000) {
+          throw new Error(config.memoEnabled
+            ? 'Memo troppo grande per il collegamento Android. Riduci le note o disattiva la sincronizzazione Memo.'
+            : 'Riepilogo troppo grande per il collegamento Android. Disattiva una sincronizzazione nelle Impostazioni.')
+        }
+        const processingDigest = snapshot.processing ? { ...snapshot.processing, updatedAt: '' } : undefined
+        const fingerprint = createHash('sha256').update(JSON.stringify({ day: studyCalendarDate(now.getTime(), timeZone), timeZone, days: snapshot.days, courses: snapshot.courses, memo: snapshot.memo, processing: processingDigest })).digest('hex')
         if (fingerprint !== config.fingerprint) {
           config = { ...config, pending: { snapshot, fingerprint } }
           await saveMobileSecureConfig(this.file, config, this.secrets)

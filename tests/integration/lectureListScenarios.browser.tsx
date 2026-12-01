@@ -1,6 +1,6 @@
 import React, { act } from 'react'
 import type { Root } from 'react-dom/client'
-import type { Lecture } from '../../shared/archive'
+import type { ArchivePipelineStatus, Lecture } from '../../shared/archive'
 import { LectureList } from '../../src/components/LectureList'
 
 declare const require: any
@@ -31,12 +31,14 @@ export async function runLectureListScenarios(root: Root) {
   let renameEnabled = false
   let notice: string | null = null
   let dismissedNotices = 0
+  let pipelineStatus: ArchivePipelineStatus | null = null
+  let imports = 0
   const updates: Array<[string, boolean]> = []
   const render = async () => {
     await act(async () => root.render(<div style={{ width: 'calc(100vw - 260px)' }}><LectureList
-      selectedCourse={selectedCourse} isImporting={false} pipelineStatus={null}
+      selectedCourse={selectedCourse} isImporting={false} pipelineStatus={pipelineStatus}
       onStartPipeline={() => {}} onResumePipeline={() => {}} onStopPipeline={() => {}}
-      onManualSync={() => {}} onImportFiles={() => {}} onImportFolder={() => {}}
+      onManualSync={() => {}} onImportFiles={() => { imports++ }} onImportFolder={() => { imports++ }} onImportVideos={() => { imports++ }}
       notice={notice} onDismissNotice={() => { dismissedNotices++; notice = null; void render() }} visibleLectures={studyFilter === 'tutti' ? lectures : lectures.filter(lecture => lecture.studyStatus === studyFilter)}
       selectedLectureId={null} onSelectLecture={() => { opened++ }}
       onSetLaboratory={async (id, value) => {
@@ -52,6 +54,17 @@ export async function runLectureListScenarios(root: Root) {
       formatFileSize={() => '100 MB'} hasAnyLectures hasConfiguredKey onOpenSettings={() => {}}
     /></div>))
   }
+  await render()
+  pipelineStatus = { status: 'running', tasks: [] } as unknown as ArchivePipelineStatus
+  await render()
+  const importButton = document.querySelector<HTMLButtonElement>('[aria-label="Importa file audio"]')!
+  check(!importButton.disabled, 'Import must remain available while the pipeline is running')
+  for (const label of ['Importa file audio', 'Importa cartella registratore', 'Importa uno o più video']) {
+    await act(async () => importButton.click())
+    await act(async () => Array.from(document.querySelectorAll<HTMLButtonElement>('.import-dropdown-item')).find(button => button.textContent?.includes(label))!.click())
+  }
+  check(imports === 3 && pipelineStatus.status === 'running', 'Import actions must not stop the pipeline')
+  pipelineStatus = null
   await render()
   await act(async () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   const rows = () => Array.from(document.querySelectorAll<HTMLElement>('.lecture-row'))

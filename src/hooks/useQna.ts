@@ -15,6 +15,7 @@ export function useQna(lectureId: string | null) {
   const latestThreads = useRef(threads)
   latestThreads.current = threads
   const [isGeneratingQna, setIsGeneratingQna] = useState(false)
+  const [isCancellingQna, setIsCancellingQna] = useState(false)
   const [qnaError, setQnaError] = useState<string | null>(null)
   const [qnaStatuses, setQnaStatuses] = useState<
     Record<string, QnaStatusUpdate | null>
@@ -26,6 +27,7 @@ export function useQna(lectureId: string | null) {
   const loadFailed = useRef(false)
   const running = useRef(false)
   const preparingUpdate = useRef(false)
+  const userCancelled = useRef(false)
   const adding = useRef(false)
   const [isAttachingImages, setIsAttachingImages] = useState(false)
   const streaming = useRef<{ lectureId: string; threadId: string } | null>(null)
@@ -149,6 +151,8 @@ export function useQna(lectureId: string | null) {
     const currentThread = threads.find((t) => t.id === threadId)
     if (!currentThread) return false
     const owner = lectureId
+    const previousThreads = latestThreads.current
+    userCancelled.current = false
     running.current = true
     streaming.current = { lectureId: owner, threadId }
     setQnaError(null)
@@ -184,6 +188,7 @@ export function useQna(lectureId: string | null) {
     try {
       const userMessage = requestThread.messages.at(-1)!
       if (!userMessage.request && window.archive.prepareQnaRequest) userMessage.request = await window.archive.prepareQnaRequest(owner, requestThread, { useFullContext, includeOtherQna, responseLength, searchOnline, thinkDeeper })
+      if (userCancelled.current) throw new Error('Domanda annullata.')
       await window.archive.saveQnaThreads(owner, base)
       const res = await window.archive.generateQnaResponse(
         owner,
@@ -194,6 +199,7 @@ export function useQna(lectureId: string | null) {
         searchOnline,
         thinkDeeper
       )
+      if (userCancelled.current) throw new Error('Domanda annullata.')
       if (!res.success || !res.text?.trim())
         throw new Error(res.error || 'Risposta vuota dal modello.')
       const final = base.map((t) =>
@@ -217,6 +223,16 @@ export function useQna(lectureId: string | null) {
       if (currentLecture.current === owner) { latestThreads.current = final; setThreads(final) }
       return true
     } catch (e) {
+      if (userCancelled.current && !preparingUpdate.current) {
+        await window.archive.saveQnaThreads(owner, previousThreads).catch(() => {})
+        if (currentLecture.current === owner) {
+          latestThreads.current = previousThreads
+          setThreads(previousThreads)
+          setQnaStatuses((prev) => ({ ...prev, [threadId]: null }))
+          setQnaError(null)
+        }
+        return false
+      }
       if (currentLecture.current === owner) {
         if (preparingUpdate.current) {
           const partial = latestThreads.current.map(thread => thread.id !== threadId ? thread : {
@@ -231,11 +247,24 @@ export function useQna(lectureId: string | null) {
       }
       return false
     } finally {
+      userCancelled.current = false
       streaming.current = null
       running.current = false
       setIsGeneratingQna(false)
+      setIsCancellingQna(false)
     }
   }
+
+  const cancelMessage = useCallback(async () => {
+    if (!running.current || userCancelled.current) return
+    userCancelled.current = true
+    setIsCancellingQna(true)
+    try {
+      await window.archive.cancelQnaResponses?.()
+    } finally {
+      setIsCancellingQna(false)
+    }
+  }, [])
 
   const deleteThread = async (threadId: string) => {
     if (running.current || adding.current) return
@@ -280,10 +309,12 @@ export function useQna(lectureId: string | null) {
     activeThreadId,
     setActiveThreadId,
     isGeneratingQna,
+    isCancellingQna,
     qnaError,
     qnaStatuses,
     createThread,
     sendMessage,
+    cancelMessage,
     regenerateMessage: async (threadId: string, index: number) => {
       const message = latestThreads.current.find(thread => thread.id === threadId)?.messages[index]
       if (!message || message.role !== 'user' || !message.request) return false

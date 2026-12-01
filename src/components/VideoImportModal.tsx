@@ -17,7 +17,7 @@ interface Props {
   selection: VideoImportSelection
   courses: CourseDefinition[]
   onClose: () => void
-  onImported: (lecture: Lecture) => void
+  onImported: (lecture: Lecture, queueRequested: boolean) => void
 }
 
 export function VideoImportModal({
@@ -46,6 +46,7 @@ export function VideoImportModal({
   const [startTime, setStartTime] = useState('16:30')
   const [endTime, setEndTime] = useState('18:00')
   const [title, setTitle] = useState('')
+  const [queueAfterImport, setQueueAfterImport] = useState(false)
 
   useEffect(
     () =>
@@ -110,7 +111,8 @@ export function VideoImportModal({
         date,
         startTime,
         endTime,
-        title
+        title,
+        queueAfterImport
       })
     } catch (err) {
       setError(
@@ -121,7 +123,7 @@ export function VideoImportModal({
       setPhase('destination')
       return
     }
-    onImported(lecture)
+    onImported(lecture, queueAfterImport)
     onClose()
   }
 
@@ -350,12 +352,16 @@ export function VideoImportModal({
                   placeholder="Es. Equilibri di Nash"
                 />
               </label>
+              <label className="video-import-title-field">
+                <span><input type="checkbox" checked={queueAfterImport} onChange={event => setQueueAfterImport(event.target.checked)} /> Aggiungi alla coda di elaborazione</span>
+                <small>Invia a Gemini audio e testi per trascrizione, dispensa e traduzione. Il lavoro in corso continua; questa lezione sarà elaborata dopo. Stop e pause conservano la coda.</small>
+              </label>
             </fieldset>
             <p className="modal-description">
               L’audio viene salvato nell’archivio locale e associato al corso e
               alla data scelti. L’orario è quello della lezione: la durata audio
-              resta quella effettiva dei video. Poi usa “Elabora archivio” per
-              trascrizione, dispensa e traduzione.
+              resta quella effettiva dei video. Se non aggiungi la lezione alla coda,
+              potrai usare “Elabora archivio” in seguito.
             </p>
           </>
         )}

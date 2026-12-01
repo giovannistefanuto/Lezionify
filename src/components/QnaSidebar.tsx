@@ -18,9 +18,11 @@ interface QnaSidebarProps {
   activeThreadId: string | null
   setActiveThreadId: (id: string | null) => void
   isGenerating: boolean
+  isCancelling?: boolean
   qnaStatus?: QnaStatusUpdate | null
   error: string | null
   onSendMessage: (threadId: string, text: string, useFullContext: boolean, includeOtherQna?: boolean, responseLength?: 'brief' | 'medium' | 'long', searchOnline?: boolean, thinkDeeper?: boolean) => void | boolean | Promise<void | boolean>
+  onCancelMessage?: () => void | Promise<void>
   onRegenerateMessage?: (threadId: string, index: number) => unknown
   onDeleteThread: (threadId: string) => void
   onClose: () => void
@@ -72,9 +74,11 @@ export function QnaSidebar({
   activeThreadId,
   setActiveThreadId,
   isGenerating,
+  isCancelling = false,
   qnaStatus,
   error,
   onSendMessage,
+  onCancelMessage,
   onRegenerateMessage,
   onDeleteThread,
   onClose,
@@ -226,6 +230,7 @@ export function QnaSidebar({
       if (activeThreadRef.current === threadId) {
         setInputText(current => current || draft)
         onCompositionChange?.(true)
+        requestAnimationFrame(() => questionRef.current?.focus({ preventScroll: true }))
       }
     }
     try {
@@ -361,9 +366,15 @@ export function QnaSidebar({
               }
             }}
           />
-          <button className="qna-send-btn" onClick={handleSend} disabled={!inputText.trim() || isGenerating}>
-            Invia
-          </button>
+          {isGenerating && onCancelMessage ? (
+            <button type="button" className="qna-cancel-btn" onClick={() => void onCancelMessage()} disabled={isCancelling} aria-label="Annulla domanda">
+              {isCancelling ? 'Annullamento…' : 'Annulla'}
+            </button>
+          ) : (
+            <button className="qna-send-btn" onClick={handleSend} disabled={!inputText.trim() || isGenerating}>
+              Invia
+            </button>
+          )}
         </div>
       </div>
     </div>

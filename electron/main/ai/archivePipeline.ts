@@ -28,6 +28,8 @@ export interface StartArchivePipelineOptions {
   trigger: PipelineTrigger
   lectureIds?: string[]
   includeTranslation: boolean
+  /** User requested these imports explicitly, independently of automatic import settings. */
+  explicit?: boolean
 }
 
 interface ArchivePipelineOperations {
@@ -86,6 +88,7 @@ function cloneStatus(status: ArchivePipelineStatus): ArchivePipelineStatus {
   return {
     ...status,
     queuedImportLectureIds: [...(status.queuedImportLectureIds ?? [])],
+    queuedExplicitImportLectureIds: [...(status.queuedExplicitImportLectureIds ?? [])],
     tasks: status.tasks.map((task) => ({ ...task })),
     stageSummaries: {
       transcription: { ...status.stageSummaries.transcription },
@@ -173,6 +176,7 @@ function resumeFailureKind(
  */
 export class ArchivePipeline {
   private readonly pendingImports = new Set<string>()
+  private readonly pendingExplicitImports = new Set<string>()
   private status: ArchivePipelineStatus = emptyStatus()
   private reservation: PipelineRunReservation | null = null
   private onStatus?: (status: ArchivePipelineStatus) => void
@@ -195,6 +199,9 @@ export class ArchivePipeline {
     this.status = loaded
     for (const id of loaded.queuedImportLectureIds ?? []) {
       if (typeof id === 'string') this.pendingImports.add(id)
+    }
+    for (const id of loaded.queuedExplicitImportLectureIds ?? []) {
+      if (this.pendingImports.has(id)) this.pendingExplicitImports.add(id)
     }
     if (loaded.status === 'planning' || loaded.status === 'running') {
       this.status = {
@@ -243,7 +250,10 @@ export class ArchivePipeline {
   ): Promise<ArchivePipelineStartResult> {
     if (this.clearing) return { started: false, status: this.getStatus() }
     if (options.trigger === 'import' && (this.reservation || this.status.status === 'paused')) {
-      for (const id of options.lectureIds ?? []) this.pendingImports.add(id)
+      for (const id of options.lectureIds ?? []) {
+        this.pendingImports.add(id)
+        if (options.explicit) this.pendingExplicitImports.add(id)
+      }
       await this.persistAndEmit()
       return { started: false, status: this.getStatus() }
     }
@@ -258,7 +268,10 @@ export class ArchivePipeline {
     try {
       const tasks = await this.buildTasks(options)
       if (options.trigger === 'manual' && !options.lectureIds) {
-        for (const task of tasks) this.pendingImports.delete(task.lectureId)
+        for (const task of tasks) {
+          this.pendingImports.delete(task.lectureId)
+          this.pendingExplicitImports.delete(task.lectureId)
+        }
       }
       const pendingCount = tasks.filter(
         (task) => task.status === 'pending'
@@ -394,10 +407,12 @@ export class ArchivePipeline {
     if (this.reservation) this.reservation.stopRequested = true
     this.status.stopRequested = true
     this.pendingImports.clear()
+    this.pendingExplicitImports.clear()
     this.taskController?.abort()
     this.clearing = (async () => {
       await this.waitForCompletion()
       this.pendingImports.clear()
+      this.pendingExplicitImports.clear()
       this.status = emptyStatus()
       await this.persistAndEmit()
       return this.getStatus()
@@ -428,17 +443,23 @@ export class ArchivePipeline {
         const next = this.reserve()
         void (async () => {
           let ids: string[] = []
+          let explicitIds: string[] = []
           try {
             const allowed = await (this.operations.canProcessImports?.() ?? Promise.resolve(true))
             if (next.stopRequested) { await this.finishStopped(); return }
-            if (!allowed) return
-            ids = [...this.pendingImports]
-            for (const id of ids) this.pendingImports.delete(id)
+            ids = [...this.pendingImports].filter(id => allowed || this.pendingExplicitImports.has(id))
+            if (!ids.length) return
+            explicitIds = ids.filter(id => this.pendingExplicitImports.has(id))
+            for (const id of ids) {
+              this.pendingImports.delete(id)
+              this.pendingExplicitImports.delete(id)
+            }
             this.reservation = null
             await this.start({ trigger: 'import', lectureIds: ids, includeTranslation: true })
             await this.waitForCompletion()
           } catch {
             for (const id of ids) this.pendingImports.add(id)
+            for (const id of explicitIds) this.pendingExplicitImports.add(id)
             this.status.status = 'paused'
             this.status.message = 'Import conservati: impossibile preparare la coda successiva.'
             try { await this.persistAndEmit() } catch { this.emit() }
@@ -787,6 +808,7 @@ export class ArchivePipeline {
 
   private async persistAndEmit(): Promise<void> {
     this.status.queuedImportLectureIds = [...this.pendingImports]
+    this.status.queuedExplicitImportLectureIds = [...this.pendingExplicitImports]
     this.refreshSummaries()
     this.status.updatedAt = new Date().toISOString()
     await this.store.saveArchivePipelineState(this.status)

@@ -152,10 +152,11 @@ function updateSharedHighlightRegistry(): void {
 
 import { ErrorBoundary } from './ErrorBoundary'
 
-function getOffsetsFromSelection(
+export function getOffsetsFromSelection(
   container: HTMLElement,
   range: Range
 ): { start: number; end: number; text: string } | null {
+  if (!container.contains(range.commonAncestorContainer)) return null
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       if (node.parentElement?.closest('.katex-mathml')) return NodeFilter.FILTER_REJECT
@@ -173,10 +174,15 @@ function getOffsetsFromSelection(
 
     if (node === range.startContainer) {
       start = currentOffset + range.startOffset
+    } else if (start === null && range.intersectsNode(node) && range.comparePoint(node, 0) >= 0) {
+      start = currentOffset
     }
+
     if (node === range.endContainer) {
       end = currentOffset + range.endOffset
       break
+    } else if (range.intersectsNode(node)) {
+      end = currentOffset + len
     }
 
     currentOffset += len
@@ -186,6 +192,16 @@ function getOffsetsFromSelection(
     return { start, end, text: range.toString() }
   }
   return null
+}
+
+export function extractSelectionOffsets(
+  container: HTMLElement | null | undefined,
+  selection: Selection | null
+): { start: number; end: number; text: string } | null {
+  if (!container || !selection || selection.rangeCount === 0 || selection.isCollapsed) return null
+  const range = selection.getRangeAt(0)
+  if (range.collapsed || !range.toString().trim()) return null
+  return getOffsetsFromSelection(container, range)
 }
 
 function createRangeFromOffsets(

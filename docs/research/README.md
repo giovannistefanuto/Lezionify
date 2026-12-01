@@ -12,6 +12,7 @@ Deep Research e la possibile indagine con REA; nessuna prova hardware eseguita.
 
 | Documento | Contenuto |
 | --- | --- |
+| [Affidabilità e tempi AI](affidabilita-tempi-ai-2026-11-30.md) | Analisi offline dei log del 20–30 novembre: 503 per tentativo e lavoro, modelli, fasce orarie, tempi ITA/ENG, retry e limiti; metodo e script riproducibile senza richieste ai provider |
 | [Backup AI — ripresa dei test](backup-ai-ripresa-2026-11-30.md) | Ripresa delle varianti e sessioni Groq sospese, pilota sintetico Mistral per italiano e inglese, confronto reasoning e limiti; stato di esecuzione nel report |
 | [Backup AI — verifica delle fonti](modelli-backup-verifica-2026-11-30.md) | Disponibilità e quote Groq, ritiro Qwen Cloudflare, Mistral Large 4 e checklist indipendente per Bellman, DLT e C++ |
 | [YouTube → MP3: librerie e integrazione](youtube-mp3-librerie-2026-11-25.md) | Confronto documentale tra yt-dlp, wrapper Node, YouTube.js, ytdl-core e pytubefix; conversione MP3, runtime, manutenzione e riuso di FFmpeg in Lezionify; nessun download o integrazione |

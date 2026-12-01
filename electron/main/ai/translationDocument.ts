@@ -100,9 +100,14 @@ export async function translateDocument(params: {
   const source = Object.fromEntries(Object.entries(plan).map(([key, section]) => [key, section.text]))
   const wireResponses: string[] = []
   const repairResponses: string[] = []
-  const call = async (requested: TranslationDocument, repair: boolean) => manager.execute({
+  const batches = partitionTranslationDocument(plan)
+  const sectionCount = Object.keys(plan).length
+  const call = async (requested: TranslationDocument, repair: boolean, index: number, batchCount: number, completed: number, plannedRequestCount: number) => manager.execute({
     jobId: (params.jobId ?? 'translation') + (repair ? ':repair:' : ':sections:') + Object.keys(requested).join('-'), purpose: 'translation', priority: 'background', keys,
     preferredModel: preferred, fallbackModels: fallbacks.filter(candidate => !candidate.includes('-lite')), signal,
+    translationProgress: { phase: repair ? 'repair' : 'initial', sectionCount, batchIndex: index + 1, batchCount,
+      batchSectionCount: Object.keys(requested).length, completedSectionCount: completed,
+      remainingSectionCount: sectionCount - completed, plannedRequestCount },
     onRetry: (attempt, delay, reason) => onRetry?.(attempt, delay, reason),
     call: async (key, model, abortSignal) => {
       const response = await manager.getTransport().getClient(key).models.generateContent({ model,
@@ -125,10 +130,11 @@ export async function translateDocument(params: {
     }
   })
   const response: Record<string, string> = {}
-  const batches = partitionTranslationDocument(plan)
+  let completed = 0
   params.onProgress?.(0, batches.length)
   for (const [index, batch] of batches.entries()) {
-    Object.assign(response, await call(batch, false))
+    Object.assign(response, await call(batch, false, index, batches.length, completed, batches.length))
+    completed += Object.keys(batch).length
     params.onProgress?.(index + 1, batches.length)
   }
   const initial = restoredSections(envelope, plan, response)
@@ -138,7 +144,12 @@ export async function translateDocument(params: {
     if (signal?.aborted) throw new GeminiError({ category: 'cancelled', isRetryable: false, isDailyQuota: false, sanitizedMessage: 'Traduzione annullata.' })
     const repairPlan = Object.fromEntries(failures.map(key => [key, plan[key]]))
     const repair: Record<string, string> = {}
-    for (const batch of partitionTranslationDocument(repairPlan)) Object.assign(repair, await call(batch, true))
+    const repairBatches = partitionTranslationDocument(repairPlan)
+    completed = sectionCount - failures.length
+    for (const [index, batch] of repairBatches.entries()) {
+      Object.assign(repair, await call(batch, true, index, repairBatches.length, completed, batches.length + repairBatches.length))
+      completed += Object.keys(batch).length
+    }
     const checked = restoredSections(envelope, repairPlan, repair)
     if (checked.failures.length) invalid('riparazione delle sezioni non valida')
     restored = { ...restored, ...checked.restored }

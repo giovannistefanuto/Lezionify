@@ -75,6 +75,60 @@ function operationsFor(lectures: Lecture[]) {
 }
 
 describe('ArchivePipeline', () => {
+  it.each(['stop', 'clear', 'quota'] as const)('conserva gli import espliciti al riavvio dopo %s senza avvio indesiderato', async reason => {
+    const store = await createStore()
+    const lectures = [lecture('01'), lecture('02')]
+    const ops = operationsFor(lectures)
+    const entered = deferred<void>(), gate = deferred<void>()
+    const transcribe = ops.transcribe.getMockImplementation()!
+    ops.transcribe.mockImplementationOnce(async id => {
+      entered.resolve(); await gate.promise
+      return reason === 'quota' ? { success: false, failureKind: 'quota_exhausted', error: 'Quota giornaliera del modello' } as any : transcribe(id)
+    })
+    const pipeline = new ArchivePipeline(store, { ...ops, canProcessImports: async () => false })
+    await pipeline.start({ trigger: 'manual', lectureIds: ['01'], includeTranslation: true })
+    await entered.promise
+    await pipeline.start({ trigger: 'import', lectureIds: ['02'], includeTranslation: true, explicit: true })
+    if (reason === 'stop') await pipeline.requestStop()
+    const clearing = reason === 'clear' ? pipeline.clear() : undefined
+    gate.resolve()
+    await clearing
+    await pipeline.waitForCompletion()
+    expect(ops.transcribe).toHaveBeenCalledTimes(1)
+    const restarted = new ArchivePipeline(store, { ...ops, canProcessImports: async () => false })
+    await restarted.initialize()
+    expect(restarted.getStatus().queuedExplicitImportLectureIds).toEqual(reason === 'clear' ? [] : ['02'])
+    expect(restarted.isProcessing()).toBe(false)
+    if (reason === 'quota') {
+      await restarted.resume()
+      await restarted.waitForCompletion()
+      expect(ops.translate.mock.calls.map(([id]) => id)).toEqual(['01', '02'])
+      expect(restarted.getStatus().queuedExplicitImportLectureIds).toEqual([])
+    }
+  })
+
+  it.each(['transcription', 'notes', 'translation'] as const)('accoda un import esplicito durante %s senza interrompere il lavoro, anche con automatismo spento', async stage => {
+    const store = await createStore()
+    const ops = operationsFor([lecture('01'), lecture('02'), lecture('03')])
+    const entered = deferred<void>(), gate = deferred<void>()
+    const operation = stage === 'transcription' ? ops.transcribe : stage === 'notes' ? ops.generateNotes : ops.translate
+    const original = operation.getMockImplementation()!
+    operation.mockImplementationOnce(async id => { entered.resolve(); await gate.promise; return original(id) })
+    const pipeline = new ArchivePipeline(store, { ...ops, canProcessImports: async () => false })
+    await pipeline.start({ trigger: 'manual', lectureIds: ['01'], includeTranslation: true })
+    await entered.promise
+    const runId = pipeline.getStatus().runId
+    await pipeline.start({ trigger: 'import', lectureIds: ['03'], includeTranslation: true })
+    await pipeline.start({ trigger: 'import', lectureIds: ['02'], includeTranslation: true, explicit: true })
+    expect(pipeline.getStatus().runId).toBe(runId)
+    expect(pipeline.getStatus().currentLectureId).toBe('01')
+    expect((await store.loadArchivePipelineState())?.queuedExplicitImportLectureIds).toEqual(['02'])
+    gate.resolve()
+    await pipeline.waitForCompletion()
+    expect(ops.translate.mock.calls.map(([id]) => id)).toEqual(['01', '02'])
+    expect(pipeline.getStatus().queuedImportLectureIds).toEqual(['03'])
+  })
+
   it('svuota durante la trascrizione, annulla la richiesta, conserva checkpoint e impedisce ripartenze', async () => {
     const store = await createStore()
     const lectures = [lecture('01'), lecture('02')]

@@ -7075,3 +7075,80 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile agli utenti. Setup 353318593 byte SHA256 065a788b0af4a520b9aecc9b7026c2ef45367d9486da5eed28eac23a4c8d8b15; blockmap 363368 byte e manifesto 3596 byte verificati. L aggiornamento documentale e5fb628 non modifica applicazione o note; helper publish usa source-commit originale con controllo antenato. Nessuna installazione personale.
 - **Follow-up:** Pubblicare il riepilogo documentale e verificare HEAD sul remoto. Restano soltanto i limiti noti delle note: firma assente, upgrade Windows temporaneo non collaudato, snapshot Q&A disponibili dalle nuove domande e coda YouTube di sessione.
 - **File coinvolti:** DECISIONI.md, STRUTTURA_PROGETTO.md, docs/quality/esportazione-musica-qna-2026-11-30.md, docs/publishing/aggiornamenti-windows.md
+
+## D-0643 — Metriche offline di affidabilita e tempi AI
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** analisi-ai
+- **Decisione:** Aggiungere un analizzatore offline e un rapporto aggregato dei log locali, separando tentativi, lavori logici, fasi e lezioni complete; nessuna modifica alla pipeline o ai modelli.
+- **Motivazione:** La richiesta chiede frequenza dei 503 durante utilizzo reale e tempi ITA ENG con calcoli riproducibili senza consumare quota provider; deduplicazione e distinzione fra retry e richieste evitano stime fuorvianti.
+- **Impatto:** Soli strumenti, test sintetici e documentazione. Input personali e aggregati grezzi restano in local-artifacts ignorato. Nessuna chiamata API, dipendenza, binario o release applicativa; riprese e campioni incompleti sono distinti dai successi continui.
+- **Follow-up:** Raccogliere piu episodi completi prima di usare i tempi come previsione o cambiare configurazione; nessuna modifica ai provider autorizzata da questa analisi.
+- **File coinvolti:** tools/analyze_ai_history.py, tests/python/test_analyze_ai_history.py, docs/research/affidabilita-tempi-ai-2026-11-30.md, docs/research/metriche-ai-metodo-2026-11-30.md, docs/research/README.md, DECISIONI.md
+
+## D-0644 — Ripresa autorizzata e confronto Gemini su fonti equivalenti
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** benchmark-ai
+- **Decisione:** Riprendere su richiesta esplicita i benchmark fermati: nuova sessione continua Groq20domande per modello e confronto diretto Gemini4Hydrogen contro Mistral sulle stesse tre fonti sintetiche. GenerazioneHIGH e traduzioneLOW con prompt congelati, limiti8192e16384, SDKsenza retry.
+- **Motivazione:** La pausa di oltre due ore impedisce di considerare continua la precedente sessione. I difetti Mistral da soli non dimostrano superiorita Gemini: servono fonti e compiti equivalenti.
+- **Impatto:** Sessione interrotta e risultati esistenti conservati. Sei invii sintetici Gemini con key configurata letta inmemoria tramite profiloElectron isolato: copiato soltanto campo master-key gia cifrato, origine sola lettura. Budget globale1USD incluse riserveMistral; massimo preventivo0.912132USD a listinoPaid, non fattura. Nessuna integrazione o modifica dell archivio.
+- **Follow-up:** Terminare sessione continua, revisione indipendente dei sei outputGemini e documento lungoMistral, rendering, testoffline, report e pubblicazione dei soli sorgenti e documenti. Nessuna nuova release applicativa.
+- **File coinvolti:** tools/backup_gemini_benchmark.mjs, tools/backup_gemini_benchmark.electron.cjs, tools/backup_gemini_profile.cjs, tests/node/backup-notes-benchmark.node.mjs, docs/research, DECISIONI.md
+
+## D-0645 — Confronto Flash separato e valutazione Bellman circoscritta
+
+- **Data:** 2026-11-30
+- **Stato:** accettata
+- **Area:** benchmark-ai
+- **Decisione:** Registrare sei 503 Hydrogen senza attribuire un punteggio di qualita. Eseguire separatamente tre generazioni Flash 3.8 sugli stessi testi sintetici con HIGH e output 8192, SDK senza retry e guardia progressiva nel residuo di 1 USD. Una risposta Bellman completa, due 503.
+- **Motivazione:** Un errore di disponibilita non dimostra inferiore qualita. Il modello Flash appartiene al fallback Gemini, ma non sostituisce implicitamente Hydrogen nel confronto.
+- **Impatto:** Bellman preferito editorialmente per Gemini nella revisione indipendente: niente inserto cinese o stato iniziale inventato, calcoli corretti in entrambi. Mistral osservato piu rapido nel singolo caso. Un solo confronto non certifica superiorita generale. Totale prudenziale con riserve 0.994105 USD, di cui circa 0.299619 noto da usage, senza fattura verificata.
+- **Follow-up:** Terminare e valutare la sessione continua Groq. Nessun ulteriore invio a pagamento, nessuna integrazione automatica e nessuna release applicativa per soli strumenti e report.
+- **File coinvolti:** tools/backup_gemini_benchmark.mjs, tools/backup_gemini_benchmark.electron.cjs, docs/research/backup-ai-ripresa-2026-11-30.md, DECISIONI.md
+
+## D-0646 — Recupero manuale della versione inglese mancante
+
+- **Data:** 2026-12-01
+- **Stato:** accettata
+- **Area:** traduzioni
+- **Decisione:** Recuperata localmente una dispensa inglese: riutilizzate cinque sezioni del tentativo e tradotte manualmente le restanti, per 54 sezioni complessive. Inventario finale: 71 lezioni con file inglese leggibile, nessuna mancante. Conservata la versione ottenuta come richiesto dall utente, senza ulteriori perfezionamenti.
+- **Motivazione:** Completare la versione inglese richiesta tramite la skill ripara-dispense-inglesi, senza nuove chiamate ai provider e preservando tutte le fonti.
+- **Impatto:** Salvati il nuovo Markdown inglese e il solo riferimento ENG nei metadati. Backup locale ripristinabile di metadati e coda; eliminato lo stato residuo della pipeline, senza altri lavori o import accodati. Verificate le impronte di fonti, tentativi e versioni precedenti, i controlli strutturali delle 54 sezioni e la ricerca. Collaudo Electron in profilo isolato senza credenziali e con rete bloccata: cambio IT EN, testo completo, due tabelle e formule visualizzate. Dieci diagrammi renderizzati; uno non valido gia nella fonte italiana resta invariato. Nessuna modifica applicativa, pubblicazione esterna o release.
+- **Follow-up:** Nessun perfezionamento ulteriore richiesto. Materiali personali, backup e rapporto locale in local-artifacts/eng-repair-20261201, ignorato da Git. Fetch riuscito; pull non eseguito per modifiche locali preesistenti, conservate.
+- **File coinvolti:** DECISIONI.md, archivio locale personale non versionato, local-artifacts/eng-repair-20261201 (ignorato)
+
+## D-0647 — Condivisione delle skill tra Codex e Antigravity
+
+- **Data:** 2026-12-01
+- **Stato:** accettata
+- **Area:** configurazione-agenti
+- **Decisione:** Aggiunto .agents/skills.json nel workspace verso la cartella skills del repository e C:/Users/Utente/.gemini/config/skills.json verso ~/.codex/skills con esclusione di .system e del duplicato globale lezionify-release.
+- **Motivazione:** Rendere disponibili ad Antigravity sia le skill di progetto di Lezionify sia le skill personali e scaricate di Codex senza duplicazioni, junction o modifiche alla directory .codex.
+- **Impatto:** Nessuna modifica ai sorgenti applicativi, ai binari o alla configurazione di Codex. I file JSON e i controlli test:inventory e lint passano; l elenco visibile delle skill in Antigravity si aggiorna nelle nuove sessioni.
+- **Follow-up:** Avviare una nuova chat Antigravity per verificare il caricamento delle skill condivise; eventuali nuove skill create in ~/.codex/skills o Lezionify/skills saranno rilevate automaticamente da entrambi gli agent.
+- **File coinvolti:** .agents/skills.json, C:/Users/Utente/.gemini/config/skills.json (globale non versionato), DECISIONI.md
+
+## D-0648 — Condivisione bidirezionale globale delle skill tra Antigravity e Codex
+
+- **Data:** 2026-12-01
+- **Stato:** accettata
+- **Area:** configurazione-agenti
+- **Decisione:** Sostituito il file globale C:/Users/Utente/.gemini/config/skills.json con una junction NTFS da C:/Users/Utente/.gemini/config/skills verso C:/Users/Utente/.codex/skills, mantenendo invariata .agents/skills.json nel workspace Lezionify.
+- **Motivazione:** Consentire che anche le nuove skill globali create in Antigravity siano scritte direttamente nella cartella letta da Codex senza duplicazioni, sincronizzazioni manuali o modifiche alla cartella .codex.
+- **Impatto:** Tutte le 21 skill personali in ~/.codex/skills restano intatte e sono visibili a entrambi gli agent in entrambe le direzioni; in Lezionify .agents/skills.json continua a precedere la configurazione globale per lezionify-release.
+- **Follow-up:** Per nuove skill specifiche di Lezionify condivise via Git, preferire .agents/skills/<nome>/SKILL.md (letto nativamente da entrambi) oppure skills/<nome>/SKILL.md con aggiornamento dei riferimenti.
+- **File coinvolti:** C:/Users/Utente/.gemini/config/skills (junction globale non versionata), .agents/skills.json, DECISIONI.md
+
+## D-0649 — Audio multiformato, evidenziatore su selezione, Q&A annulla, EWMA studio, prompt Mermaid e widget elaborazione Android
+
+- **Data:** 2026-12-01
+- **Stato:** accettata
+- **Area:** studio-audio-android
+- **Decisione:** Implementare le 6 richieste confermate del 1 dicembre per Windows 0.11.0 e Android 0.3.0: prompt Mermaid con LaTeX tra dollari per nuove dispense e traduzioni; evidenziazione/sottolineatura immediata del testo gia selezionato all attivazione dello strumento; adattamento EWMA limitato (0.65x-1.65x, >=2 blocchi) sul rapporto osservato/atteso nella lezione corrente; pulsante Annulla durante generazione Q&A con ripristino bozza; import audio multiformato via FFmpeg conservando sempre il file originale (cache MP3 solo per riproduzione non nativa Chromium e WAV temporaneo per trascrizione); sincronizzazione opt-in dello stato pipeline nel riepilogo cifrato mobile con nuovo widget Android Lezionify Elaborazione (0.3.0, codice 5) e APK locale verificato in emulatore.
+- **Motivazione:** Tutte le scelte di prodotto sono state confermate dall utente insieme all inclusione delle modifiche locali pubblicabili gia presenti nel checkout. La conservazione dell audio originale rispetta il principio fonte-prima-dell-AI; l EWMA sul rapporto reale/atteso evita sovrastime lineari su paragrafi lunghi; il consenso opt-in sul widget elaborazione mantiene lo stesso modello di privacy e revoca di Memo.
+- **Impatto:** Nessuna nuova dipendenza e nessuna migrazione distruttiva. Nuovi derivati di riproduzione solo per formati non nativi in audio_playback_cache. Android 0.3.0 preparato localmente e verificato in emulatore senza installazione sul telefono personale. Release Windows MINOR 0.11.0 da preparare con gate completo.
+- **Follow-up:** Completare npm run release:local, verifica asset e identita, commit e push su origin/main, preparazione e pubblicazione verificata di v0.11.0 su GitHub.
+- **File coinvolti:** shared/audioFormats.ts, shared/mobileStatistics.ts, shared/mobileCompanion.ts, electron/main/gemini.ts, electron/main/audioChunker.ts, electron/main/fileNameParser.ts, electron/main/fileStorage.ts, electron/main/archive.ts, electron/main/index.ts, electron/main/mobileCompanion.ts, electron/main/mobileSecureConfig.ts, electron/main/usbDetector.ts, electron/preload/index.ts, src/hooks/useHighlights.ts, src/hooks/useQna.ts, src/components/MarkdownViewer.tsx, src/components/LectureDrawer.tsx, src/components/QnaSidebar.tsx, src/qna.css, src/components/AudioImportModal.tsx, src/components/LectureList.tsx, src/hooks/useLectures.ts, src/components/MobileCompanionSettings.tsx, src/utils/paragraphEstimate.ts, src/utils/paragraphObservation.ts, android-companion, tests/unit/december1Features.test.ts, tests/integration/december1Scenarios.browser.tsx, tests/android/MemoWidgetTest.java, docs/releases/0.11.0.md, docs/releases/android-0.3.0.md, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml

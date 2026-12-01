@@ -7,6 +7,7 @@ import type {
   Lecture,
   LectureTitleUpdates
 } from '../../shared/archive'
+import { stripAudioExtension } from '../../shared/audioFormats'
 import { ArchivePipelinePanel } from './ArchivePipelinePanel'
 import { formatCourseDisplayName } from '../utils/courseFormat'
 import { courseColor } from '../utils/courseColor'
@@ -73,8 +74,7 @@ function lectureDisplayTitle(
   if (date) return `Lezione del ${date}`
 
   // fallback: clean up filename
-  return lecture.sourceAudioFileName
-    .replace(/\.mp3$/i, '')
+  return stripAudioExtension(lecture.sourceAudioFileName)
     .replace(/[-_]/g, ' ')
     .trim()
 }
@@ -315,7 +315,7 @@ export function LectureList({
           >
             <button
               className="primary-button small"
-              disabled={isImporting || isPipelineRunning}
+              disabled={isImporting}
               onClick={() => setShowImportMenu((prev) => !prev)}
               aria-label="Importa file audio"
             >
@@ -330,7 +330,7 @@ export function LectureList({
                     onImportFiles()
                   }}
                 >
-                  🎵 Importa file MP3
+                  🎵 Importa file audio
                 </button>
                 <button
                   className="import-dropdown-item"
@@ -404,7 +404,7 @@ export function LectureList({
                 <div className="onboarding-step">
                   <span className="step-num">1</span>
                   <div>
-                    <strong>Importa i file audio MP3</strong>
+                    <strong>Importa i file audio</strong>
                     <p>Dalla cartella del registratore o singoli file.</p>
                   </div>
                 </div>

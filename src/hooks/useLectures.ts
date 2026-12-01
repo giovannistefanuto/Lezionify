@@ -332,7 +332,7 @@ export function useLectures() {
         const msg =
           err instanceof Error ? err.message : 'Errore I/O sconosciuto'
         setNotice(
-          `❌ Errore durante l'importazione: ${msg}. Verifica che i file siano audio .mp3 validi e accessibili.`
+          `❌ Errore durante l'importazione: ${msg}. Verifica che i file siano audio validi e accessibili.`
         )
       } finally {
         setIsImporting(false)

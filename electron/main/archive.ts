@@ -99,6 +99,13 @@ import { LibraryRepository, type LibraryFile } from './libraryRepository'
 import { SearchIndexService } from './searchIndex'
 import { logger } from './logger'
 import { readMp3Duration } from './mp3Duration'
+import { probeAudioFile, transcodeToPlayableMp3 } from './audioProbe'
+import {
+  AUDIO_DIALOG_EXTENSIONS,
+  audioMimeTypeForPlayback,
+  isAudioCandidateFile,
+  isKnownAudioExtension
+} from '../../shared/audioFormats'
 import { VideoImporter, VIDEO_EXTENSIONS } from './videoImporter'
 import { findUsbRecorderDrive } from './usbDetector'
 import {
@@ -419,15 +426,16 @@ export class ArchiveService {
     } while (this.autoPipelineLaunch || this.archivePipeline.isProcessing())
   }
 
-  queueAutomaticLectureProcessing(lectureIds: string[]): void {
+  queueAutomaticLectureProcessing(lectureIds: string[], explicit = false): void {
     if (this.updating || this.clearingQueue) return
     const epoch = this.autoQueueEpoch
     const launch: Promise<void> = (this.autoPipelineLaunch ?? Promise.resolve()).then(async () => {
       const settings = await this.settingsService.getSettings()
-      if (settings.autoProcessOnImport === false || this.updating || this.clearingQueue || epoch !== this.autoQueueEpoch) return
+      if ((!explicit && settings.autoProcessOnImport === false) || this.updating || this.clearingQueue || epoch !== this.autoQueueEpoch) return
       const result = await this.archivePipeline.start({
         trigger: 'import',
         lectureIds,
+        explicit,
         // The enabled import pipeline includes both notes languages (D-0304).
         includeTranslation: true
       })
@@ -592,11 +600,14 @@ export class ArchiveService {
     if (kind !== 'files' && kind !== 'folder') throw new Error('Selezione audio non valida.')
     const selection = await dialog.showOpenDialog(kind === 'files' ? {
       title: 'Importa file audio', properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Audio MP3', extensions: ['mp3'] }]
+      filters: [
+        { name: 'File audio', extensions: AUDIO_DIALOG_EXTENSIONS },
+        { name: 'Tutti i file', extensions: ['*'] }
+      ]
     } : { title: 'Scegli la cartella audio', properties: ['openDirectory'] })
     if (selection.canceled || !selection.filePaths.length) return null
     const files = kind === 'files' ? selection.filePaths : (await readdir(selection.filePaths[0]))
-      .filter(name => path.extname(name).toLowerCase() === AUDIO_EXTENSION)
+      .filter(name => isKnownAudioExtension(name))
       .map(name => path.join(selection.filePaths[0], name))
     return this.prepareAudioImport(files)
   }
@@ -605,9 +616,13 @@ export class ArchiveService {
     const token = randomUUID(), entries = new Map<string, string>()
     const files: AudioImportSelection['files'] = []
     for (const file of paths) {
-      if (path.extname(file).toLowerCase() !== AUDIO_EXTENSION) continue
-      const info = await stat(file)
-      if (!info.isFile()) continue
+      if (!isAudioCandidateFile(file)) continue
+      const info = await stat(file).catch(() => null)
+      if (!info?.isFile()) continue
+      if (!isKnownAudioExtension(file)) {
+        const probe = await probeAudioFile(file).catch(() => ({ hasAudio: false, durationSeconds: null }))
+        if (!probe.hasAudio) continue
+      }
       const id = randomUUID(), parsed = parseFileName(path.basename(file))
       entries.set(id, file)
       files.push({ id, name: path.basename(file), courseCode: parsed?.courseCode ?? null,
@@ -670,7 +685,8 @@ export class ArchiveService {
         typeof value.date !== 'string' || !parseLocalCalendarDate(value.date) ||
         typeof value.startTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value.startTime) ||
         typeof value.endTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value.endTime) ||
-        value.endTime <= value.startTime || typeof value.title !== 'string' || value.title.length > 240) {
+        value.endTime <= value.startTime || typeof value.title !== 'string' || value.title.length > 240 ||
+        (value.queueAfterImport !== undefined && typeof value.queueAfterImport !== 'boolean')) {
       throw new Error('Indica corso, data valida e orario di fine successivo all’inizio.')
     }
     const destination = value as unknown as VideoImportDestination
@@ -716,7 +732,8 @@ export class ArchiveService {
         sourceAudioFileName: lecture.sourceAudioFileName, sourceTranscriptFileName: '',
         transcriptText: '', markdownText: '', markdownEnText: ''
       }) } catch { this.searchIndexReady = false }
-      // Conversion/import is local. “Elabora tutto” remains the explicit AI entry point.
+      // Saving alone stays local; only this explicit selection requests AI processing.
+      if (destination.queueAfterImport === true) this.queueAutomaticLectureProcessing([lecture.id], true)
       return lecture
     } catch (error) {
       this.videoImporter.restoreReady(sessionId)
@@ -1003,11 +1020,34 @@ export class ArchiveService {
     })
   }
 
+  private readonly playbackCacheJobs = new Map<string, Promise<string>>()
+
   async getAudioFilePath(id: string): Promise<string | null> {
     const library = await this.repository.readLibrary()
     const lecture = library.lectures.find((item) => item.id === id)
     if (!lecture) return null
     return this.storage.getAudioFilePath(lecture.audioFileName)
+  }
+
+  /**
+   * Returns a file playable by Chromium <audio>. Preserves the original audio untouched:
+   * native formats stream directly; non-native formats (e.g. WMA, AMR, AIFF) use a cached MP3 derivative.
+   */
+  async getPlayableAudioFilePath(id: string): Promise<string | null> {
+    const originalPath = await this.getAudioFilePath(id)
+    if (!originalPath) return null
+    if (audioMimeTypeForPlayback(originalPath)) return originalPath
+    const cachedPath = path.join(this.storage.playbackCacheDirectory, `${id}.mp3`)
+    const cachedStat = await stat(cachedPath).catch(() => null)
+    if (cachedStat?.isFile() && cachedStat.size > 0) return cachedPath
+    let job = this.playbackCacheJobs.get(id)
+    if (!job) {
+      job = transcodeToPlayableMp3(originalPath, cachedPath)
+        .then(() => cachedPath)
+        .finally(() => { this.playbackCacheJobs.delete(id) })
+      this.playbackCacheJobs.set(id, job)
+    }
+    return job
   }
 
   async searchFullText(query: string): Promise<string[]> {
@@ -1611,14 +1651,17 @@ export class ArchiveService {
         // 1. Scansione file audio presenti nella cartella audio
         const audioFiles = await this.storage.listAudioFiles()
         for (const file of audioFiles) {
-          if (path.extname(file).toLowerCase() !== AUDIO_EXTENSION) continue
+          const ext = path.extname(file).toLowerCase()
+          if (!isKnownAudioExtension(file)) continue
           const fullAudioPath = path.join(this.storage.audioDirectory, file)
           const audioStats = await stat(fullAudioPath).catch(() => null)
           if (!audioStats?.isFile()) continue
           const existingLecture = library.lectures.find(l => l.audioFileName === file)
           const measuredDuration = existingLecture?.durationSeconds !== undefined
             ? existingLecture.durationSeconds
-            : await readMp3Duration(fullAudioPath).catch(() => null)
+            : ext === AUDIO_EXTENSION
+              ? await readMp3Duration(fullAudioPath).catch(() => null)
+              : (await probeAudioFile(fullAudioPath).catch(() => ({ hasAudio: false, durationSeconds: null }))).durationSeconds
 
           if (
             existingLecture &&
@@ -1632,7 +1675,7 @@ export class ArchiveService {
             const parsed = parseFileName(file)
             const checksum = await fileChecksum(fullAudioPath)
             const id = randomUUID()
-            const finalAudioName = `${id}${AUDIO_EXTENSION}`
+            const finalAudioName = `${id}${ext}`
 
             await rename(
               fullAudioPath,
@@ -1954,15 +1997,29 @@ export class ArchiveService {
         const sourceFileName = path.basename(sourcePath)
         let copiedAudioFileName: string | null = null
         let copiedTranscriptFileName: string | null = null
-        if (path.extname(sourcePath).toLowerCase() !== AUDIO_EXTENSION) {
+        const ext = path.extname(sourcePath).toLowerCase()
+        if (!isAudioCandidateFile(sourcePath)) {
           skipped.push({
             sourceFileName,
-            reason: 'Sono supportati solo file MP3.'
+            reason: 'Formato audio non supportato.'
           })
           continue
         }
 
         try {
+          let probedDuration: number | null = null
+          if (!isKnownAudioExtension(sourcePath)) {
+            const probe = await probeAudioFile(sourcePath).catch(() => ({ hasAudio: false, durationSeconds: null }))
+            if (!probe.hasAudio) {
+              skipped.push({
+                sourceFileName,
+                reason: 'Formato audio non supportato o nessuna traccia audio rilevata.'
+              })
+              continue
+            }
+            probedDuration = probe.durationSeconds
+          }
+
           const checksum = await fileChecksum(sourcePath)
           if (
             library.lectures.some((lecture) => lecture.checksum === checksum)
@@ -1977,15 +2034,16 @@ export class ArchiveService {
           const fileStats = await stat(sourcePath)
           const id = randomUUID()
           const parsed = parseFileName(sourceFileName)
-          const audioFileName = `${id}${AUDIO_EXTENSION}`
+          const audioFileName = `${id}${ext}`
           await copyFile(
             sourcePath,
             path.join(this.storage.audioDirectory, audioFileName)
           )
           copiedAudioFileName = audioFileName
-          const measuredDuration = await readMp3Duration(sourcePath).catch(
-            () => null
-          )
+          const measuredDuration = ext === AUDIO_EXTENSION
+            ? (await readMp3Duration(sourcePath).catch(() => null))
+              ?? (await probeAudioFile(sourcePath).catch(() => ({ hasAudio: false, durationSeconds: null }))).durationSeconds
+            : probedDuration ?? (await probeAudioFile(sourcePath).catch(() => ({ hasAudio: false, durationSeconds: null }))).durationSeconds
 
           const transcriptSourcePath = path.join(
             path.dirname(sourcePath),

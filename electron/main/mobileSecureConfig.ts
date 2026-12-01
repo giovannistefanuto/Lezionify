@@ -19,11 +19,12 @@ export interface MobileSecureConfig {
   fingerprint?: string
   pending?: { snapshot: MobileStatistics; fingerprint: string }
   memoEnabled?: boolean
+  processingEnabled?: boolean
   publishedAt?: string
 }
 
 function validate(value: MobileSecureConfig): MobileSecureConfig {
-  if (!value || value.version !== 1 || (value.memoEnabled !== undefined && typeof value.memoEnabled !== 'boolean') || typeof value.token !== 'string' || !value.token || /[\r\n]/.test(value.token) ||
+  if (!value || value.version !== 1 || (value.memoEnabled !== undefined && typeof value.memoEnabled !== 'boolean') || (value.processingEnabled !== undefined && typeof value.processingEnabled !== 'boolean') || typeof value.token !== 'string' || !value.token || /[\r\n]/.test(value.token) ||
       typeof value.key !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(value.key) || Buffer.from(value.key, 'base64').length !== 32 ||
       typeof value.streamId !== 'string' || !value.destination) throw new Error('Configurazione non valida')
   mobileRawUrl(value.destination, value.streamId)

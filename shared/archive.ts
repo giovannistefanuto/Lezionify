@@ -90,6 +90,7 @@ export interface VideoImportDestination {
   startTime: string
   endTime: string
   title: string
+  queueAfterImport?: boolean
 }
 
 export interface UpdateLecturePayload {
@@ -353,6 +354,7 @@ export interface ArchivePipelineStageSummary {
 
 export interface ArchivePipelineStatus {
   queuedImportLectureIds?: string[]
+  queuedExplicitImportLectureIds?: string[]
   version: 1
   runId: string | null
   trigger: 'manual' | 'import' | null

@@ -98,7 +98,7 @@ export function observeParagraphs(documentId: string, language: string) {
           observation.recorded = true
         }
       }
-      if (modelDirty || modelDay !== day) { model = paragraphModel(samples, day); modelDay = day; modelDirty = false }
+      if (modelDirty || modelDay !== day) { model = paragraphModel(samples, day, `${documentId}:${language}`); modelDay = day; modelDirty = false }
       if (!model || !visible.length) { prediction = null; return null }
       const activeModel = model
       const remaining = blocks.filter(block => block.bounds.bottom > top).reduce((sum, block) => sum + Math.max(0, activeModel.predict(block.features) - (observations.get(block.key)?.seconds ?? 0)), 0)

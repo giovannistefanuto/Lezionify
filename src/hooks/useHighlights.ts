@@ -73,11 +73,12 @@ export function useHighlights(lectureId: string | null) {
 
   // Aggiunta evidenziazione con algoritmo matematico di Interval Merging
   const addHighlight = useCallback(
-    (startOffset: number, endOffset: number, text: string) => {
+    (startOffset: number, endOffset: number, text: string, styleOverride?: 'highlight' | 'underline') => {
       if (startOffset >= endOffset) return
 
       const currentId = lectureIdRef.current
       if (!currentId || loadedLectureId !== currentId) return
+      const targetStyle = styleOverride ?? annotationStyle
       const prev = highlightsRef.current
         let mergedStart = startOffset
         let mergedEnd = endOffset
@@ -89,7 +90,7 @@ export function useHighlights(lectureId: string | null) {
         do {
           expanded = false
           candidates = candidates.filter(h => {
-            if ((h.style ?? 'highlight') !== annotationStyle || h.startOffset > mergedEnd || h.endOffset < mergedStart) return true
+            if ((h.style ?? 'highlight') !== targetStyle || h.startOffset > mergedEnd || h.endOffset < mergedStart) return true
             mergedStart = Math.min(mergedStart, h.startOffset)
             mergedEnd = Math.max(mergedEnd, h.endOffset)
             expanded = true
@@ -103,7 +104,7 @@ export function useHighlights(lectureId: string | null) {
           endOffset: mergedEnd,
           text: mergedText,
           color: 'yellow',
-          style: annotationStyle,
+          style: targetStyle,
           createdAt: new Date().toISOString()
         }
 

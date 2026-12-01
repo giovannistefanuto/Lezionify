@@ -322,6 +322,7 @@ describe('salvataggio nella pipeline esistente', () => {
     const autoProcess = vi.spyOn(archive, 'processAutoQueue')
     const transcribe = vi.spyOn(archive, 'transcribeAudio')
     const startPipeline = vi.spyOn(archive, 'startArchivePipeline')
+    const queue = vi.spyOn(archive, 'queueAutomaticLectureProcessing')
     const lecture = await archive.saveVideoImport(
       selection.sessionId,
       destination
@@ -344,12 +345,25 @@ describe('salvataggio nella pipeline esistente', () => {
     expect(autoProcess).not.toHaveBeenCalled()
     expect(transcribe).not.toHaveBeenCalled()
     expect(startPipeline).not.toHaveBeenCalled()
+    expect(queue).not.toHaveBeenCalled()
     const returned = (await archive.listLectures())[0]
     returned.videoImport!.sources[0].name = 'caller mutation'
     expect((await archive.listLectures())[0].videoImport!.sources[0].name).toBe(
       lecture.videoImport!.sources[0].name
     )
     expect((await archive.getArchivePipelineStatus()).status).toBe('idle')
+  })
+
+  it('accoda solo dopo la scelta esplicita, conserva il video salvato e rifiuta valori IPC ambigui', async () => {
+    const { archive, settings, selection } = await prepared()
+    await settings.saveSettings({ autoProcessOnImport: false })
+    const queue = vi.spyOn(archive, 'queueAutomaticLectureProcessing').mockImplementation(() => {})
+    await expect(archive.saveVideoImport(selection.sessionId, { ...destination, queueAfterImport: 'true' })).rejects.toThrow()
+    expect(queue).not.toHaveBeenCalled()
+    const lecture = await archive.saveVideoImport(selection.sessionId, { ...destination, queueAfterImport: true })
+    expect(queue).toHaveBeenCalledExactlyOnceWith([lecture.id], true)
+    expect((await archive.listLectures())[0].id).toBe(lecture.id)
+    archive.destroy()
   })
 
   it('rifiuta date impossibili, orari invalidi, corsi assenti o archiviati senza perdere l’audio pronto', async () => {

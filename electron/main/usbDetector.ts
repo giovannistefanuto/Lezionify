@@ -4,14 +4,9 @@ import * as path from 'node:path'
 import { parseFileName, fileChecksum } from './fileNameParser'
 import { readMp3Duration } from './mp3Duration'
 import { formatLocalCalendarDateTime } from '../../shared/calendarDate'
+import { KNOWN_AUDIO_EXTENSIONS } from '../../shared/audioFormats'
 
-export const SUPPORTED_AUDIO_EXTENSIONS = new Set([
-  '.mp3',
-  '.wav',
-  '.m4a',
-  '.aac',
-  '.wma'
-])
+export const SUPPORTED_AUDIO_EXTENSIONS = new Set<string>(KNOWN_AUDIO_EXTENSIONS)
 
 export interface RawUsbAudioFile {
   name: string

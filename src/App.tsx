@@ -788,9 +788,11 @@ export default function App() {
           selection={videoSelection}
           courses={Object.values(settings.courses || {}).filter(course => !archivedCourseCodes.includes(course.code))}
           onClose={() => setVideoSelection(null)}
-          onImported={lecture => {
+          onImported={(lecture, queueRequested) => {
             setSelectedCourse(lecture.courseCode ?? 'tutti')
-            setNotice('✅ Audio dei video importato. Usa “Elabora archivio” per trascrizione, dispensa e traduzione.')
+            setNotice(queueRequested
+              ? '✅ Audio dei video importato. Elaborazione richiesta: controlla lo stato della coda nel pannello. Il lavoro in corso continua.'
+              : '✅ Audio dei video importato. Usa “Elabora archivio” per trascrizione, dispensa e traduzione.')
             void refreshLibrary().catch(() => setNotice('⚠️ Audio salvato. Aggiorna l’archivio per visualizzare la lezione.'))
           }}
         />}
