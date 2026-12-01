@@ -1,5 +1,41 @@
 # Aggiornamenti Windows
 
+## Windows 0.11.0 — 1° dicembre 2026
+
+Importazione audio multiformato con conservazione dell'originale, evidenziatore
+immediato sul testo selezionato, annullamento Q&A con ripristino bozza,
+adattamento EWMA limitato della stima di studio, prompt Mermaid LaTeX,
+sincronizzazione opt-in stato elaborazione verso il nuovo widget Android
+(`0.3.0`, preparato solo localmente), coda import video esplicita e telemetria
+traduzioni: [note](../releases/0.11.0.md), [note Android 0.3.0](../releases/android-0.3.0.md),
+D-0649–D-0650.
+Preparazione locale completa `release-20261201-195414`, cinque passaggi verdi
+con impronta dei sorgenti invariata (`99baf281eea4268e6236dd401a803b6350d8dbebd79fc49cfe2984401c84a931`).
+97 file unitari (1.034 test), 52 Python, 55 Node, Java, Bluetooth, RAG, updater,
+Electron con riavvio (inclusi scenari del 1° dicembre), raccolte, Sessione
+compilata (corretto il controllo del 1° del mese) e PDF reali passati.
+385 file build, nove componenti NSIS, tre backup, `runtimeVerified`,
+`featuresVerified`, `noPrivateArtifacts` e `AuditShell` passati.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.11.0.exe` | 353281618 | `230c1ac7ba4c8269db51dd069799e2ed5c6da8268f6f566af71dbf76d14e0c8c` |
+| `Lezionify-Setup-0.11.0.exe.blockmap` | 362764 | `15a2db8c0339ec3a85d43f2bae658de74dba51e35eb9a6c81bb3c10980c8b36b` |
+| `latest.yml` | 4289 | `17a1b137bb556fb64801d0860e71b5b99b9ed5f1e763badfd993a5a2fe55b29b` |
+
+Firma effettiva `NotSigned`. Upgrade su Windows temporaneo, UAC e SmartScreen
+non collaudati; nessuna installazione personale sul PC o sul telefono.
+APK Android `0.3.0` (`versionCode` 5) compilato e verificato in emulatore API 36.1
+con i tre widget (Statistiche, Memo, Elaborazione): `58.797` byte, SHA256
+`6841376da2de626077215e5a2eb20d4aa389f9f0f2d91f53b7b1a6ddd822e198`, salvato
+solo localmente in `local-artifacts/android-install-ready/0.3.0/Lezionify-Android-0.3.0.apk`.
+
+D-0650: [v0.11.0](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.11.0)
+pubblica, stabile latest e verificata. Tag sul commit dei binari
+`2c26644e08202bd08817b8df2bf3a989051575a4`, presente su `origin/main`.
+Tre asset uploaded con dimensioni e digest API identici ai locali; manifesto
+pubblico anonimo identico byte per byte. Aggiornamento disponibile agli utenti.
+
 ## Windows 0.10.0 — 30 novembre 2026
 
 Esportazione diretta e filtrabile, coda YouTube, musica persistente, archivio

@@ -7152,3 +7152,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza e nessuna migrazione distruttiva. Nuovi derivati di riproduzione solo per formati non nativi in audio_playback_cache. Android 0.3.0 preparato localmente e verificato in emulatore senza installazione sul telefono personale. Release Windows MINOR 0.11.0 da preparare con gate completo.
 - **Follow-up:** Completare npm run release:local, verifica asset e identita, commit e push su origin/main, preparazione e pubblicazione verificata di v0.11.0 su GitHub.
 - **File coinvolti:** shared/audioFormats.ts, shared/mobileStatistics.ts, shared/mobileCompanion.ts, electron/main/gemini.ts, electron/main/audioChunker.ts, electron/main/fileNameParser.ts, electron/main/fileStorage.ts, electron/main/archive.ts, electron/main/index.ts, electron/main/mobileCompanion.ts, electron/main/mobileSecureConfig.ts, electron/main/usbDetector.ts, electron/preload/index.ts, src/hooks/useHighlights.ts, src/hooks/useQna.ts, src/components/MarkdownViewer.tsx, src/components/LectureDrawer.tsx, src/components/QnaSidebar.tsx, src/qna.css, src/components/AudioImportModal.tsx, src/components/LectureList.tsx, src/hooks/useLectures.ts, src/components/MobileCompanionSettings.tsx, src/utils/paragraphEstimate.ts, src/utils/paragraphObservation.ts, android-companion, tests/unit/december1Features.test.ts, tests/integration/december1Scenarios.browser.tsx, tests/android/MemoWidgetTest.java, docs/releases/0.11.0.md, docs/releases/android-0.3.0.md, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml
+
+## D-0650 — Pubblicazione verificata Windows 0.11.0 e APK locale Android 0.3.0
+
+- **Data:** 2026-12-01
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata e verificata la release stabile pubblica v0.11.0 su GitHub dal commit 2c26644e08202bd08817b8df2bf3a989051575a4 con i tre asset della build unica (setup, blockmap, latest.yml) e preparato localmente l APK Android 0.3.0 verificato in emulatore.
+- **Motivazione:** Completare il flusso autorizzato da lezionify-lavoro-autonomo e lezionify-release dopo gate completo verde, verifiche NSIS/installer/AuditShell e verifica pubblica anonima del manifesto.
+- **Impatto:** Aggiornamento Windows 0.11.0 disponibile agli utenti su github.com/giovannistefanuto/Lezionify/releases/tag/v0.11.0; manifesto pubblico identico byte per byte al locale. Corretto il controllo del 1 del mese in tools/run_sessione_compiled.cjs senza allentare asserzioni. Nessuna installazione automatica sul PC o sul telefono personale.
+- **Follow-up:** Installazione manuale di Windows 0.11.0 e dell APK Android 0.3.0 (in local-artifacts/android-install-ready/0.3.0) a discrezione dell utente.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, DECISIONI.md
