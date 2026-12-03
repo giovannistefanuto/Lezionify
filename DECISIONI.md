@@ -7163,3 +7163,47 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento Windows 0.11.0 disponibile agli utenti su github.com/giovannistefanuto/Lezionify/releases/tag/v0.11.0; manifesto pubblico identico byte per byte al locale. Corretto il controllo del 1 del mese in tools/run_sessione_compiled.cjs senza allentare asserzioni. Nessuna installazione automatica sul PC o sul telefono personale.
 - **Follow-up:** Installazione manuale di Windows 0.11.0 e dell APK Android 0.3.0 (in local-artifacts/android-install-ready/0.3.0) a discrezione dell utente.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, DECISIONI.md
+
+## D-0651 — Recupero manuale della dispensa inglese mancante del 2 dicembre
+
+- **Data:** 2026-12-02
+- **Stato:** accettata
+- **Area:** archivio-eng
+- **Decisione:** Recuperata la sola dispensa ENG mancante nell archivio locale personale: riusate cinque sezioni valide del tentativo e tradotte manualmente le quindici rimanenti dalla fonte ITA corrente. Aggiornati soltanto markdownEnFileName e markdownEnNeedsUpdate; azzerato lo stato persistente della pipeline conclusa tramite AiJobStore.deleteArchivePipelineState dopo backup e verifica di assenza di altri lavori pendenti.
+- **Motivazione:** Inventario completo di 73 lezioni: 72 ENG gia disponibili e una traduzione fallita per rate_limited. Ripristinare il materiale senza nuove chiamate a provider esterni, preservando fonti e tentativi.
+- **Impatto:** Verifica integrale delle 20 sezioni e confronto strutturale corrente; 473 file preesistenti verificati invariati salvo lo stato pipeline rimosso. Lettura ITA/EN e ricerca verificate nell app su copia isolata senza chiavi, rete o pubblicazione; 126 formule renderizzate, tre diagrammi pronti e un errore Mermaid gia presente nella fonte italiana conservato. Inventario finale 73 ENG su 73, nessuna fonte assente, attesa o blocco di traduzione. Nessuna modifica applicativa o release.
+- **Follow-up:** Backup ripristinabile, traduzione e prove personali in local-artifacts/eng-repair-20261202 escluso da Git. Nessuna pubblicazione esterna; impostazioni personali invariate.
+- **File coinvolti:** DECISIONI.md, archivio locale personale non versionato, local-artifacts/eng-repair-20261202 (ignorato)
+
+## D-0652 — Consolidamento locale Gemini e Whisper della lezione Game Theory
+
+- **Data:** 2026-12-03
+- **Stato:** accettata
+- **Area:** archivio-trascrizioni
+- **Decisione:** Usare la trascrizione Gemini come base e integrare 15 correzioni tracciate dal confronto integrale con Whisper Large V3; importare il TXT consolidato come fonte ufficiale tramite Sostituisci TXT di Lezionify e rigenerare dispensa italiana e traduzione inglese con il flusso AI dell app autorizzato dall utente.
+- **Motivazione:** Il confronto non evidenzia grandi blocchi didattici assenti soltanto in Gemini; Whisper recupera alcune frasi e negazioni ma peggiora numerosi termini tecnici. Le letture incerte della formula di Bayes restano esplicitamente annotate anziche inventare il parlato.
+- **Impatto:** Trascrizione ufficiale consolidata importata e verificata byte per byte; audio originale invariato e verificato tramite SHA256. Conservati backup delle due trascrizioni, vecchie dispense, metadati e note di corso. Rigenerazione della sola lezione avviata nell app; nessuna modifica applicativa o release.
+- **Follow-up:** Verificare il completamento della nuova dispensa e avviare e verificare la traduzione inglese; materiale personale e registro puntuale delle correzioni in local-artifacts/transcript-compare-20261203, escluso da Git. Nessun riascolto audio effettuato nel consolidamento.
+- **File coinvolti:** DECISIONI.md, archivio locale personale non versionato, local-artifacts/transcript-compare-20261203 (ignorato)
+
+## D-0653 — Rigenerazione italiana dal testo consolidato e avvio traduzione inglese
+
+- **Data:** 2026-12-03
+- **Stato:** accettata
+- **Area:** archivio-dispense
+- **Decisione:** Completata nell app la rigenerazione della dispensa dalla trascrizione consolidata D-0652, corrette tre etichette Mermaid prive di virgolette nel nuovo diagramma e avviata nell app la traduzione inglese della versione corretta.
+- **Motivazione:** Completare il mandato di sostituire la fonte ufficiale e avviare dispensa e traduzione automatiche. Il controllo Electron ha riprodotto il nuovo errore sulle parentesi nelle etichette degli archi; la sola aggiunta delle virgolette ripristina il rendering senza cambiare il contenuto.
+- **Impatto:** Nuova dispensa italiana salvata con 24 titoli e due diagrammi verificati dal renderer, aggiornamento delle informazioni del corso eseguito dal normale flusso Lezionify, traduzione inglese in corso con tentativi automatici dopo errori HTTP 503. Audio originale e fonti delle altre lezioni verificati invariati; vecchie versioni conservate nei backup locali. Nessuna modifica applicativa o release.
+- **Follow-up:** Lasciare Lezionify aperto per completare la traduzione inglese; la versione inglese nuova non e ancora dichiarata completata. Verifiche, audit delle correzioni e backup in local-artifacts/transcript-compare-20261203, escluso da Git.
+- **File coinvolti:** DECISIONI.md, archivio locale personale non versionato, local-artifacts/transcript-compare-20261203 (ignorato)
+
+## D-0654 — Riparazione completa Game Theory ITA ENG e PDF con note esame
+
+- **Data:** 2026-12-03
+- **Stato:** accettata
+- **Area:** archivio-dispense
+- **Decisione:** Dopo lo stop dell utente, riparare localmente la sola dispensa Game Theory interessata: ripristinare le note esame verificandole nella trascrizione consolidata; correggere terminologia, definizioni troppo generiche, diagramma iniziale, impaginazione delle formule e probabilita mancanti; completare manualmente l intera traduzione inglese della fonte corretta e aggiornare il PDF italiano in Download.
+- **Motivazione:** La generazione aveva omesso le note esame e alcuni dati gia presenti nella fonte; il provider aveva accumulato errori 503 e timeout senza completare l inglese. La riparazione manuale evita ulteriori invii e conserva esplicitamente le incertezze della trascrizione.
+- **Impatto:** ITA e ENG salvati atomicamente con app chiusa e backup ripristinabile. Verificate 24 sezioni corrispondenti, 25 titoli renderizzati, 133 formule e due diagrammi pronti per lingua, zero errori di rendering. Note esame ripristinate in entrambe le lingue, soglia di indifferenza esplicitata e probabilita 1/6, 5/6, 2/9, 7/9 recuperate. Inventario finale 73 ENG su 73. PDF italiano di 11 pagine controllato visivamente su tutte le pagine, note esame a pagina 10 e formule senza sovrapposizioni. Nessuna modifica applicativa, nuova dipendenza o release.
+- **Follow-up:** Audio, trascrizione consolidata, tentativi e versioni precedenti conservati; ricerca verificata e stato pipeline corrente azzerato tramite contratto applicativo senza toccare checkpoint o code storiche. Backup, audit, traduzione e prove personali in local-artifacts/gametheory-final-20261203, escluso da Git. Nessun riascolto audio o ulteriore chiamata a provider effettuato.
+- **File coinvolti:** DECISIONI.md, archivio locale personale non versionato, PDF locali in Download, local-artifacts/gametheory-final-20261203 (ignorato)
