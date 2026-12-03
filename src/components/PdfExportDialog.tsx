@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CourseDefinition, Lecture } from '../../shared/archive'
-import type { PdfExportRequest } from '../../shared/pdfExport'
+import type { PdfExamNotesMode, PdfExportRequest } from '../../shared/pdfExport'
 import { lectureTitle } from '../../shared/lectureTitles'
 import './pdfExportDialog.css'
 
@@ -20,6 +20,7 @@ export function PdfExportDialog({
   const [kind, setKind] = useState('all')
   const [selected, setSelected] = useState(new Set<string>())
   const [language, setLanguage] = useState(initialLanguage)
+  const [examNotesMode, setExamNotesMode] = useState<PdfExamNotesMode>('include')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -166,6 +167,11 @@ export function PdfExportDialog({
             <label>Lingua<select value={language} disabled={busy} onChange={event => setLanguage(event.target.value as 'it' | 'en')}>
               <option value="it">Italiano</option><option value="en">Inglese</option>
             </select></label>
+            <label>Note esame<select value={examNotesMode} disabled={busy} onChange={event => setExamNotesMode(event.target.value as PdfExamNotesMode)}>
+              <option value="include">Includi nelle lezioni</option>
+              <option value="exclude">Escludi dal PDF</option>
+              <option value="summarize">Accorpa alla fine con Gemini</option>
+            </select></label>
           </div>
           <div className="pdf-export-selection-actions">
             <button disabled={busy || !entries.length} onClick={() => setSelected(previous => {
@@ -188,8 +194,8 @@ export function PdfExportDialog({
           </div>
           <footer><small>Esporta solo la selezione visibile con questi filtri.</small>
             <button className="primary-button" disabled={busy || !selectedEntries.length} onClick={() => void run(selectedEntries.length === 1 ? {
-              kind: 'lecture', lectureId: selectedEntries[0].id, language
-            } : { kind: 'selection', language, lectureIds: selectedEntries.map(item => item.id) })}>{busy ? 'Esportazione…' : 'Esporta'}</button>
+              kind: 'lecture', lectureId: selectedEntries[0].id, language, examNotesMode
+            } : { kind: 'selection', language, lectureIds: selectedEntries.map(item => item.id), examNotesMode })}>{busy ? 'Esportazione…' : 'Esporta'}</button>
           </footer>
           {selectedEntries.some(item => !(language === 'it' ? item.markdownFileName : item.markdownEnFileName)) && <p>Le dispense mancanti saranno segnalate nel PDF. Nessuna traduzione automatica.</p>}
         </>}

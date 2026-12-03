@@ -10,11 +10,16 @@ import {
   type PdfExportDocument,
   type PdfExportResult
 } from '../../shared/pdfExport'
+import { extractAndStripExamNotes } from '../../shared/pdfExamNotes'
 
 interface NotesSource {
   listLectures: () => Promise<Lecture[]>
   readMarkdown: (id: string) => Promise<string | null>
   readMarkdownEn: (id: string) => Promise<string | null>
+  consolidateExamNotes?: (
+    entries: Array<{ title: string; date: string; notes: string[] }>,
+    language: 'it' | 'en'
+  ) => Promise<string>
 }
 
 class PdfSelectionError extends Error {}
@@ -57,31 +62,58 @@ export async function preparePdfExport(
     )
   if (!lectures.length)
     throw new PdfSelectionError('Nessuna lezione disponibile per questo PDF.')
+  const examNotesMode = request.examNotesMode ?? 'include'
   const entries = []
+  const collectedExamNotes: Array<{ title: string; date: string; notes: string[] }> = []
   for (const lecture of lectures) {
     // A missing file is reported in the document; IO errors abort rather than silently omit notes.
-    const markdown =
+    const rawMarkdown =
       request.language === 'en'
         ? await source.readMarkdownEn(lecture.id)
         : await source.readMarkdown(lecture.id)
+    const title =
+      lectureTitle(lecture, request.language, rawMarkdown) ||
+      lecture.courseCode ||
+      'Lezione'
+    const date = lecture.recordedAt ?? lecture.importedAt
+    let markdown = rawMarkdown?.trim() ? rawMarkdown : null
+    if (markdown && examNotesMode !== 'include') {
+      const extracted = extractAndStripExamNotes(markdown)
+      if (extracted.examNotes.length) {
+        collectedExamNotes.push({
+          title,
+          date: new Date(date).toLocaleDateString(request.language === 'en' ? 'en-GB' : 'it-IT'),
+          notes: extracted.examNotes
+        })
+      }
+      markdown = extracted.cleanedMarkdown.trim() ? extracted.cleanedMarkdown : null
+    }
     entries.push({
       id: lecture.id,
-      title:
-        lectureTitle(lecture, request.language, markdown) ||
-        lecture.courseCode ||
-        'Lezione',
-      date: lecture.recordedAt ?? lecture.importedAt,
-      markdown: markdown?.trim() ? markdown : null
+      title,
+      date,
+      markdown
     })
   }
   if (!entries.some((entry) => entry.markdown))
     throw new PdfSelectionError(
       'Nessuna dispensa disponibile nella lingua scelta.'
     )
+  let consolidatedExamNotes: string | undefined
+  if (examNotesMode === 'summarize' && collectedExamNotes.length > 0) {
+    if (!source.consolidateExamNotes) {
+      throw new Error('Accorpamento delle note per l’esame non disponibile.')
+    }
+    consolidatedExamNotes = await source.consolidateExamNotes(
+      collectedExamNotes,
+      request.language
+    )
+  }
   return {
     title: request.kind === 'course' ? request.courseCode : request.kind === 'selection' ? 'Lezioni selezionate' : entries[0].title,
     language: request.language,
-    lectures: entries
+    lectures: entries,
+    ...(consolidatedExamNotes ? { consolidatedExamNotes } : {})
   }
 }
 

@@ -1,6 +1,6 @@
 import { nativeImage, type WebContents, type NativeImage } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { stat, writeFile, rename, unlink } from 'node:fs/promises'
+import { stat, writeFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { screenshotRect, type FocusScreenshot, type ScreenshotRect } from '../../shared/focusScreenshot'
 import { validateIpadExport } from '../../shared/ipadExport'
@@ -28,13 +28,12 @@ export class FocusScreenshotService {
     const png = enhanced ? validateIpadExport({ key: '0'.repeat(64), png: enhanced, manual: true }).png : capture.image.crop(rect).toPNG()
     if (nativeImage.createFromBuffer(Buffer.from(png)).isEmpty()) throw new Error('Screenshot non decodificabile. Acquisisci di nuovo lo schermo.')
     const name = `lezionify-screenshot-${randomUUID()}.png`
-    const temporary = join(this.destination, `${name}.tmp`)
+    const target = join(this.destination, name)
     try {
       if (!(await stat(this.destination)).isDirectory()) throw new Error()
-      await writeFile(temporary, png, { flag: 'wx' })
-      await rename(temporary, join(this.destination, name))
+      await writeFile(target, png, { flag: 'wx' })
     } catch {
-      await unlink(temporary).catch(() => {})
+      await unlink(target).catch(() => {})
       throw new Error('Screenshot non salvato. Controlla cartella Foto di iCloud, spazio e permessi; puoi riprovare.')
     }
     if (this.capture === capture) this.capture = null

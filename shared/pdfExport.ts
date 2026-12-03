@@ -1,12 +1,25 @@
+export type PdfExamNotesMode = 'include' | 'exclude' | 'summarize'
+
 export type PdfExportRequest =
-  | { kind: 'selection'; lectureIds: string[]; language: 'it' | 'en' }
-  | { kind: 'lecture'; lectureId: string; language: 'it' | 'en' }
+  | {
+      kind: 'selection'
+      lectureIds: string[]
+      language: 'it' | 'en'
+      examNotesMode?: PdfExamNotesMode
+    }
+  | {
+      kind: 'lecture'
+      lectureId: string
+      language: 'it' | 'en'
+      examNotesMode?: PdfExamNotesMode
+    }
   | {
       kind: 'course'
       courseCode: string
       language: 'it' | 'en'
       includeLaboratory?: boolean
       lectureIds?: string[]
+      examNotesMode?: PdfExamNotesMode
     }
 export interface PdfExportLecture {
   id: string
@@ -18,6 +31,7 @@ export interface PdfExportDocument {
   title: string
   language: 'it' | 'en'
   lectures: PdfExportLecture[]
+  consolidatedExamNotes?: string
 }
 export interface PdfExportResult {
   canceled: boolean
@@ -30,6 +44,13 @@ export function validatePdfExportRequest(value: unknown): PdfExportRequest {
   const request = value as PdfExportRequest
   if (request.language !== 'it' && request.language !== 'en')
     throw new Error('Lingua PDF non valida.')
+  if (
+    request.examNotesMode !== undefined &&
+    request.examNotesMode !== 'include' &&
+    request.examNotesMode !== 'exclude' &&
+    request.examNotesMode !== 'summarize'
+  )
+    throw new Error('Opzione note esame PDF non valida.')
   if (
     request.kind === 'course' &&
     request.includeLaboratory !== undefined &&

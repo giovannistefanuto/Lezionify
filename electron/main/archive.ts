@@ -1,4 +1,5 @@
 import { buildQnaPrompt, type QnaRequest } from '../../shared/qnaPrompt'
+import { pruneConcludedReminders } from '../../shared/reminders'
 import type { AudioImportSelection, AudioImportMetadata } from '../../shared/audioImport'
 import { KeyUsageStore } from './ai/keyUsage'
 import { StudyHistory } from './studyHistory'
@@ -3263,6 +3264,15 @@ export class ArchiveService {
     return reminders
   }
 
+  async pruneConcludedReminders(now = Date.now()): Promise<Reminder[]> {
+    const reminders = await this.getReminders()
+    const active = pruneConcludedReminders(reminders, now)
+    if (active.length !== reminders.length) {
+      await this.storage.writeReminders(active)
+    }
+    return active
+  }
+
   async saveReminders(reminders: unknown): Promise<void> {
     validateReminders(reminders)
     await this.storage.writeReminders(reminders)
@@ -3278,6 +3288,20 @@ export class ArchiveService {
   ): Promise<void> {
     validateHighlights(highlights)
     await this.storage.writeHighlights(lectureId, highlights)
+  }
+
+  async consolidateExamNotes(
+    entries: Array<{ title: string; date: string; notes: string[] }>,
+    language: 'it' | 'en'
+  ): Promise<string> {
+    const settings = await this.settingsService.getSettings()
+    const keys = await this.getManagedKeys()
+    return this.geminiService.consolidateExamNotes({
+      keys: settings.autoRotateOnQuota ? keys : keys.slice(0, 1),
+      model: settings.model,
+      entries,
+      language
+    })
   }
 
   async detectUsbRecorder(customPath?: string): Promise<UsbRecorderInfo> {

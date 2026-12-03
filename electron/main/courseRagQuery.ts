@@ -22,7 +22,7 @@ export function normalizeCourseNotation(text: string): string {
 export function planCourseQuery(question: string, previousQuestions: string[] = []): CourseQueryPlan {
   let lessons = referencedLectureOrdinals(question)
   const assessment = /\b(?:esam[ei]|exam(?:s|ination)?|da studiare|devo studiare)\b/i.test(question)
-  const courseWide = assessment || /\b(?:tutto il corso|intero corso|spars[oaie]\s+nel corso|in (?:che|quali) lezioni|mai (?:parlato|trattato|spiegato)|lungo il corso)\b/i.test(question)
+  const courseWide = assessment || /\b(?:tutto il corso|intero corso|spars[oaie]\s+nel corso|in (?:che|quali) lezioni|mai (?:parlato|trattato|spiegato)|lungo il corso|guida completa|tutto quello che|tutte le informazioni|progett[oi]|consegn[ae]|iscrizion[ei])\b/i.test(question)
   const teacherEvidence = assessment || /\b(?:prof(?:essore|essoressa)?|docente)\b/i.test(question)
   const followup = /\b(?:quest[oaie]|quell[oaie]|invece|e poi|approfondisci|continua|perché|perche)\b/i.test(question)
   const previous = previousQuestions.at(-1)
@@ -36,7 +36,7 @@ export function planCourseQuery(question: string, previousQuestions: string[] = 
   return {
     query: query.slice(0, 1000), topic,
     lessons, courseWide, teacherEvidence, assessment,
-    intent: lessons.length > 1 || /confront|differenz|compare/i.test(question) ? 'comparison' : /riassu|sintesi|panoramica|overview/i.test(question) ? 'overview' : 'lookup'
+    intent: lessons.length > 1 || /confront|differenz|compare/i.test(question) ? 'comparison' : /riassu|sintesi|panoramica|overview|guida completa|tutto quello che|tutte le informazioni|spiegami bene tutto/i.test(question) ? 'overview' : 'lookup'
   }
 }
 

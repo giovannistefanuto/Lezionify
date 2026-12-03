@@ -280,7 +280,13 @@ export function LectureList({
           </span>
         </div>
         <div className="actions">
-          <span className="archive-pipeline-scope">{isPipelinePaused ? 'Riprende il piano in pausa · audio e testi a Gemini' : isPipelineRunning ? 'Elaborazione in corso · ambito e fasi nel pannello' : 'Intero archivio · audio e testi a Gemini · fasi mancanti ITA/ENG'}</span>
+          {(isPipelinePaused || isPipelineRunning) && (
+            <span className="archive-pipeline-scope">
+              {isPipelinePaused
+                ? 'Riprende il piano in pausa · audio e testi a Gemini'
+                : 'Elaborazione in corso · ambito e fasi nel pannello'}
+            </span>
+          )}
           <PdfExportButton request={{ kind: 'course', courseCode: selectedCourse, language: 'it' }} />
           <button
             className="secondary-button small"

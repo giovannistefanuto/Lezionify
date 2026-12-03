@@ -41,3 +41,13 @@ export function getNearestReminder(reminders: Reminder[]): Reminder | null {
       )[0] ?? null
   )
 }
+
+export function pruneConcludedReminders(
+  reminders: Reminder[],
+  now = Date.now()
+): Reminder[] {
+  return reminders.filter(
+    (reminder) =>
+      reminder.status !== 'completed' && !isReminderDue(reminder, now)
+  )
+}

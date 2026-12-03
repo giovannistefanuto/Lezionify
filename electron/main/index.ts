@@ -19,6 +19,7 @@ import { configureGeminiConnectivity } from './ai/connectivity'
 import { SpotifyService } from './spotify'
 import { audioMimeTypeForPlayback } from '../../shared/audioFormats'
 import { MobileCompanionService } from './mobileCompanion'
+import { mobileProcessingSyncKey } from '../../shared/mobileStatistics'
 import { spotifyItemUrl } from '../../shared/spotify'
 import { compilationUrl } from '../../shared/music'
 import { join, extname } from 'node:path'
@@ -173,22 +174,23 @@ function createWindow(): void {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('archive:video-import-progress', progress)
   })
 
-  let lastMobilePipelineRunStatus: string | null = null
-  let lastMobilePipelineSyncAt = 0
-  archive.setArchivePipelineStatusCallback((status) => {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('archive:pipeline-progress', status)
-    }
+  const syncMobileProcessingIfEnabled = () => {
     if (!mobileCompanion) return
-    const statusChanged = status.status !== lastMobilePipelineRunStatus
-    lastMobilePipelineRunStatus = status.status
-    const now = Date.now()
-    if (!statusChanged && now - lastMobilePipelineSyncAt < 45_000) return
-    lastMobilePipelineSyncAt = now
     void mobileCompanion.state().then(state => {
       if (state.enabled && state.processingEnabled) return mobileCompanion.publish()
       return undefined
     }).catch(() => {})
+  }
+
+  let lastMobileProcessingKey: string | null = null
+  archive.setArchivePipelineStatusCallback((status) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('archive:pipeline-progress', status)
+    }
+    const nextKey = mobileProcessingSyncKey(status)
+    if (nextKey === lastMobileProcessingKey) return
+    lastMobileProcessingKey = nextKey
+    syncMobileProcessingIfEnabled()
   })
 
   archive.setQnaStreamCallback((data) => {
@@ -540,27 +542,34 @@ function registerIpcHandlers(): void {
   handle('archive:test-api-key', (_event, apiKey: string) =>
     archive.testApiKey(apiKey)
   )
+  const syncMobileAfter = <T>(promise: Promise<T>): Promise<T> => promise.finally(() => {
+    if (!mobileCompanion) return
+    void mobileCompanion.state().then(state => {
+      if (state.enabled && state.processingEnabled) return mobileCompanion.publish()
+      return undefined
+    }).catch(() => {})
+  })
   handle('archive:generate-lecture-notes', (_event, id: string, jobId?: string) =>
-    archive.generateLectureNotes(id, jobId)
+    syncMobileAfter(archive.generateLectureNotes(id, jobId))
   )
   handle('archive:generate-selected', (_event, lectureIds: string[], jobId?: string) =>
-    archive.generateSelectedNotes(lectureIds, jobId)
+    syncMobileAfter(archive.generateSelectedNotes(lectureIds, jobId))
   )
   handle('archive:sync-library', () => archive.scanAndSyncLibrary())
   handle('archive:open-folder', () => archive.openLibraryFolder())
   handle('archive:transcribe-audio', (_event, id: string, jobId?: string) =>
-    archive.transcribeAudio(id, jobId)
+    syncMobileAfter(archive.transcribeAudio(id, jobId))
   )
   handle('archive:read-markdown-en', (_event, id: string) =>
     archive.readMarkdownEn(id)
   )
   handle('archive:translate-lecture-notes', (_event, id: string, jobId?: string) =>
-    archive.translateLectureNotes(id, jobId)
+    syncMobileAfter(archive.translateLectureNotes(id, jobId))
   )
   handle(
     'archive:translate-selected-notes',
     (_event, lectureIds: string[], jobId?: string) =>
-      archive.translateSelectedNotes(lectureIds, jobId)
+      syncMobileAfter(archive.translateSelectedNotes(lectureIds, jobId))
   )
   handle('archive:get-translation-candidates', () =>
     archive.getTranslationCandidates()
@@ -568,7 +577,7 @@ function registerIpcHandlers(): void {
   handle('archive:get-pipeline-status', () =>
     archive.getArchivePipelineStatus()
   )
-  handle('archive:clear-pipeline', () => archive.clearArchivePipeline())
+  handle('archive:clear-pipeline', () => syncMobileAfter(archive.clearArchivePipeline()))
   handle('archive:cancel-qna', () => archive.cancelQnaResponses())
   handle('archive:start-pipeline', () => archive.startArchivePipeline())
   handle('archive:resume-pipeline', () => archive.resumeArchivePipeline())
@@ -742,6 +751,9 @@ app.whenReady().then(async () => {
   }, process.env.ELECTRON_RENDERER_URL ? new URL(process.env.ELECTRON_RENDERER_URL).origin : 'null')
   try {
     await archive.initialize()
+    await archive.pruneConcludedReminders().catch(() => {
+      logger.warn('reminders', 'Pulizia dei timer e delle sveglie concluse non completata.')
+    })
     mobileCompanion = new MobileCompanionService(join(app.getPath('userData'), 'mobile-companion.bin'), {
       available: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
       encrypt: value => safeStorage.encryptString(value), decrypt: value => safeStorage.decryptString(value)

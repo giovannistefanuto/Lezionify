@@ -1944,6 +1944,73 @@ Return ONLY the verbatim transcript:`
     return cleanMarkdownOutput(raw)
   }
 
+  async consolidateExamNotes(params: {
+    apiKey?: string
+    keys?: KeyConfig[]
+    model?: string
+    entries: Array<{ title: string; date: string; notes: string[] }>
+    language: 'it' | 'en'
+    signal?: AbortSignal
+  }): Promise<string> {
+    const keyConfigs = toKeyConfigs(params.apiKey, params.keys)
+    const { preferred, fallbacks } = getModelFallbackChain(params.model)
+    const english = params.language === 'en'
+    const payload = params.entries
+      .map(
+        (entry, index) =>
+          `### ${index + 1}. ${entry.title} (${entry.date})\n${entry.notes.join('\n\n')}`
+      )
+      .join('\n\n---\n\n')
+    const systemInstruction = english
+      ? `You are a university teaching assistant. Merge and deduplicate all exam indications, dates, rules, included/excluded topics, project guidelines, and instructor notices from the provided lecture excerpts into a single well-organized Markdown section.
+Rules:
+- Start with "## Exam Indications (Summary)".
+- Organize clearly by topic (e.g., Dates and Format, Included/Excluded Topics, Exercises and Oral/Written Exam, Project/Homework, General Warnings).
+- Preserve every concrete detail, date, number, and constraint; remove duplicates and contradictions only by noting the distinction with lecture title/date.
+- NEVER invent exam advice, dates, or topics not present in the input.`
+      : `Sei un assistente didattico universitario. Accorpa e deduplica tutte le indicazioni per l'esame, date, regole, argomenti inclusi/esclusi, linee guida del progetto e avvisi del docente estratti dalle lezioni fornite in un'unica sezione Markdown chiara e ben strutturata.
+Regole:
+- Inizia con "## Indicazioni per l'Esame (Riepilogo)".
+- Organizza per aree tematiche (es. Date e Modalità, Argomenti Confermati o Esclusi, Esercizi e Prova Scritta/Orale, Progetto/Homework, Avvisi Generali).
+- Conserva ogni dettaglio concreto, data, numero e vincolo; elimina i duplicati e, in caso di aggiornamenti tra lezioni, segnala la distinzione indicando titolo o data della lezione.
+- NON inventare mai consigli, date o argomenti non presenti negli estratti forniti.`
+
+    const raw = await this.requestManager.execute<string>({
+      jobId: 'pdf-exam-notes-summary',
+      purpose: 'course_logistics',
+      priority: 'interactive',
+      preferModelFallback: true,
+      keys: keyConfigs,
+      preferredModel: preferred,
+      fallbackModels: fallbacks,
+      signal: params.signal,
+      call: async (k, m, s) => {
+        const ai = this.requestManager.getTransport().getClient(k)
+        const response = await ai.models.generateContent({
+          model: m,
+          contents: [payload],
+          config: {
+            abortSignal: s,
+            systemInstruction,
+            temperature: 0.1
+          }
+        })
+        if (s.aborted) {
+          throw new GeminiError({
+            category: 'cancelled',
+            isRetryable: false,
+            isDailyQuota: false,
+            sanitizedMessage: 'Accorpamento note esame annullato.'
+          })
+        }
+        return response.text?.trim() ?? ''
+      }
+    })
+
+    if (!raw) throw new Error('Accorpamento note esame non riuscito.')
+    return cleanMarkdownOutput(raw)
+  }
+
   async generateStudySet(params: {
     apiKey?: string
     keys?: KeyConfig[]

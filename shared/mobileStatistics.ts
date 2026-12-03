@@ -84,6 +84,10 @@ export function makeMobileProcessing(status: ArchivePipelineStatus): MobileProce
   }
 }
 
+export function mobileProcessingSyncKey(status: ArchivePipelineStatus): string {
+  return JSON.stringify({ ...makeMobileProcessing(status), updatedAt: '' })
+}
+
 /** Memo and processing are included only after explicit desktop opt-in. */
 export interface MobileStatistics {
   memo?: MobileMemo

@@ -2,6 +2,19 @@
 
 ## Stato attuale
 
+Interventi del 3 dicembre preparati per Windows 0.12.0:
+`shared/reminders.ts` (`pruneConcludedReminders`) e `ArchiveService.pruneConcludedReminders`
+rimuovono all'avvio dell'app timer e sveglie già conclusi o scaduti conservando attivi e in pausa.
+`LectureList.tsx` nasconde a riposo la dicitura ridondante accanto a `Elabora archivio`.
+`FocusScreenshotService.save` scrive direttamente il `.png` nella cartella Foto di iCloud
+senza `.tmp` intermedi. `courseRagQuery.ts` e `courseRag.ts` estendono il recupero fino a 24
+passaggi e il riconoscimento di panoramiche/guide complete (inclusi progetti e scadenze).
+`shared/pdfExamNotes.ts`, `shared/pdfExport.ts`, `pdfExport.ts`, `gemini.ts` (`consolidateExamNotes`),
+`PdfExportDialog.tsx` e `PdfExportDocument.tsx` aggiungono il filtro `examNotesMode`
+(includi, escludi, accorpa con Gemini a fine PDF). `shared/mobileStatistics.ts`
+(`mobileProcessingSyncKey`) ed `electron/main/index.ts` sincronizzano `MobileCompanionService`
+ad ogni cambio di stato o avanzamento di trascrizione, dispensa ITA e traduzione ENG.
+
 Interventi del 1° dicembre preparati per Windows 0.11.0 e Android 0.3.0:
 `shared/audioFormats.ts`, `audioProbe.ts` (`probeAudioFile`, `transcodeToPlayableMp3`)
 e `FileStorageService.playbackCacheDirectory` estendono importazione, durata,

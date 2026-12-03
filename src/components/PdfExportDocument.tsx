@@ -67,5 +67,9 @@ export function PdfExportDocument({ token }: { token: string }) {
       <header><p>{document.title} · {document.language.toUpperCase()}</p><h1>{lecture.title}</h1><p>{new Date(lecture.date).toLocaleDateString(english ? 'en-GB' : 'it-IT')}</p></header>
       {lecture.markdown ? <MarkdownViewer content={lecture.markdown} /> : <p className="pdf-export-missing">{english ? 'Notes unavailable in English. No content has been generated or translated during export.' : 'Dispensa non disponibile in italiano. Nessun contenuto è stato generato durante questa esportazione.'}</p>}
     </article><PdfNotesPage english={english} /></Fragment>)}
+    {document.consolidatedExamNotes && <article className="pdf-export-lecture pdf-export-exam-summary">
+      <header><p>{document.title} · {document.language.toUpperCase()}</p><h1>{english ? 'Exam Indications' : 'Indicazioni per l’Esame'}</h1></header>
+      <MarkdownViewer content={document.consolidatedExamNotes} />
+    </article>}
   </main></MermaidPrintContext.Provider>
 }
