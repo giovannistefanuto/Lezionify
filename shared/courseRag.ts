@@ -167,9 +167,9 @@ export function parseCourseAction(text: string): CourseAction {
   if (
     value.action === 'answer' &&
     readableAnswer &&
-    string('text', 60_000) &&
+    string('text', 100_000) &&
     Array.isArray(value.passageIds) &&
-    value.passageIds.length <= 30 &&
+    value.passageIds.length <= 40 &&
     value.passageIds.every((id) => typeof id === 'string' && id.length <= 180)
   )
     return value as unknown as CourseAction

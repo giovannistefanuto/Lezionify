@@ -7218,3 +7218,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza e nessuna migrazione distruttiva. Release Windows MINOR 0.12.0 preparata con note dedicate e collaudo unitario in tests/unit/december3Features.test.ts.
 - **Follow-up:** Eseguire npm run release:local, commit/push su origin/main e pubblicazione verificata v0.12.0 su GitHub.
 - **File coinvolti:** shared/reminders.ts, electron/main/archive.ts, electron/main/index.ts, shared/qnaPrompt.ts, src/components/LectureList.tsx, electron/main/focusScreenshot.ts, electron/main/courseRagQuery.ts, electron/main/courseRag.ts, shared/pdfExamNotes.ts, shared/pdfExport.ts, electron/main/pdfExport.ts, electron/main/gemini.ts, src/components/PdfExportDialog.tsx, src/components/PdfExportDocument.tsx, shared/mobileStatistics.ts, tests/unit/december3Features.test.ts, docs/releases/0.12.0.md, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml
+
+## D-0656 — Finestra contesto estesa, ranking courseWide bilanciato e risposta finale Markdown libero
+
+- **Data:** 2026-12-03
+- **Stato:** accettata
+- **Area:** rag-corso
+- **Decisione:** Ampliare COURSE_CONTEXT_LIMITS a 36 passaggi e 80000 caratteri (max 10 per fonte), bilanciare courseWide con tetto alla dispersione e fino a 6 passaggi per fonte, estendere get_passage a 8 passaggi (2 adiacenti), e separare la generazione finale in Markdown libero (text/plain) con thinkingConfig attivo su overview, courseWide e comparison mantenendo citazioni [passageId] e grounding.
+- **Motivazione:** Anche dopo la 0.12.0 il tetto a 32000 caratteri fermava il contesto a ~15 passaggi, courseWide disperdeva 1 passaggio su 15 lezioni diverse e la generazione dentro JSON a temperatura 0.2 senza thinking comprimeva le risposte.
+- **Impatto:** Risposte della chat di corso piu complete ed estese senza rompere i contratti dei test esistenti. Nessuna migrazione dati. Release PATCH Windows 0.12.1.
+- **Follow-up:** Eseguire npm run release:local, commit/push su origin/main e pubblicazione verificata v0.12.1 su GitHub.
+- **File coinvolti:** electron/main/courseRagContext.ts, electron/main/courseRagIndex.ts, electron/main/courseRag.ts, electron/main/ai/courseRagCompletion.ts, electron/main/index.ts, shared/courseRag.ts, tests/unit/courseRagCompletion.test.ts, tests/unit/december3Features.test.ts, docs/releases/0.12.1.md, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml

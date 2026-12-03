@@ -769,6 +769,7 @@ app.whenReady().then(async () => {
     void updateMobile().catch(() => {})
     courseRag = new CourseRagService(join(app.getPath('userData'), 'course-rag'), {
       checkGrounding: true,
+      freeformAnswer: true,
       archiveSources: course => archive.courseRagSources(course),
       notify: event => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('course-rag:event', event) },
       complete: (prompt, signal, images, context) => completeCourseResponse(archive, prompt, signal, images, context)

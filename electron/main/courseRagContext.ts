@@ -1,6 +1,6 @@
 import type { CourseCitation, CourseEvidenceCoverage } from '../../shared/courseRag'
 
-export const COURSE_CONTEXT_LIMITS = { passages: 24, characters: 32_000 }
+export const COURSE_CONTEXT_LIMITS = { passages: 36, characters: 80_000 }
 
 /** Rebuild the evidence window after each retrieval; old text never owns the budget. */
 export class CourseEvidenceWindow {
@@ -38,7 +38,7 @@ export class CourseEvidenceWindow {
       const fingerprint = `${item.source.lectureId ?? item.source.lectureOrdinal ?? item.source.id}:` + item.passage.text.replace(/\s+/g, ' ').trim()
       if (ids.has(item.passage.id) || (!item.passage.id.startsWith('image:') && exactText.has(fingerprint))) continue
       if (chosen.length >= COURSE_CONTEXT_LIMITS.passages || characters + item.passage.text.length > COURSE_CONTEXT_LIMITS.characters) continue
-      if ((sourceCounts.get(item.source.id) ?? 0) >= 4 && !item.passage.id.startsWith('image:')) continue
+      if ((sourceCounts.get(item.source.id) ?? 0) >= 10 && !item.passage.id.startsWith('image:')) continue
       chosen.push(item)
       ids.add(item.passage.id)
       exactText.add(fingerprint)

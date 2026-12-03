@@ -2,6 +2,14 @@
 
 ## Stato attuale
 
+Interventi del 3 dicembre preparati per Windows 0.12.1:
+`courseRagContext.ts`, `courseRagIndex.ts`, `shared/courseRag.ts`, `courseRag.ts`,
+`courseRagCompletion.ts` ed `electron/main/index.ts` ampliano la finestra di contesto
+RAG a 36 passaggi / 80.000 caratteri (fino a 10 per fonte), bilanciano la diversità
+`courseWide` per non disperdere gli slot sulle sole fonti marginali, estendono
+`get_passage` e separano la stesura finale della risposta in Markdown libero (`text/plain`)
+con `thinkingConfig` attivo su guide complete, panoramiche e confronti.
+
 Interventi del 3 dicembre preparati per Windows 0.12.0:
 `shared/reminders.ts` (`pruneConcludedReminders`) e `ArchiveService.pruneConcludedReminders`
 rimuovono all'avvio dell'app timer e sveglie già conclusi o scaduti conservando attivi e in pausa.

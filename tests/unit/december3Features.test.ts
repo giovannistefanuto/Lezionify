@@ -206,4 +206,113 @@ describe('december 3 features', () => {
     })
     expect(keyAfterTranscription).not.toBe(key1)
   })
+
+  it('expands course RAG context limits, courseWide per-source depth, and freeform Markdown answer citations', async () => {
+    const { COURSE_CONTEXT_LIMITS, CourseEvidenceWindow } = await import('../../electron/main/courseRagContext')
+    const { CourseRetrieval } = await import('../../electron/main/courseRagIndex')
+    const { CourseRagService } = await import('../../electron/main/courseRag')
+
+    expect(COURSE_CONTEXT_LIMITS.passages).toBeGreaterThanOrEqual(36)
+    expect(COURSE_CONTEXT_LIMITS.characters).toBeGreaterThanOrEqual(80_000)
+
+    const longPassages = Array.from({ length: 10 }, (_, idx) => ({
+      id: `p-proj-${idx}`,
+      sourceId: 's-proj',
+      offset: idx * 2100,
+      text: `Dettaglio progetto ${idx}: ` + 'x'.repeat(2000)
+    }))
+    const win = new CourseEvidenceWindow([])
+    win.replaceWith(
+      longPassages.map(passage => ({
+        source: { id: 's-proj', title: 'Progetto', kind: 'transcript' as const, version: 'v1', status: 'ready' as const, lectureId: 'l-proj', lectureOrdinal: 1 },
+        passage
+      }))
+    )
+    expect(win.values().length).toBe(10)
+
+    const retrieval = new CourseRetrieval([
+      {
+        id: 's-proj',
+        title: 'Linee Guida Progetto',
+        kind: 'transcript',
+        version: 'v1',
+        status: 'ready',
+        lectureId: 'l-proj',
+        lectureOrdinal: 1,
+        provenance: 'original',
+        passages: Array.from({ length: 10 }, (_, idx) => ({
+          id: `proj-${idx}`,
+          sourceId: 's-proj',
+          offset: idx * 100,
+          text: `progetto iscrizione consegna gruppi scadenza dettaglio ${idx}`
+        }))
+      },
+      ...Array.from({ length: 14 }, (_, idx) => ({
+        id: `s-other-${idx}`,
+        title: `Teoria ${idx}`,
+        kind: 'transcript' as const,
+        version: 'v1',
+        status: 'ready' as const,
+        lectureId: `l-other-${idx}`,
+        lectureOrdinal: idx + 2,
+        provenance: 'original' as const,
+        passages: [{ id: `other-${idx}`, sourceId: `s-other-${idx}`, offset: 0, text: 'progetto' }]
+      }))
+    ])
+    expect(retrieval.fromSource('s-proj').length).toBe(8)
+    const searchHits = retrieval.search('progetto iscrizione consegna gruppi', 32, [], [], {
+      courseWide: true,
+      teacherEvidence: true
+    })
+    expect(searchHits.filter(hit => hit.source.id === 's-proj').length).toBeGreaterThanOrEqual(4)
+
+    const dir = mkdtempSync(join(tmpdir(), 'lez-rag-freeform-'))
+    try {
+      const prompts: Record<string, unknown>[] = []
+      const rag = new CourseRagService(dir, {
+        freeformAnswer: true,
+        archiveSources: async () => ({
+          missingTranscripts: 0,
+          sources: [
+            {
+              id: 's-proj',
+              title: 'Linee Guida Progetto',
+              kind: 'transcript',
+              version: 'v1',
+              status: 'ready',
+              lectureId: 'l-proj',
+              lectureOrdinal: 1,
+              provenance: 'original',
+              passages: [
+                { id: 'proj-0', sourceId: 's-proj', offset: 0, text: 'Il progetto è obbligatorio e vale per dicembre e febbraio.' },
+                { id: 'proj-1', sourceId: 's-proj', offset: 100, text: 'Gruppi da 2 o 3 persone, iscrizione su Moodle.' }
+              ]
+            }
+          ]
+        }),
+        complete: async prompt => {
+          const parsed = JSON.parse(prompt) as Record<string, unknown>
+          prompts.push(parsed)
+          if (parsed.mode === 'freeform-answer') {
+            return '## Dalle fonti del corso\nIl progetto è obbligatorio [proj-0] e i gruppi sono da 2 o 3 persone [proj-1].'
+          }
+          return JSON.stringify({ action: 'answer', text: 'pronto', passageIds: ['proj-0'] })
+        }
+      })
+      await rag.saveThread('GT', {
+        id: 't-freeform',
+        title: 'Nuova conversazione',
+        messages: [],
+        draft: '',
+        updatedAt: '2026-12-03T10:00:00.000Z'
+      })
+      const updated = await rag.ask('GT', 't-freeform', 'Fammi una guida completa sul progetto', 'req-1')
+      const assistant = updated.messages.at(-1)!
+      expect(prompts.some(p => p.mode === 'freeform-answer' && p.thinkDeeper === true)).toBe(true)
+      expect(assistant.text).toContain('I gruppi sono da 2 o 3 persone [2].'.replace('I gruppi', 'i gruppi'))
+      expect(assistant.citations?.map(c => c.passage.id)).toEqual(['proj-0', 'proj-1'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

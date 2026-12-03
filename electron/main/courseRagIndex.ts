@@ -163,14 +163,14 @@ export class CourseRetrieval {
           item.source.id === id &&
           (page === undefined || item.passage.page === page)
       )
-      .slice(0, 4)
+      .slice(0, 8)
   }
   neighbors(id: string): CourseCitation[] {
     const center = this.get(id)
     if (!center) return []
     const items = [...this.passages.values()].filter(item => item.source.id === center.source.id).sort((a, b) => (a.passage.page ?? 0) - (b.passage.page ?? 0) || a.passage.offset - b.passage.offset)
     const position = items.findIndex(item => item.passage.id === id)
-    return [center, ...items.slice(Math.max(0, position - 1), position), ...items.slice(position + 1, position + 2)]
+    return [center, ...items.slice(Math.max(0, position - 2), position), ...items.slice(position + 1, position + 3)]
   }
   all(): CourseCitation[] { return [...this.passages.values()] }
   search(query: string, limit = 8, lessons?: number[], semanticIds: string[] = [], selection?: { courseWide: boolean; teacherEvidence: boolean; assessment?: boolean }): CourseCitation[] {
@@ -215,8 +215,9 @@ export class CourseRetrieval {
         const group = groups.get(key) ?? []; group.push(item); groups.set(key, group)
       }
       const represented = new Set(selected.map(item => item.source.lectureId ?? `source:${item.source.id}`))
+      const diversityCap = Math.min(effectiveLimit, Math.max(8, Math.ceil(effectiveLimit * 0.45)))
       for (const [key, group] of groups) {
-        if (selected.length >= effectiveLimit) break
+        if (selected.length >= diversityCap) break
         if (represented.has(key)) continue
         const item = (selection ?? plan).teacherEvidence
           ? group.find(item => item.source.provenance === 'original') ?? group[0]
@@ -245,7 +246,7 @@ export class CourseRetrieval {
       if (selected.some(existing => existing.passage.id === item.passage.id)) continue
       if (selected.length >= effectiveLimit) break
       const count = counts.get(item.source.id) ?? 0
-      if (count >= 3) continue
+      if (count >= ((selection ?? plan).courseWide ? 6 : 4)) continue
       counts.set(item.source.id, count + 1)
       selected.push(item)
       if (selected.length >= effectiveLimit) break

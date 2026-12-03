@@ -147,3 +147,22 @@ it('rifiuta un confronto che non cita tutte le lezioni richieste disponibili nel
   expect(JSON.parse(response).passageIds).toEqual(['p5', 'p6', 'p7'])
   expect(f.calls()).toBe(2)
 })
+
+it('scrive la risposta finale freeform in text/plain con thinkingConfig attivo quando richiesto', async () => {
+  let capturedConfig: Record<string, unknown> | undefined
+  const f = recoveryFixture(async (_attempt, params) => {
+    capturedConfig = params.config as unknown as Record<string, unknown>
+    return '## Dalle fonti del corso\nGuida completa al progetto [p1].'
+  })
+  const prompt = JSON.stringify({
+    mode: 'freeform-answer',
+    thinkDeeper: true,
+    question: 'Fammi una guida completa sul progetto',
+    passages: [{ source: { id: 's1', title: 'Linee Guida' }, passage: { id: 'p1', text: 'Scadenza 25 gennaio' } }]
+  })
+  const response = await completeCourseResponse(f.deps, prompt, new AbortController().signal)
+  expect(response).toContain('## Dalle fonti del corso')
+  expect(capturedConfig?.responseMimeType).toBe('text/plain')
+  expect(capturedConfig?.responseJsonSchema).toBeUndefined()
+  expect(capturedConfig?.thinkingConfig).toEqual({ thinkingLevel: 'HIGH' })
+})
