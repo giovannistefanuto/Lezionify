@@ -56,7 +56,12 @@ La preparazione finale della release usa il gate completo documentato nella skil
   `dec4-independent-checks.*`, `dec4-build-checks.*`, `diagnose-bt-dec4.cjs`,
   `dec4-baseline/`. Non contengono materiali dell'archivio personale.
 
-**Release 0.13.0 preparata nei sorgenti, non pubblicata.** Nessun installer
-0.13.0 rigenerato. La 0.12.1 pubblica resta invariata. Per riprendere: risolvere
+**Release 0.12.2 preparata nei sorgenti, non pubblicata.** Nessun installer
+0.12.2 rigenerato. La 0.12.1 pubblica resta invariata. Per riprendere: risolvere
 la disponibilità dei controlli nativi, ottenere il gate completo verde con
 `npm run release:local`, quindi seguire commit/push e pubblicazione verificata.
+
+Versione rinumerata da 0.13.0 a 0.12.2 su istruzione esplicita dell’utente,
+senza modifiche al codice applicativo. I log storici dei collaudi restano
+identificati con la precedente versione preparatoria; entrambe le versioni
+non sono state distribuite. L’ultima release pubblica verificata resta 0.12.1.

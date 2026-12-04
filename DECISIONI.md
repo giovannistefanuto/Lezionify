@@ -7284,3 +7284,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** 99 file e 1051 test unitari passati, dieci mirati finali, 42 cambi menu, build, updater, raccolte, Sessione e PDF verificati. Nessun installer 0.13.0 o release pubblica; dati personali e release 0.12.1 invariati.
 - **Follow-up:** Verifica utente Bluetooth, risoluzione dei controlli nativi e gate completo verde prima del packaging e della pubblicazione; dettagli nel rapporto di qualita.
 - **File coinvolti:** docs/quality/recupero-sessione-2026-12-04.md, docs/releases/0.13.0.md, STRUTTURA_PROGETTO.md, DECISIONI.md
+
+## D-0662 — Versione richiesta 0.12.2 invece di 0.13.0
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** versione
+- **Decisione:** Rinumerare la preparazione non distribuita a Windows 0.12.2 per istruzione esplicita dell utente, aggiornando package, lockfile, note, configurazione installer e documentazione attiva. Non pubblicare in presenza di problemi e segnalare AAA secondo la richiesta.
+- **Motivazione:** La richiesta esplicita di usare 0.12.2 prevale sulla precedente scelta manuale MINOR. GitHub conferma ultima release pubblica 0.12.1; nessuna 0.12.2 o 0.13.0 pubblicata.
+- **Impatto:** Nessuna modifica funzionale o ai dati. Sostituita soltanto la versione preparatoria non distribuita. Restano aperti i blocchi di collaudo nativo descritti in D-0661.
+- **Follow-up:** Gate completo verde prima di generare e pubblicare i binari 0.12.2; in caso di problemi riferire AAA senza pubblicare.
+- **File coinvolti:** package.json, package-lock.json, electron-builder.yml, docs/releases/0.12.2.md, STRUTTURA_PROGETTO.md, docs/quality/recupero-sessione-2026-12-04.md

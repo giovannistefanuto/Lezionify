@@ -2,7 +2,7 @@
 
 ## Stato attuale
 
-Interventi del 4 dicembre per Windows 0.13.0: `LectureRecovery` espone esito
+Interventi del 4 dicembre per Windows 0.12.2: `LectureRecovery` espone esito
 note esame e avanzamento ENG; `ArchiveService.retryExamNotes` recupera la sola
 estrazione, `translationDocument` salva sezioni validate tramite `AiJobStore`
 e le riusa solo sulla stessa fonte. `InternetConnection` possiede la soglia
