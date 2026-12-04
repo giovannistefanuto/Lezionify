@@ -82,7 +82,7 @@ export async function runNovember30Scenarios(root: Root, api: any) {
     await wait(150)
     check(
       audio.currentTime > time,
-      'Native audio stopped advancing outside music'
+      'Native audio stopped advancing outside music: ' + JSON.stringify({ before: time, after: audio.currentTime, duration: audio.duration, paused: audio.paused, ended: audio.ended, loop: audio.loop, readyState: audio.readyState })
     )
     await render(<YoutubeLocalPlayer />)
     await wait(100)

@@ -30,8 +30,8 @@ public static class LezionifyBluetooth {
  [DllImport("bthprops.cpl", SetLastError=true)] static extern IntPtr BluetoothFindFirstDevice(ref Search search, ref Device device);
  [DllImport("bthprops.cpl", SetLastError=true)] [return:MarshalAs(UnmanagedType.Bool)] static extern bool BluetoothFindNextDevice(IntPtr handle, ref Device device);
  [DllImport("bthprops.cpl")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool BluetoothFindDeviceClose(IntPtr handle);
- public static string[] Connected() {
-  var search = new Search { size=(UInt32)Marshal.SizeOf(typeof(Search)), connected=true };
+ public static string[] ConnectedForRadio(IntPtr radio) {
+  var search = new Search { size=(UInt32)Marshal.SizeOf(typeof(Search)), connected=true, radio=radio };
   var device = new Device { size=(UInt32)Marshal.SizeOf(typeof(Device)) };
   var names = new List<string>();
   var handle = BluetoothFindFirstDevice(ref search, ref device);
@@ -47,6 +47,30 @@ public static class LezionifyBluetooth {
    if (error != 0 && error != 259) throw new System.ComponentModel.Win32Exception(error);
   } finally { BluetoothFindDeviceClose(handle); }
   return names.ToArray();
+ }
+ [StructLayout(LayoutKind.Sequential)] public struct RadioSearch { public UInt32 size; }
+ [DllImport("bthprops.cpl", SetLastError=true)] static extern IntPtr BluetoothFindFirstRadio(ref RadioSearch search, out IntPtr radio);
+ [DllImport("bthprops.cpl", SetLastError=true)] [return:MarshalAs(UnmanagedType.Bool)] static extern bool BluetoothFindNextRadio(IntPtr find, out IntPtr radio);
+ [DllImport("bthprops.cpl")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool BluetoothFindRadioClose(IntPtr find);
+ [DllImport("kernel32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool CloseHandle(IntPtr handle);
+ public static string[] Connected() {
+  var search = new RadioSearch { size=(UInt32)Marshal.SizeOf(typeof(RadioSearch)) };
+  IntPtr radio; var names = new HashSet<string>();
+  var find = BluetoothFindFirstRadio(ref search,out radio);
+  if(find==IntPtr.Zero) {
+   int error=Marshal.GetLastWin32Error();
+   if(error!=0 && error!=259) throw new System.ComponentModel.Win32Exception(error);
+   return new string[0];
+  }
+  try {
+   do {
+    try { foreach(var name in ConnectedForRadio(radio)) names.Add(name); }
+    finally { CloseHandle(radio); }
+   } while(BluetoothFindNextRadio(find,out radio));
+   int error=Marshal.GetLastWin32Error();
+   if(error!=0 && error!=259) throw new System.ComponentModel.Win32Exception(error);
+  } finally { BluetoothFindRadioClose(find); }
+  var result=new string[names.Count];names.CopyTo(result);return result;
  }
 }
 '@

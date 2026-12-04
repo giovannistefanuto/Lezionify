@@ -7295,3 +7295,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna modifica funzionale o ai dati. Sostituita soltanto la versione preparatoria non distribuita. Restano aperti i blocchi di collaudo nativo descritti in D-0661.
 - **Follow-up:** Gate completo verde prima di generare e pubblicare i binari 0.12.2; in caso di problemi riferire AAA senza pubblicare.
 - **File coinvolti:** package.json, package-lock.json, electron-builder.yml, docs/releases/0.12.2.md, STRUTTURA_PROGETTO.md, docs/quality/recupero-sessione-2026-12-04.md
+
+## D-0663 — Handle radio Bluetooth, uscita audio di prova e fallback screenshot limitato
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** collaudi-nativi
+- **Decisione:** Enumerare esplicitamente le radio Bluetooth e chiudere handle radio e query; lasciare fallire gli errori reali, trattando correttamente l assenza di radio. Nei soli collaudi Electron usare disable-audio-output di Chromium per un uscita di prova, mantenendo decoder, eventi, clock e asserzioni nativi. Limitare a otto secondi il ritaglio opzionale screenshot prima del fallback sulla cattura nativa gia congelata.
+- **Motivazione:** Confronto riproducibile: ricerca Bluetooth globale Win32 6, ricerca per radio valida; audio decodificato readyState 4 ma clock zero sull uscita fisica, test nativo invariato verde con uscita Chromium di prova. Un ritaglio asincrono bloccato lasciava il salvataggio in attesa indefinita, dimostrato da un test rosso prima della correzione.
+- **Impatto:** Nessuna nuova dipendenza o modifica ai dispositivi e servizi del PC; flag audio limitato al runner dei test. Test screenshot per fallback e rigetto del risultato tardivo. Versione 0.12.2 mantenuta come richiesto.
+- **Follow-up:** Gate completo, build unica e verifiche installer prima della pubblicazione; resa acustica del dispositivo personale non certificata dai test automatizzati.
+- **File coinvolti:** electron/main/bluetoothProbe.ts, tools/run_hook_regressions.cjs, src/utils/screenshotSource.ts, tests/unit/screenshotSourceTimeout.test.ts, tests/integration/november30Scenarios.browser.tsx, docs/releases/0.12.2.md

@@ -11,7 +11,10 @@ continua di tre minuti, `deviceNotices` esegue sonde HTTPS e riusa gli avvisi.
 `useModalFocus` conserva accessibile la navigazione dei workspace principali.
 `SessionNotes` e `useQuickCapture('session')` salvano schede indipendenti in
 `session-notes.json`, via IPC dedicato e storage atomico. Il grafico settimanale
-usa il massimo dello storico dei corsi attivi. Prove e limiti:
+usa il massimo dello storico dei corsi attivi. `bluetoothProbe` enumera radio
+con handle espliciti; `screenshotSource` limita il ritaglio opzionale a otto secondi
+prima del fallback nativo. Il runner Electron usa la sola uscita audio di prova
+di Chromium, conservando decoder ed eventi nativi. Prove e limiti:
 [recupero e Sessione](docs/quality/recupero-sessione-2026-12-04.md).
 
 Interventi del 3 dicembre preparati per Windows 0.12.1:

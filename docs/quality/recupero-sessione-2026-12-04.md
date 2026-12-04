@@ -30,7 +30,7 @@ volta per interruzione. Un blocco di entrambe le destinazioni può apparire come
 assenza internet. Le dispense storiche non vengono riclassificate automaticamente.
 La preparazione finale della release usa il gate completo documentato nella skill.
 
-## Esito e blocchi di pubblicazione
+## Esito iniziale e blocchi prima della diagnosi successiva
 
 - Suite completa: 99 file, 1.051 test unitari passati. Dopo la correzione della
   seconda sonda HTTPS, ripetuti i dieci test mirati di recupero, preferenze,
@@ -56,7 +56,7 @@ La preparazione finale della release usa il gate completo documentato nella skil
   `dec4-independent-checks.*`, `dec4-build-checks.*`, `diagnose-bt-dec4.cjs`,
   `dec4-baseline/`. Non contengono materiali dell'archivio personale.
 
-**Release 0.12.2 preparata nei sorgenti, non pubblicata.** Nessun installer
+**Stato iniziale: release 0.12.2 preparata nei sorgenti, non pubblicata.** Nessun installer
 0.12.2 rigenerato. La 0.12.1 pubblica resta invariata. Per riprendere: risolvere
 la disponibilità dei controlli nativi, ottenere il gate completo verde con
 `npm run release:local`, quindi seguire commit/push e pubblicazione verificata.
@@ -65,3 +65,25 @@ Versione rinumerata da 0.13.0 a 0.12.2 su istruzione esplicita dell’utente,
 senza modifiche al codice applicativo. I log storici dei collaudi restano
 identificati con la precedente versione preparatoria; entrambe le versioni
 non sono state distribuite. L’ultima release pubblica verificata resta 0.12.1.
+
+## Risoluzione dei blocchi nativi — D-0663
+
+- Bluetooth: confronto read-only sullo stesso PC fra ricerca globale (Win32 6)
+  ed enumerazione delle radio con handle espliciti (elenco valido). Il controllo
+  ufficiale invariato `npm run test:device-notices` passa dopo la correzione.
+  Ogni handle di radio e query viene chiuso; errori diversi da fine enumerazione
+  continuano a segnalare indisponibilita. Nessun dispositivo o servizio modificato.
+- Audio: misura del caso rosso: `currentTime=0`, `duration=1`, `paused=false`,
+  `ended=false`, `readyState=4`. La stessa prova con uscita di test Chromium
+  passa, senza sostituire HTMLMediaElement.play/pause o le asserzioni. Il flag
+  resta nel solo runner; l'app usa ancora normalmente l'uscita audio del PC.
+- Screenshot: anche cattura nativa, ritaglio migliorato, errore, retry e annullamento
+  passano con il collaudo indipendente dall'uscita fisica. Aggiunto inoltre un test
+  prima rosso e poi verde sul caso di ritaglio che non termina: dopo otto secondi
+  si usa la cattura nativa; un risultato tardivo non sostituisce il fallback.
+- Nessun timeout o criterio di successo dei test preesistenti e stato allentato.
+  La resa acustica dell'hardware personale resta fuori dal test di persistenza.
+
+Riferimenti primari per le scelte:
+[enumerazione radio e chiusura handle Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/bluetoothapis/nf-bluetoothapis-bluetoothfindfirstradio),
+[uscite audio di prova nel codice Chromium](https://chromium.googlesource.com/chromium/src/+/HEAD/media/base/media_switches.cc).

@@ -62,6 +62,10 @@ try {
     join(directory, 'main.cjs'),
     `
     const { app, BrowserWindow, ipcMain, protocol } = require('electron');
+    // Keep native decoding, media events and clock, with a deterministic output sink.
+    // Chromium media_switches: disable-audio-output selects a fake output stream.
+    // This fixture must not depend on the host's default speaker/Bluetooth endpoint.
+    app.commandLine.appendSwitch('disable-audio-output');
     app.setPath('userData', ${JSON.stringify(join(directory, 'profile'))});
     ipcMain.on('done', async (event, result) => { event.sender.session.flushStorageData(); await new Promise(resolve => setTimeout(resolve, 100)); console.log(result); app.exit(result.startsWith('PASS') ? 0 : 1) });
     ipcMain.on('test-checkpoint', (_, name) => { if (typeof name === 'string' && /^run[A-Za-z]+$/.test(name)) console.log('SCENARIO: ' + name) });
