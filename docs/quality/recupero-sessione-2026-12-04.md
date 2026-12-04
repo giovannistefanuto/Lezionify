@@ -64,7 +64,7 @@ la disponibilità dei controlli nativi, ottenere il gate completo verde con
 Versione rinumerata da 0.13.0 a 0.12.2 su istruzione esplicita dell’utente,
 senza modifiche al codice applicativo. I log storici dei collaudi restano
 identificati con la precedente versione preparatoria; entrambe le versioni
-non sono state distribuite. L’ultima release pubblica verificata resta 0.12.1.
+non erano state distribuite. In quel momento l’ultima release pubblica era 0.12.1.
 
 ## Risoluzione dei blocchi nativi — D-0663
 
@@ -87,3 +87,21 @@ non sono state distribuite. L’ultima release pubblica verificata resta 0.12.1.
 Riferimenti primari per le scelte:
 [enumerazione radio e chiusura handle Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/bluetoothapis/nf-bluetoothapis-bluetoothfindfirstradio),
 [uscite audio di prova nel codice Chromium](https://chromium.googlesource.com/chromium/src/+/HEAD/media/base/media_switches.cc).
+
+## Esito finale — pubblicazione verificata 0.12.2
+
+Tutti i blocchi iniziali risolti: gate completo verde sulla build definitiva,
+100 file e 1.053 test unitari, 52 Python, 55 Node e tutti i controlli desktop.
+Preparazione `local-artifacts/release-20261204-171425/report.json` completa,
+cinque passaggi con codice zero, build unica riutilizzata per il setup.
+Payload NSIS verificato senza installare l'app, 386 file build confrontati,
+tre backup verificati, runtime e funzioni verdi, nessun materiale privato.
+AuditShell passato; firma effettiva `NotSigned`.
+
+[0.12.2 pubblicata e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.12.2)
+dal commit `c962be7620bf2744bc2c6cb5f22f2e0d076f9c8c`, presente sul remoto.
+Setup, blockmap e manifesto caricati con dimensioni e SHA256 corrispondenti
+ai locali; manifesto pubblico anonimo identico byte per byte.
+Hash e limiti Windows nel [registro distribuzione](../publishing/aggiornamenti-windows.md).
+Non sono richieste azioni dell'utente per i blocchi iniziali. Nessuna
+installazione automatica sull'app personale.

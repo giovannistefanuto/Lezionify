@@ -1,5 +1,38 @@
 # Aggiornamenti Windows
 
+## Windows 0.12.2 — 4 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.12.2),
+sul commit della build `c962be7620bf2744bc2c6cb5f22f2e0d076f9c8c` presente su `origin/main`.
+Recupero note esame e sezioni ENG, scala storica dei grafici, avviso internet,
+menu esclusivo e appunti Sessione indipendenti. Risolti i blocchi di collaudo:
+radio Bluetooth con handle espliciti, uscita audio di prova nel solo runner,
+fallback screenshot nativo dopo otto secondi. [Note](../releases/0.12.2.md),
+[rapporto](../quality/recupero-sessione-2026-12-04.md), D-0657–D-0664.
+
+Preparazione completa `release-20261204-171425`: cinque passaggi verdi,
+impronta dei sorgenti invariata
+`92b02f345f618382a1fe515fe0e74b2f6c6e63540ffcc5a36205a6bfc0765593`.
+100 file e 1.053 test unitari, 52 Python, 55 Node, periodi Android, query
+Bluetooth nativa, RAG, updater, suite React con riavvio, raccolte, Sessione
+compilata con riavvio e PDF reali passati. Una sola build, compressione
+invariata; 386 file build, nove componenti NSIS, tre backup verificati,
+`runtimeVerified`, `featuresVerified` e `noPrivateArtifacts` verdi.
+AuditShell passato: Start risolve Lezionify con l'identita corretta.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.12.2.exe` | 353284760 | `a0cf592c0cad7e419076f9a6282d55eabea23575a439ddc02f80afecdaab1c79` |
+| `Lezionify-Setup-0.12.2.exe.blockmap` | 360642 | `05bcd4634f259a183f3e8fa42882c6beef479604b4d294263c9c234ed2083fc0` |
+| `latest.yml` | 4068 | `042140da331b7caf3f4aaed4c4118afec847e3f92c03efdd70a8424269fefe0d` |
+
+Tre asset uploaded verificati tramite API GitHub; manifesto pubblico anonimo
+identico byte per byte al locale. Firma effettiva `NotSigned`. Upgrade su
+Windows temporaneo, UAC e SmartScreen non collaudati; nessuna installazione
+personale. I test audio usano il clock nativo con uscita di prova Chromium,
+senza certificare la resa acustica del dispositivo personale.
+
+
 ## Windows 0.11.0 — 1° dicembre 2026
 
 Importazione audio multiformato con conservazione dell'originale, evidenziatore

@@ -7306,3 +7306,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza o modifica ai dispositivi e servizi del PC; flag audio limitato al runner dei test. Test screenshot per fallback e rigetto del risultato tardivo. Versione 0.12.2 mantenuta come richiesto.
 - **Follow-up:** Gate completo, build unica e verifiche installer prima della pubblicazione; resa acustica del dispositivo personale non certificata dai test automatizzati.
 - **File coinvolti:** electron/main/bluetoothProbe.ts, tools/run_hook_regressions.cjs, src/utils/screenshotSource.ts, tests/unit/screenshotSourceTimeout.test.ts, tests/integration/november30Scenarios.browser.tsx, docs/releases/0.12.2.md
+
+## D-0664 — Pubblicazione verificata Windows 0.12.2 dopo risoluzione dei blocchi
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata e verificata la release stabile v0.12.2 dal commit c962be7620bf2744bc2c6cb5f22f2e0d076f9c8c presente su origin/main, con setup, blockmap e latest.yml della stessa build. Completato il flusso sospeso in D-0661 mantenendo la versione richiesta in D-0662.
+- **Motivazione:** Gate completo verde dopo D-0663: 1053 unitari in 100 file, 52 Python, 55 Node e tutti i controlli nativi, Electron, updater, raccolte, Sessione e PDF. Verifiche installer, payload, identita Windows e assenza di dati privati passate.
+- **Impatto:** Aggiornamento disponibile su GitHub: tre asset con dimensioni e SHA256 identici ai locali; manifesto pubblico anonimo identico byte per byte. Setup a0cf592c0cad7e419076f9a6282d55eabea23575a439ddc02f80afecdaab1c79, 353284760 byte. Nessuna installazione personale.
+- **Follow-up:** Firma NotSigned e upgrade su Windows temporaneo non collaudato, come dichiarato nelle note. Nessun intervento utente necessario per i blocchi iniziali.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/quality/recupero-sessione-2026-12-04.md, STRUTTURA_PROGETTO.md, DECISIONI.md
