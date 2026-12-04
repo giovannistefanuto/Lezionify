@@ -86,7 +86,7 @@ export function PauseTimerOverlay({
   const strokeDashoffset = circumference * (1 - progressRatio)
 
   return (
-    <div ref={dialog} tabIndex={-1} className="pause-timer-overlay" role="dialog" aria-modal="true" aria-label="Pausa studio">
+    <div ref={dialog} data-menu-workspace={homeMode ? true : undefined} tabIndex={-1} className="pause-timer-overlay" role="dialog" aria-modal="true" aria-label="Pausa studio">
       <div className="pause-timer-card">
         <div className="pause-timer-badge">☕ PAUSA STUDIO</div>
 

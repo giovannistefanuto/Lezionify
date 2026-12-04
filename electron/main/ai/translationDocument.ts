@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { GeminiError } from './geminiErrors'
 import { GeminiRequestManager, type KeyConfig } from './geminiRequestManager'
+import type { TranslationCheckpoint } from './aiJobStore'
 import { protectedTranslationSpans, restoreOriginalMermaid, translationJsonPropertyCount, validateTranslationResponse, type TranslationEnvelope } from './translationIntegrity'
 
 export interface DocumentSection { source: string; text: string; prefix: string; literals: string[] }
@@ -94,14 +95,29 @@ export async function translateDocument(params: {
   jobId?: string; signal?: AbortSignal; onRetry?: (attempt: number, delayMs: number, reason: string) => void;
   onAttempt?: (raw: string, preview: string | null, repair?: boolean) => Promise<void>
   onProgress?: (completed: number, total: number) => void
+  checkpoint?: TranslationCheckpoint | null
+  onCheckpoint?: (checkpoint: TranslationCheckpoint) => Promise<void>
 }): Promise<string> {
   const { manager, envelope, keys, preferred, fallbacks, signal, onAttempt, onRetry } = params
   const plan = prepareTranslationDocument(envelope)
   const source = Object.fromEntries(Object.entries(plan).map(([key, section]) => [key, section.text]))
   const wireResponses: string[] = []
   const repairResponses: string[] = []
-  const batches = partitionTranslationDocument(plan)
   const sectionCount = Object.keys(plan).length
+  const restoredCache: Record<string, string> = {}
+  const digest = sourceDigest(envelope)
+  if (params.checkpoint?.sourceHash === digest) {
+    for (const [key, value] of Object.entries(params.checkpoint.sections ?? {})) {
+      const section = plan[key]
+      if (!section || typeof value !== 'string') continue
+      try {
+        const index = Number(key.slice(1))
+        restoredCache[key] = validateTranslationResponse({ sections: [section.source], markers: envelope.markers.slice(index, index + 2), markdown: '' }, JSON.stringify({s0: value}), 'STOP')
+      } catch { /* Invalid cached sections must be generated again. */ }
+    }
+  }
+  const batches = partitionTranslationDocument(Object.fromEntries(Object.entries(plan).filter(([key]) => !(key in restoredCache))))
+  const persist = () => params.onCheckpoint?.({ sourceHash: digest, sections: { ...restoredCache }, total: sectionCount, updatedAt: new Date().toISOString() })
   const call = async (requested: TranslationDocument, repair: boolean, index: number, batchCount: number, completed: number, plannedRequestCount: number) => manager.execute({
     jobId: (params.jobId ?? 'translation') + (repair ? ':repair:' : ':sections:') + Object.keys(requested).join('-'), purpose: 'translation', priority: 'background', keys,
     preferredModel: preferred, fallbackModels: fallbacks.filter(candidate => !candidate.includes('-lite')), signal,
@@ -130,16 +146,19 @@ export async function translateDocument(params: {
     }
   })
   const response: Record<string, string> = {}
-  let completed = 0
-  params.onProgress?.(0, batches.length)
+  let completed = Object.keys(restoredCache).length
+  params.onProgress?.(completed, sectionCount)
+  await persist()
   for (const [index, batch] of batches.entries()) {
-    Object.assign(response, await call(batch, false, index, batches.length, completed, batches.length))
+    const result = await call(batch, false, index, batches.length, completed, batches.length)
+    Object.assign(response, result)
+    Object.assign(restoredCache, restoredSections(envelope, batch, result).restored)
+    await persist()
     completed += Object.keys(batch).length
-    params.onProgress?.(index + 1, batches.length)
+    params.onProgress?.(Object.keys(restoredCache).length, sectionCount)
   }
-  const initial = restoredSections(envelope, plan, response)
-  let restored = initial.restored
-  const failures = initial.failures
+  let restored = { ...restoredCache }
+  const failures = Object.keys(plan).filter(key => !(key in restored))
   if (failures.length) {
     if (signal?.aborted) throw new GeminiError({ category: 'cancelled', isRetryable: false, isDailyQuota: false, sanitizedMessage: 'Traduzione annullata.' })
     const repairPlan = Object.fromEntries(failures.map(key => [key, plan[key]]))
@@ -147,7 +166,11 @@ export async function translateDocument(params: {
     const repairBatches = partitionTranslationDocument(repairPlan)
     completed = sectionCount - failures.length
     for (const [index, batch] of repairBatches.entries()) {
-      Object.assign(repair, await call(batch, true, index, repairBatches.length, completed, batches.length + repairBatches.length))
+      const result = await call(batch, true, index, repairBatches.length, completed, batches.length + repairBatches.length)
+      Object.assign(repair, result)
+      Object.assign(restoredCache, restoredSections(envelope, batch, result).restored)
+      await persist()
+      params.onProgress?.(Object.keys(restoredCache).length, sectionCount)
       completed += Object.keys(batch).length
     }
     const checked = restoredSections(envelope, repairPlan, repair)

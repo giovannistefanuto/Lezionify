@@ -135,6 +135,8 @@ const archiveApi: ArchiveApi = {
     ipcRenderer.invoke('archive:read-transcript', lectureId),
   attachTranscript: (lectureId: string) =>
     ipcRenderer.invoke('archive:attach-transcript', lectureId),
+  retryExamNotes: (id) => ipcRenderer.invoke('archive:retry-exam-notes', id),
+  getTranslationRecovery: (id) => ipcRenderer.invoke('archive:translation-recovery', id),
   readMarkdown: (lectureId: string) =>
     ipcRenderer.invoke('archive:read-markdown', lectureId),
   saveMarkdown: (lectureId: string, content: string) =>
@@ -258,6 +260,8 @@ const archiveApi: ArchiveApi = {
     ipcRenderer.invoke('archive:import-usb-recorder-files', items),
   deleteUsbRecorderFiles: (filePaths) =>
     ipcRenderer.invoke('archive:delete-usb-recorder-files', filePaths),
+  getSessionNotes: () => ipcRenderer.invoke('archive:get-session-notes'),
+  saveSessionNotes: (data) => ipcRenderer.invoke('archive:save-session-notes', data),
   getScratchpad: () => ipcRenderer.invoke('archive:get-scratchpad'),
   saveScratchpad: (data) => ipcRenderer.invoke('archive:save-scratchpad', data),
   getReminders: () => ipcRenderer.invoke('archive:get-reminders'),

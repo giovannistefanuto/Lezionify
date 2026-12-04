@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MusicButton } from './MusicButton'
+import { announceMenuNavigation } from '../utils/menuNavigation'
 import { HomePause } from './HomePause'
 import { CollectionNavigation } from './CollectionNavigation'
 import type { CourseDefinition } from '../../shared/archive'
@@ -207,7 +208,7 @@ export function Sidebar({
   return (
     <aside className={`sidebar ${isCollapsed ? 'is-collapsed' : ''}`} onClickCapture={event => {
       const target = event.target instanceof Element ? event.target.closest('button') : null
-      if (target && !target.matches('.session-sidebar-button, .sidebar-collapse-btn, .theme-toggle-btn')) onNavigate?.()
+      if (target && !target.matches('.sidebar-collapse-btn, .theme-toggle-btn')) { announceMenuNavigation(); onNavigate?.() }
     }}>
       {/* Expanded Sidebar Header */}
       {!isCollapsed && (

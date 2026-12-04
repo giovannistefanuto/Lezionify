@@ -21,10 +21,10 @@ export function DeviceNotices() {
     return () => { unsubscribe?.(); clearTimeout(timer); window.removeEventListener('lezionify:preview-device-notice', preview); document.removeEventListener('fullscreenchange', fullscreen) }
   }, [])
   if (!notice) return null
-  const title = notice.kind === 'headphones-disconnected' ? 'Cuffiette disconnesse' : notice.kind === 'headphones' ? 'Cuffiette connesse' : notice.kind === 'ac' ? 'Alimentazione collegata' : 'Alimentazione scollegata'
+  const title = notice.kind === 'internet-disconnected' ? 'Internet non disponibile' : notice.kind === 'headphones-disconnected' ? 'Cuffiette disconnesse' : notice.kind === 'headphones' ? 'Cuffiette connesse' : notice.kind === 'ac' ? 'Alimentazione collegata' : 'Alimentazione scollegata'
   return createPortal(<div key={notice.id} className={`device-notice device-notice-${notice.kind}`} role="status" aria-live="polite">
-    <span className="device-notice-symbol" aria-hidden="true">{notice.kind.startsWith('headphones') ? <svg width="30" height="36" viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 7L19 23L12 30V2L19 9L5 25" /></svg> : notice.kind === 'ac' ? '⚡' : '🔋'}</span>
-    <span><strong>{notice.preview ? `Anteprima · ${title}` : title}</strong><small>{notice.kind.startsWith('headphones') ? notice.name : notice.kind === 'ac' ? 'Il PC usa la corrente' : 'Il PC usa la batteria'}</small></span>
+    <span className="device-notice-symbol" aria-hidden="true">{notice.kind.startsWith('headphones') ? <svg width="30" height="36" viewBox="0 0 24 32" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 7L19 23L12 30V2L19 9L5 25" /></svg> : notice.kind === 'internet-disconnected' ? '⌁' : notice.kind === 'ac' ? '⚡' : '🔋'}</span>
+    <span><strong>{notice.preview ? `Anteprima · ${title}` : title}</strong><small>{notice.kind === 'internet-disconnected' ? 'Connessione assente da almeno 3 minuti' : notice.kind.startsWith('headphones') ? notice.name : notice.kind === 'ac' ? 'Il PC usa la corrente' : 'Il PC usa la batteria'}</small></span>
   </div>, target)
 }
 
@@ -62,6 +62,8 @@ export function DeviceNoticeSettings() {
       </form>
       <small>{status}. Usa il nome Bluetooth esatto; il rilevamento riguarda le connessioni Bluetooth classiche su Windows.</small>
       <label className="auto-rotate-checkbox-label"><input type="checkbox" checked={preferences.power} disabled={pending} onChange={event => void save({ ...preferences, power: event.target.checked })} />Animazione quando colleghi o scolleghi la corrente</label>
+      <label className="auto-rotate-checkbox-label"><input type="checkbox" checked={preferences.internet ?? true} disabled={pending} onChange={event => void save({ ...preferences, internet: event.target.checked })} />Avviso dopo 3 minuti senza internet</label>
+      <small>Controlli HTTPS ogni 15 secondi verso Google e Cloudflare, senza inviare materiali di studio. Brevi interruzioni e sospensione del PC non fanno scattare l’avviso.</small>
       <div className="device-notice-previews">{(['headphones', 'headphones-disconnected', 'ac', 'battery'] as const).map(kind => <button key={kind} type="button" onClick={() => window.dispatchEvent(new CustomEvent('lezionify:preview-device-notice', { detail: { kind, name: preferences.headphonesName } }))}>Prova {kind === 'headphones-disconnected' ? 'disconnessione cuffiette' : kind === 'headphones' ? 'cuffiette' : kind === 'ac' ? 'corrente' : 'batteria'}</button>)}</div>
     </>}
     {error && <p role="alert">{error}</p>}

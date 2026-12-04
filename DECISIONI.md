@@ -7229,3 +7229,58 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Risposte della chat di corso piu complete ed estese senza rompere i contratti dei test esistenti. Nessuna migrazione dati. Release PATCH Windows 0.12.1.
 - **Follow-up:** Eseguire npm run release:local, commit/push su origin/main e pubblicazione verificata v0.12.1 su GitHub.
 - **File coinvolti:** electron/main/courseRagContext.ts, electron/main/courseRagIndex.ts, electron/main/courseRag.ts, electron/main/ai/courseRagCompletion.ts, electron/main/index.ts, shared/courseRag.ts, tests/unit/courseRagCompletion.test.ts, tests/unit/december3Features.test.ts, docs/releases/0.12.1.md, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml
+
+## D-0657 — Note esame con esito esplicito e checkpoint ENG validati
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** dispense-recupero
+- **Decisione:** Distinguere estrazione esame presente, assente e fallita; offrire recupero delle sole note preservando corpo ITA ed ENG precedente. Salvare atomicamente le sezioni ENG validate per fonte e riusarle solo dopo nuova validazione strutturale; mostrare avanzamento e ultimo errore.
+- **Motivazione:** Gli ultimi recuperi manuali hanno evidenziato note omesse e ripartenze costose dopo 503. Il lavoro valido deve restare recuperabile senza confondere errore con assenza di contenuto.
+- **Impatto:** Nuovi metadati opzionali e checkpoint locali senza migrazioni distruttive o nuove dipendenze; API e UI esplicite Gemini, versioni precedenti conservate nel recupero note.
+- **Follow-up:** Gate completo per Windows 0.13.0; controlli semantici restano fallibili e dispense storiche non riclassificate.
+- **File coinvolti:** electron/main/gemini.ts, electron/main/archive.ts, electron/main/ai/translationDocument.ts, electron/main/ai/aiJobStore.ts, shared/archive.ts, src/components/LectureRecovery.tsx
+
+## D-0658 — Scala storica, menu esclusivo e appunti Sessione separati
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** studio-navigazione
+- **Decisione:** Normalizzare le colonne settimanali sul giorno migliore di tutto lo storico attivo; sostituire i pannelli del menu anziche sovrapporli; aggiungere appunti Sessione con schede e salvataggio separato in session-notes.json riusando validazione e coda salvataggi Memo.
+- **Motivazione:** Confrontare settimane con scala coerente, evitare finestre sovrapposte e conservare appunti della sessione senza mescolarli a Memo.
+- **Impatto:** Rimosse soglie grafiche che alteravano i rapporti; menu disponibile nei workspace principali e modali interni conservati; nessuna modifica dei dati Memo.
+- **Follow-up:** Verifiche Electron sulle combinazioni del menu e persistenza; release MINOR 0.13.0 per nuove funzioni.
+- **File coinvolti:** src/App.tsx, src/components/Sidebar.tsx, src/hooks/useModalFocus.ts, src/components/StudyHistoryOverview.tsx, src/components/sessione/SessionNotes.tsx, src/hooks/useQuickCapture.ts, electron/main/fileStorage.ts
+
+## D-0659 — Avviso internet dopo tre minuti di assenza continuativa
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** connessione
+- **Decisione:** Controlli HTTPS ogni 15 secondi verso Google e Microsoft con timeout di 5 secondi, senza contenuti personali; avviso silenzioso solo dopo 180 secondi di fallimenti consecutivi su entrambe le destinazioni, una volta per interruzione; reset su successo, sospensione e campioni mancanti. Interruttore dedicato.
+- **Motivazione:** Tre minuti assorbono brevi fluttuazioni e cambi rete senza notifiche inutili; due destinazioni evitano di confondere il guasto di un singolo servizio con assenza internet.
+- **Impatto:** Richieste di raggiungibilita esplicitate nelle impostazioni, nessuna telemetria di studio, riuso animazione Bluetooth e alimentazione.
+- **Follow-up:** Test con tempo simulato e collaudo UI; reti che bloccano entrambe le destinazioni possono produrre l avviso.
+- **File coinvolti:** shared/internetConnection.ts, shared/deviceNotices.ts, electron/main/deviceNotices.ts, electron/main/settings.ts, src/components/DeviceNotices.tsx
+
+## D-0660 — Seconda sonda HTTPS verificata con Cloudflare
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** connessione
+- **Decisione:** Correggere la seconda destinazione di D-0659: usare https://cp.cloudflare.com/generate_204 con risposta attesa 204 insieme a Google, mantenendo verifica TLS rigorosa, soglie e preferenze invariate.
+- **Motivazione:** Prova reale HEAD: Google restituisce 204, msftconnecttest restituisce ERR_TLS_CERT_ALTNAME_INVALID, Cloudflare restituisce 204. Non disabilitare la verifica dei certificati per rendere verde una sonda.
+- **Impatto:** Due destinazioni HTTPS indipendenti funzionanti nella prova reale; testi delle impostazioni e note release aggiornati prima del packaging.
+- **Follow-up:** Gate completo; controllo Bluetooth nativo indipendente restituisce Win32 6 e resta da risolvere prima della pubblicazione.
+- **File coinvolti:** electron/main/deviceNotices.ts, src/components/DeviceNotices.tsx, docs/releases/0.13.0.md, DECISIONI.md
+
+## D-0661 — 0.13.0 implementata con pubblicazione sospesa dai controlli nativi
+
+- **Data:** 2026-12-04
+- **Stato:** accettata
+- **Area:** release-verifica
+- **Decisione:** Conservare le sei modifiche implementate, note 0.13.0 e prove completate; non rigenerare installer o pubblicare mentre il gate generale fallisce. BluetoothFindFirstDevice restituisce Win32 6; la suite Electron generale fallisce su screenshot e in isolamento su avanzamento audio, quest ultimo riprodotto anche sulla 0.12.1 isolata.
+- **Motivazione:** Le prove delle nuove funzioni e i test indipendenti sono verdi, ma non autorizzano a ignorare un gate non superato o attribuire senza prove i fallimenti alle modifiche.
+- **Impatto:** 99 file e 1051 test unitari passati, dieci mirati finali, 42 cambi menu, build, updater, raccolte, Sessione e PDF verificati. Nessun installer 0.13.0 o release pubblica; dati personali e release 0.12.1 invariati.
+- **Follow-up:** Verifica utente Bluetooth, risoluzione dei controlli nativi e gate completo verde prima del packaging e della pubblicazione; dettagli nel rapporto di qualita.
+- **File coinvolti:** docs/quality/recupero-sessione-2026-12-04.md, docs/releases/0.13.0.md, STRUTTURA_PROGETTO.md, DECISIONI.md

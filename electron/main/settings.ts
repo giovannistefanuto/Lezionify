@@ -65,9 +65,9 @@ function validateSettingsUpdate(
     throw new Error('Impostazioni non valide.')
   }
   if (value.publishing !== undefined) validatePublishing(value.publishing)
-  if (value.deviceNotices !== undefined && (!isRecord(value.deviceNotices) || Object.keys(value.deviceNotices).some(key => !['headphonesName', 'headphones', 'power'].includes(key)) ||
+  if (value.deviceNotices !== undefined && (!isRecord(value.deviceNotices) || Object.keys(value.deviceNotices).some(key => !['headphonesName', 'headphones', 'power', 'internet'].includes(key)) ||
     typeof value.deviceNotices.headphonesName !== 'string' || !value.deviceNotices.headphonesName.trim() || value.deviceNotices.headphonesName.length > 120 ||
-    typeof value.deviceNotices.headphones !== 'boolean' || typeof value.deviceNotices.power !== 'boolean')) throw new Error('Impostazioni avvisi non valide.')
+    typeof value.deviceNotices.headphones !== 'boolean' || typeof value.deviceNotices.power !== 'boolean' || (value.deviceNotices.internet !== undefined && typeof value.deviceNotices.internet !== 'boolean'))) throw new Error('Impostazioni avvisi non valide.')
   if (
     (value.apiKey !== undefined &&
       (typeof value.apiKey !== 'string' || value.apiKey.length > 10_000)) ||

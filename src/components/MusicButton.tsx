@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MENU_NAVIGATION } from '../utils/menuNavigation'
 import { createPortal } from 'react-dom'
 import { SpotifyPanel } from './SpotifyPanel'
 import { YoutubeLibrary } from './YoutubeLibrary'
@@ -10,6 +11,11 @@ import { musicPreferences, type MusicSource } from '../utils/musicPreferences'
 
 export function MusicButton({ compact = false, prominent = false }: { compact?: boolean; prominent?: boolean }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const close = () => setOpen(false)
+    window.addEventListener(MENU_NAVIGATION, close)
+    return () => window.removeEventListener(MENU_NAVIGATION, close)
+  }, [])
   const button = useRef<HTMLButtonElement>(null)
   return (
     <>

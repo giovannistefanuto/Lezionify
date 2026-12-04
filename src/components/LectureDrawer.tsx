@@ -1,3 +1,4 @@
+import { LectureRecovery } from './LectureRecovery'
 import { FocusScreenshotButton } from './FocusScreenshot'
 import { readDocumentStudyEstimate } from '../utils/documentStudyEstimate'
 import { InlineMathTitle } from './InlineMathTitle'
@@ -60,6 +61,7 @@ function formatStudyTimer(totalSeconds: number): string {
 }
 
 interface LectureDrawerProps {
+  onRecoveryUpdated?: (markdown: string) => void
   memoOpen?: boolean
   sessioneOpen?: boolean
   isReturningToList?: boolean
@@ -169,7 +171,8 @@ export function LectureDrawer({
   markdownEnText,
   isTranslating = false,
   translationError = null,
-  onTranslateLectureNotes
+  onTranslateLectureNotes,
+  onRecoveryUpdated
 }: LectureDrawerProps) {
   const persistEstimate = React.useRef<() => void>(() => {})
   const onStudyStatusChange = React.useCallback(async (status: StudyStatus) => {
@@ -1164,6 +1167,7 @@ export function LectureDrawer({
                   </div>
                 </div>
 
+                <LectureRecovery key={selectedLecture.id} lecture={selectedLecture} disabled={isGenerating || isTranscribing} translating={isTranslating} onTranslate={onTranslateLectureNotes} onUpdated={onRecoveryUpdated} />
                 {/* Generation In Progress Box */}
                 {isGenerating && (
                   <div className="ai-generating-box">

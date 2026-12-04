@@ -22,6 +22,7 @@ export type GeminiModel =
   | 'gemini-2.5-flash-lite'
 
 export interface Lecture {
+  examNotesStatus?: 'present' | 'absent' | 'failed'
   studyCompletionOperationId?: string
   markdownEnNeedsUpdate?: boolean
   id: string
@@ -667,6 +668,8 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   onVideoImportProgress: (callback: (progress: VideoImportProgress) => void) => () => void
   readTranscript: (lectureId: string) => Promise<string | null>
   attachTranscript: (lectureId: string) => Promise<Lecture | null>
+  retryExamNotes: (lectureId: string) => Promise<GenerationResult>
+  getTranslationRecovery: (lectureId: string) => Promise<{ completed: number; total: number; stale: boolean; error?: string; updatedAt?: string }>
   readMarkdown: (lectureId: string) => Promise<string | null>
   saveMarkdown: (lectureId: string, content: string) => Promise<void>
   renameLectureTitles: (lectureId: string, titles: LectureTitleUpdates) => Promise<Lecture>
@@ -758,6 +761,8 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
     items: UsbImportItemSelection[]
   ) => Promise<UsbImportResult>
   deleteUsbRecorderFiles: (filePaths: string[]) => Promise<UsbDeleteFilesResult>
+  getSessionNotes: () => Promise<ScratchpadData>
+  saveSessionNotes: (data: ScratchpadData) => Promise<void>
   getScratchpad: () => Promise<ScratchpadData>
   saveScratchpad: (data: ScratchpadData) => Promise<void>
   getReminders: () => Promise<Reminder[]>

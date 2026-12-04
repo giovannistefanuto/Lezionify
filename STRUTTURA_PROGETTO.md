@@ -2,6 +2,18 @@
 
 ## Stato attuale
 
+Interventi del 4 dicembre per Windows 0.13.0: `LectureRecovery` espone esito
+note esame e avanzamento ENG; `ArchiveService.retryExamNotes` recupera la sola
+estrazione, `translationDocument` salva sezioni validate tramite `AiJobStore`
+e le riusa solo sulla stessa fonte. `InternetConnection` possiede la soglia
+continua di tre minuti, `deviceNotices` esegue sonde HTTPS e riusa gli avvisi.
+`Sidebar`, `menuNavigation` e `App` sostituiscono le sezioni del menu;
+`useModalFocus` conserva accessibile la navigazione dei workspace principali.
+`SessionNotes` e `useQuickCapture('session')` salvano schede indipendenti in
+`session-notes.json`, via IPC dedicato e storage atomico. Il grafico settimanale
+usa il massimo dello storico dei corsi attivi. Prove e limiti:
+[recupero e Sessione](docs/quality/recupero-sessione-2026-12-04.md).
+
 Interventi del 3 dicembre preparati per Windows 0.12.1:
 `courseRagContext.ts`, `courseRagIndex.ts`, `shared/courseRag.ts`, `courseRag.ts`,
 `courseRagCompletion.ts` ed `electron/main/index.ts` ampliano la finestra di contesto

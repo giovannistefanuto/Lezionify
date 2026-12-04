@@ -1,11 +1,12 @@
-export interface DeviceNoticePreferences { headphonesName: string; headphones: boolean; power: boolean }
-export const DEFAULT_DEVICE_NOTICES: DeviceNoticePreferences = { headphonesName: 'EarFun Air Pro 4', headphones: true, power: true }
-export type DeviceNotice = { kind: 'headphones' | 'headphones-disconnected' | 'ac' | 'battery'; name?: string }
+export interface DeviceNoticePreferences { headphonesName: string; headphones: boolean; power: boolean; internet?: boolean }
+export const DEFAULT_DEVICE_NOTICES: DeviceNoticePreferences = { headphonesName: 'EarFun Air Pro 4', headphones: true, power: true, internet: true }
+export type DeviceNotice = { kind: 'headphones' | 'headphones-disconnected' | 'ac' | 'battery' | 'internet-disconnected'; name?: string }
 export function deviceNoticePreferences(value?: Partial<DeviceNoticePreferences>): DeviceNoticePreferences {
   return {
     headphonesName: typeof value?.headphonesName === 'string' && value.headphonesName.trim() && value.headphonesName.length <= 120 ? value.headphonesName.trim() : DEFAULT_DEVICE_NOTICES.headphonesName,
     headphones: typeof value?.headphones === 'boolean' ? value.headphones : true,
-    power: typeof value?.power === 'boolean' ? value.power : true
+    power: typeof value?.power === 'boolean' ? value.power : true,
+    internet: typeof value?.internet === 'boolean' ? value.internet : true
   }
 }
 /** State changes only. Startup, renamed target, failed reads and repeated samples never notify. */

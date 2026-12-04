@@ -20,7 +20,7 @@ export function RecorderEntry(props: {
   return (
     <div className="modal-overlay repetition-overlay">
       <div
-        ref={dialog}
+        ref={dialog} data-menu-workspace
         className="modal-content recorder-choice"
         role="dialog"
         aria-modal="true"

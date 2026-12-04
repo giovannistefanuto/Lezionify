@@ -1,3 +1,4 @@
+import type { TranslationCheckpoint } from './ai/aiJobStore'
 import { buildQnaPrompt, type QnaPrompt } from '../../shared/qnaPrompt'
 import { geminiDirectAudioMime } from '../../shared/audioFormats'
 import { defaultClock } from './ai/geminiRequestManager'
@@ -1032,6 +1033,9 @@ NON generare altre sezioni e NON inserire note per l'esame.`
         if (s.aborted) {
           throw new GeminiError({ category: 'cancelled', isRetryable: false, isDailyQuota: false, sanitizedMessage: 'Note esame annullate.' })
         }
+        if (!response.text?.trim() || (response.candidates?.[0]?.finishReason && response.candidates[0].finishReason !== 'STOP')) {
+          throw new GeminiError({ category: 'invalid_output', isRetryable: false, isDailyQuota: false, sanitizedMessage: 'Estrazione note d’esame incompleta. Riprova solo le note.' })
+        }
         return response.text ?? ''
       },
       onRetry: (attempt, delayMs, reason) => {
@@ -1042,7 +1046,7 @@ NON generare altre sezioni e NON inserire note per l'esame.`
     const cleaned = cleanMarkdownOutput(rawText)
     if (
       !cleaned ||
-      cleaned.includes('NESSUNA_INDICAZIONE') ||
+      cleaned.trim() === 'NESSUNA_INDICAZIONE' ||
       cleaned.trim() === ''
     ) {
       return null
@@ -1059,6 +1063,7 @@ NON generare altre sezioni e NON inserire note per l'esame.`
     recordedAt: string | null
     sourceAudioFileName: string
     lectureId?: string
+    onExamNotesStatus?: (status: 'present' | 'absent' | 'failed') => void
     onProgress?: (step: string, percent: number, meta?: Record<string, unknown>) => void
     signal?: AbortSignal
   }): Promise<string> {
@@ -1249,7 +1254,7 @@ Genera la dispensa didattica strutturata per questa lezione seguendo rigorosamen
     }
 
     let examNotes: string | null
-    if (checkpoint && checkpoint.examNotes !== undefined) {
+    if (checkpoint && checkpoint.examNotes !== undefined && (checkpoint.examNotesStatus === 'absent' || Boolean(checkpoint.examNotes))) {
       examNotes = checkpoint.examNotes
     } else {
       try {
@@ -1262,9 +1267,12 @@ Genera la dispensa didattica strutturata per questa lezione seguendo rigorosamen
           onRetry: retryHandler,
           signal
         })
+        if (checkpoint) checkpoint.examNotesStatus = examNotes ? 'present' : 'absent'
       } catch (err) {
         logger.warn('ai-notes', 'Estrazione delle note d’esame non completata; prosegue la dispensa.', JSON.stringify({ failureKind: normalizeGeminiError(err).category }))
+        if (signal?.aborted || normalizeGeminiError(err).category === 'cancelled') throw err
         examNotes = null
+        if (checkpoint) checkpoint.examNotesStatus = 'failed'
       }
       if (checkpoint) {
         checkpoint.examNotes = examNotes
@@ -1273,6 +1281,7 @@ Genera la dispensa didattica strutturata per questa lezione seguendo rigorosamen
       }
     }
 
+    params.onExamNotesStatus?.(checkpoint?.examNotesStatus === 'failed' ? 'failed' : examNotes ? 'present' : 'absent')
     const sectionOutputs: string[] = []
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i]
@@ -2286,6 +2295,8 @@ Regole:
     jobId?: string
     onRetry?: (attempt: number, delayMs: number, reason: string) => void
     onAttempt?: (raw: string, preview: string | null, repair?: boolean) => Promise<void>
+    checkpoint?: TranslationCheckpoint | null
+    onCheckpoint?: (checkpoint: TranslationCheckpoint) => Promise<void>
     onProgress?: (completed: number, total: number) => void
     signal?: AbortSignal
   }): Promise<string> {
@@ -2296,7 +2307,7 @@ Regole:
     const envelope = prepareTranslation(markdownIta)
     const plan = prepareTranslationPlan(envelope)
     if (!Object.values(plan).some(parts => parts.some(part => 'key' in part))) return validateTranslationPlan(envelope, plan, '{}', 'STOP')
-    return translateDocument({ manager: this.requestManager, envelope, keys: keyConfigs, preferred, fallbacks, jobId, signal, onRetry, onAttempt, onProgress: params.onProgress })
+    return translateDocument({ manager: this.requestManager, envelope, keys: keyConfigs, preferred, fallbacks, jobId, signal, onRetry, onAttempt, checkpoint: params.checkpoint, onCheckpoint: params.onCheckpoint, onProgress: params.onProgress })
 
   }
 }

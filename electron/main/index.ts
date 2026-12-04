@@ -549,6 +549,8 @@ function registerIpcHandlers(): void {
       return undefined
     }).catch(() => {})
   })
+  handle('archive:retry-exam-notes', (_event, id: string) => syncMobileAfter(archive.retryExamNotes(id)))
+  handle('archive:translation-recovery', (_event, id: string) => archive.getTranslationRecovery(id))
   handle('archive:generate-lecture-notes', (_event, id: string, jobId?: string) =>
     syncMobileAfter(archive.generateLectureNotes(id, jobId))
   )
@@ -669,6 +671,8 @@ function registerIpcHandlers(): void {
   handle('archive:set-course-archived', (_event, code: unknown, archived: unknown) =>
     archive.setCourseArchived(code, archived)
   )
+  handle('archive:get-session-notes', () => archive.getScratchpad(true))
+  handle('archive:save-session-notes', (_event, data: unknown) => archive.saveScratchpad(data, true))
   handle('archive:get-scratchpad', () => archive.getScratchpad())
   handle('archive:save-scratchpad', (_event, data: unknown) =>
     archive.saveScratchpad(data)

@@ -36,6 +36,7 @@ export interface LectureNotesCheckpoint {
   cuts?: Array<{ macroargomento: string; fineParte: string; inizioParteSuccessiva: string }>
   overview?: { title: string; overview: string }
   examNotes?: string | null
+  examNotesStatus?: 'present' | 'absent' | 'failed'
   sections: Record<number, string>
   status: 'in_progress' | 'completed' | 'failed'
   updatedAt: string
@@ -97,6 +98,15 @@ export class AiJobStore {
 
   async initialize(): Promise<void> {
     await mkdir(this.jobsDirectory, { recursive: true })
+  }
+
+  async loadTranslationCheckpoint(lectureId: string): Promise<TranslationCheckpoint | null> {
+    try { return JSON.parse(await readRecoverable(this.getFilePath(lectureId, 'translation'))) }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error }
+  }
+  async saveTranslationCheckpoint(lectureId: string, value: TranslationCheckpoint): Promise<void> {
+    await this.initialize()
+    await atomicWrite(this.getFilePath(lectureId, 'translation'), JSON.stringify(value))
   }
 
   private getFilePath(lectureId: string, purpose: string): string {
@@ -221,7 +231,7 @@ export class AiJobStore {
 
   async deleteCheckpoint(
     lectureId: string,
-    purpose: 'lecture_notes' | 'transcription'
+    purpose: 'lecture_notes' | 'transcription' | 'translation'
   ): Promise<void> {
     const filePath = this.getFilePath(lectureId, purpose)
     await unlink(filePath).catch(() => {})
@@ -238,5 +248,14 @@ export class AiJobStore {
   async deleteForLecture(lectureId: string): Promise<void> {
     await this.deleteLectureNotesCheckpoint(lectureId)
     await this.deleteAsrCheckpoint(lectureId)
+    await this.deleteCheckpoint(lectureId, 'translation')
   }
+}
+
+export interface TranslationCheckpoint {
+  sourceHash: string
+  sections: Record<string, string>
+  total: number
+  error?: string
+  updatedAt: string
 }

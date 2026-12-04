@@ -172,7 +172,7 @@ export function RepetitionWindow({
   return (
     <div className="modal-overlay repetition-overlay">
       <div
-        ref={dialog}
+        ref={dialog} data-menu-workspace
         className="modal-content repetition-window"
         role="dialog"
         aria-modal="true"

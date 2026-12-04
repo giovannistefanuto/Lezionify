@@ -199,7 +199,7 @@ export function LogViewerModal({ show, onClose }: LogViewerModalProps) {
   if (!show) return null
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true">
+    <div className="modal-overlay log-menu-overlay" role="dialog" aria-modal="true">
       <div className="modal-content log-viewer-modal-content">
         <div className="modal-header">
           <div className="log-viewer-title-group">

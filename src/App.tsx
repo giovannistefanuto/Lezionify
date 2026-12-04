@@ -481,7 +481,18 @@ export default function App() {
     <AmbientSoundProvider>
     <main className={`app-shell ${theme === 'dark' ? 'dark-theme' : ''}`}>
       <Sidebar
-        onNavigate={sessione.close}
+        onNavigate={() => {
+          sessione.close()
+          setShowMemoPage(false)
+          quickCapture.closeOverlay()
+          setCourseChatOpen(false)
+          setShowSettingsModal(false)
+          setShowLogModal(false)
+          setShowUsbModal(false)
+          setShowRepetitions(false)
+          setShowCourseModal(false)
+          setSelectedLectureId(null)
+        }}
         onSearch={openArchiveSearch}
         selectedCollectionId={selectedCollectionId}
         onOpenCollections={(id, archived = false) => { setSelectedCollectionId(id); setCollectionsArchived(archived); setSelectedLectureId(null); setShowMemoPage(false); setMainView('collections') }}
@@ -680,6 +691,7 @@ export default function App() {
               existingCourses={existingCourses}
               settingsModel={settings.model}
               onStudyStatusChange={finalLecture.changeStatus}
+              onRecoveryUpdated={markdown => { invalidateLectureContentCache(selectedLecture.id); setMarkdownText(markdown); void refreshLibrary() }}
               onGenerateLectureNotes={() => void handleGenerateLectureNotes()}
               onPrintNotes={() => void handlePrintNotes()}
               onCopyMarkdown={handleCopyMarkdown}

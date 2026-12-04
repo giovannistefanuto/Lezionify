@@ -6,7 +6,7 @@ import type {
   ScratchpadGroup
 } from '../../shared/archive'
 
-export function useQuickCapture() {
+export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
   const [isOpen, setIsOpen] = useState(false)
   const [todos, setTodos] = useState<ScratchpadTodoItem[]>([])
   const [notes, setNotes] = useState('')
@@ -31,7 +31,7 @@ export function useQuickCapture() {
     async function loadData() {
       if (window.archive?.getScratchpad) {
         try {
-          const data = await window.archive.getScratchpad()
+          const data = await (scope === 'session' ? window.archive.getSessionNotes() : window.archive.getScratchpad())
           if (isMounted) {
             const loaded: ScratchpadData = {
               ...data,
@@ -59,7 +59,7 @@ export function useQuickCapture() {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [scope])
 
   // Funzione di salvataggio su disco
   const flushSave = useCallback(async () => {
@@ -79,7 +79,7 @@ export function useQuickCapture() {
     }
     saveQueueRef.current = saveQueueRef.current.then(async () => {
       try {
-        await window.archive.saveScratchpad(snapshot)
+        await (scope === 'session' ? window.archive.saveSessionNotes(snapshot) : window.archive.saveScratchpad(snapshot))
         setError(null)
         persistedRevisionRef.current = Math.max(
           persistedRevisionRef.current,
@@ -93,7 +93,7 @@ export function useQuickCapture() {
       }
     })
     await saveQueueRef.current
-  }, [])
+  }, [scope])
 
   // Trigger di salvataggio debouncato (300ms)
   useEffect(() => registerUpdatePreparation(async () => {
@@ -149,6 +149,7 @@ export function useQuickCapture() {
 
   // Gestione scorciatoie da tastiera globali (Ctrl+M, Ctrl+P, Esc)
   useEffect(() => {
+    if (scope === 'session') return
     const handleKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector('[data-study-exclusion="sessione"]')) return
       const isCtrlOrCmd = e.ctrlKey || e.metaKey
@@ -187,7 +188,7 @@ export function useQuickCapture() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true)
     }
-  }, [isOpen, flushSave])
+  }, [isOpen, flushSave, scope])
 
   const toggleOpen = useCallback(() => {
     setIsOpen((prev) => {

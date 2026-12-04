@@ -33,7 +33,7 @@ export function StudyHistoryOverview({ history, view = 'chart' }: { history?: Da
     for (let d = from; formatLocalCalendarDate(d) < todayKey; d = shift(d, 1)) if ((d.getDay() + 6) % 7 === index) count++
     return { name, value: count ? matching.reduce((sum, item) => sum + item.totalSeconds, 0) / count : null, count }
   })
-  const max = Math.max(3600, ...days.map(day => day.value))
+  const max = (history ?? []).reduce((maximum, day) => day.date <= todayKey && Number.isFinite(day.totalSeconds) ? Math.max(maximum, day.totalSeconds) : maximum, 0) || 1
   if (view === 'summary') return <section className="chart-card history-overview" aria-label="Riepilogo settimanale"><div className="history-summary"><div><span>Questa settimana · finora</span><strong>{first ? duration(current) : 'Dati insufficienti'}</strong></div><div><span>Media · 3 settimane precedenti</span><strong>{previousAvailable ? duration(previous) : 'Dati insufficienti'}</strong></div></div></section>
   if (view === 'averages') {
     const averageMax = Math.max(3600, ...averages.map(item => item.value ?? 0))
@@ -41,7 +41,7 @@ export function StudyHistoryOverview({ history, view = 'chart' }: { history?: Da
   }
   return <section className="chart-card history-overview" aria-label="Andamento dello studio">
     <div className="chart-card-header history-heading"><div><h3>{offset === 0 ? 'Questa settimana' : 'Settimana'}</h3><span className="chart-legend">{label(days[0].date)} – {label(end)} {end.getFullYear()}</span></div><div className="history-nav"><button type="button" onClick={() => setOffset(n => n + 1)} aria-label="Sette giorni precedenti">‹</button><button type="button" disabled={offset === 0} onClick={() => setOffset(n => n - 1)} aria-label="Sette giorni successivi">›</button>{offset > 0 && <button type="button" onClick={() => setOffset(0)}>Oggi</button>}</div></div>
-    <div className="bar-chart-container">{days.map(day => <div key={day.key} className={`bar-chart-col ${day.key === todayKey ? 'is-today' : ''}`}><div className="bar-wrapper" title={`${day.key}: ${day.available ? duration(day.value) : day.future ? 'Giorno futuro' : 'Dati non disponibili'}`}><div className="bar-fill" style={{ height: day.available && day.value ? `${Math.max(day.value / max * 100, 4)}%` : '0%' }}>{day.value > 0 && <span className="bar-tooltip">{duration(day.value)}</span>}</div></div><span className="bar-label">{day.date.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })}</span><span className="history-bar-value">{day.available ? duration(day.value) : '—'}</span></div>)}</div>
-    <p className="history-note">Tempo accreditato dei corsi attivi. La presenza di registrazioni non garantisce che lo storico sia completo.</p>
+    <div className="bar-chart-container">{days.map(day => <div key={day.key} className={`bar-chart-col ${day.key === todayKey ? 'is-today' : ''}`}><div className="bar-wrapper" title={`${day.key}: ${day.available ? duration(day.value) : day.future ? 'Giorno futuro' : 'Dati non disponibili'}`}><div className="bar-fill" style={{ height: day.available && day.value > 0 ? `${day.value / max * 100}%` : '0%' }}>{day.value > 0 && <span className="bar-tooltip">{duration(day.value)}</span>}</div></div><span className="bar-label">{day.date.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' })}</span><span className="history-bar-value">{day.available ? duration(day.value) : '—'}</span></div>)}</div>
+    <p className="history-note">Scala comune: il giorno migliore dello storico dei corsi attivi vale il 100%. La presenza di registrazioni non garantisce che lo storico sia completo.</p>
   </section>
 }

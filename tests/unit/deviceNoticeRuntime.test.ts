@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os'
 afterEach(() => { vi.restoreAllMocks(); state.monitor.removeAllListeners() })
 it('maps real power event names to one silent notice per transition, honors settings and disposes listeners', async () => {
   state.child = Object.assign(new EventEmitter(), { stdout: new PassThrough(), kill: vi.fn() })
-  let preferences = { ...DEFAULT_DEVICE_NOTICES }
+  let preferences = { ...DEFAULT_DEVICE_NOTICES, internet: false }
   const read = async () => ({ deviceNotices: preferences }), notify = vi.fn()
   const monitor = startDeviceNotices(read, notify)
   const flush = () => new Promise(resolve => setImmediate(resolve))
@@ -61,10 +61,13 @@ it('persists notice preferences independently of other settings and rejects inva
     const deviceNotices = { headphonesName: 'Test headphones', headphones: false, power: true }
     await settings.saveSettings({ deviceNotices })
     await settings.saveSettings({ model: 'gemini-3.8-flash' })
-    expect((await new SettingsService(directory).getSettings()).deviceNotices).toEqual(deviceNotices)
-    for (const invalid of [{ ...deviceNotices, headphonesName: '' }, { ...deviceNotices, power: 'yes' }, { ...deviceNotices, unknown: true }]) {
+    expect((await new SettingsService(directory).getSettings()).deviceNotices).toEqual({ ...deviceNotices, internet: true })
+    for (const invalid of [{ ...deviceNotices, headphonesName: '' }, { ...deviceNotices, power: 'yes' }, { ...deviceNotices, internet: 'yes' }, { ...deviceNotices, unknown: true }]) {
       await expect(settings.saveSettings({ deviceNotices: invalid })).rejects.toThrow('avvisi')
     }
-    expect((await settings.getSettings()).deviceNotices).toEqual(deviceNotices)
+    expect((await settings.getSettings()).deviceNotices).toEqual({ ...deviceNotices, internet: true })
+    await settings.saveSettings({ deviceNotices: { ...deviceNotices, internet: false } })
+    await settings.saveSettings({ model: 'gemini-3.6-flash' })
+    expect((await new SettingsService(directory).getSettings()).deviceNotices).toEqual({ ...deviceNotices, internet: false })
   } finally { await rm(directory, { recursive: true, force: true }) }
 })

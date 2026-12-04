@@ -248,3 +248,9 @@
 .session-note table { width: 100%; table-layout: fixed; }
 .session-note th { overflow-wrap: anywhere; }
 .session-note td { white-space: normal; }
+
+.session-notes { margin: 12px 0 20px; padding: 14px; border: 1px solid var(--border-subtle); border-radius: 12px; }
+.session-notes summary { cursor: pointer; font-weight: 600; }
+.session-notes-tabs, .session-notes form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: end; }
+.session-notes-tabs [aria-pressed="true"] { background: var(--accent-mint); color: #14372b; }
+.session-notes textarea { width: 100%; min-height: 220px; padding: 14px; box-sizing: border-box; }

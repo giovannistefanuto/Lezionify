@@ -8,12 +8,21 @@ function isolateTop() {
   originalInert.clear()
   const top = dialogs.at(-1)
   if (!top) return
+  const navigation = top.hasAttribute('data-menu-workspace') ? document.querySelector<HTMLElement>('.sidebar') : null
+  const isolate = (element: HTMLElement) => {
+    if (element === navigation) return
+    if (navigation && element.contains(navigation)) {
+      for (const child of element.children) if (child instanceof HTMLElement) isolate(child)
+      return
+    }
+    originalInert.set(element, element.inert)
+    element.inert = true
+  }
   let branch = top
   while (branch.parentElement) {
     for (const sibling of branch.parentElement.children) {
       if (sibling === branch || !(sibling instanceof HTMLElement) || sibling === document.fullscreenElement || (document.fullscreenElement && sibling.contains(document.fullscreenElement)) || sibling.matches('script, style, [data-dictionary-overlay]') || sibling.querySelector('[data-dictionary-overlay]')) continue
-      originalInert.set(sibling, sibling.inert)
-      sibling.inert = true
+      isolate(sibling)
     }
     branch = branch.parentElement
     if (branch === document.body) break
@@ -44,6 +53,7 @@ export function useModalFocus(ref: RefObject<HTMLElement | null>, open: boolean)
       }
     }
     const focus = (event: FocusEvent) => {
+      if (dialog.hasAttribute('data-menu-workspace') && event.target instanceof Element && event.target.closest('.sidebar')) return
       if (active() && !dialog.contains(event.target as Node)) focusFirst()
     }
     window.addEventListener('keydown', key, true)

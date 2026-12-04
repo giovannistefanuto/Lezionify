@@ -1,3 +1,4 @@
+import { prepareTranslation } from './ai/translationIntegrity'
 import { buildQnaPrompt, type QnaRequest } from '../../shared/qnaPrompt'
 import { pruneConcludedReminders } from '../../shared/reminders'
 import type { AudioImportSelection, AudioImportMetadata } from '../../shared/audioImport'
@@ -1220,7 +1221,9 @@ export class ArchiveService {
         percent: 5
       })
 
+      let examNotesStatus: Lecture['examNotesStatus']
       const generatedMarkdown = await this.geminiService.generateLectureNotes({
+        onExamNotesStatus: status => { examNotesStatus = status },
         signal,
         keys: managedKeys,
         lectureId: id,
@@ -1248,6 +1251,11 @@ export class ArchiveService {
       })
 
       await this.saveMarkdown(id, generatedMarkdown)
+      await this.repository.runExclusive(async () => {
+        const library = await this.repository.readLibrary()
+        const current = library.lectures.find(item => item.id === id)
+        if (current) { current.examNotesStatus = examNotesStatus; await this.repository.writeLibrary(library) }
+      })
 
       // La logistica è accessoria: un errore non invalida la dispensa già
       // salvata e il gestore centrale applica comunque quota e fallback.
@@ -1401,6 +1409,43 @@ export class ArchiveService {
     )
   }
 
+  async getTranslationRecovery(id: string) {
+    const lecture = (await this.repository.readLibrary()).lectures.find(item => item.id === id)
+    if (!lecture) throw new Error('Lezione non trovata.')
+    const saved = await this.jobStore.loadTranslationCheckpoint(id)
+    if (!saved) return { completed: 0, total: 0, stale: false }
+    const markdown = lecture.markdownFileName ? await this.storage.readMarkdown(lecture.markdownFileName) : null
+    const hash = markdown ? this.jobStore.computeSourceHash(prepareTranslation(markdown).sections.join('')) : ''
+    return { completed: Object.keys(saved.sections ?? {}).length, total: saved.total, stale: saved.sourceHash !== hash, error: saved.error, updatedAt: saved.updatedAt }
+  }
+
+  async retryExamNotes(id: string): Promise<GenerationResult> {
+    return this.runAiOperation(async signal => {
+      try {
+        const lecture = (await this.repository.readLibrary()).lectures.find(item => item.id === id)
+        if (!lecture?.markdownFileName || !lecture.transcriptFileName) throw new Error('Dispensa o trascrizione non disponibile.')
+        const expected = await this.storage.readMarkdown(lecture.markdownFileName)
+        const transcript = await this.storage.readTranscript(lecture.transcriptFileName)
+        if (!expected || !transcript) throw new Error('Dispensa o trascrizione vuota.')
+        const keys = await this.getManagedKeys()
+        if (!keys.length) throw new Error('Configura una chiave Gemini nelle Impostazioni.')
+        const notes = await this.geminiService.extractExamNotes({ keys, model: (await this.settingsService.getSettings()).model, transcript, courseCode: lecture.courseCode, signal })
+        if (signal.aborted) throw new Error('Estrazione annullata.')
+        if (await this.storage.readTranscript(lecture.transcriptFileName) !== transcript) throw new Error('La trascrizione è cambiata. Riprova.')
+        const markdown = notes ? expected.trimEnd() + '\n\n---\n\n' + notes : expected
+        if (notes) await this.saveMarkdown(id, markdown, { expected, preserveEnglish: true })
+        await this.repository.runExclusive(async () => {
+          const library = await this.repository.readLibrary()
+          const current = library.lectures.find(item => item.id === id)
+          if (!current?.markdownFileName || await this.storage.readMarkdown(current.markdownFileName) !== markdown) throw new Error('La dispensa e cambiata. Riprova.')
+          current.examNotesStatus = notes ? 'present' : 'absent'
+          await this.repository.writeLibrary(library)
+        })
+        return { success: true, markdown }
+      } catch (error) { return pipelineFailureFromError(error) }
+    })
+  }
+
   async translateLectureNotes(id: string, jobId: string = randomUUID(), signal?: AbortSignal): Promise<GenerationResult> {
     return this.runAiOperation(s => this.translateLectureNotesWork(id, jobId, s), signal)
   }
@@ -1458,9 +1503,11 @@ export class ArchiveService {
         keys: managedKeys,
         model: settings.model,
         markdownIta,
+        checkpoint: await this.jobStore.loadTranslationCheckpoint(id),
+        onCheckpoint: value => this.jobStore.saveTranslationCheckpoint(id, value),
         onProgress: (completed, total) => {
           this.progressCallback?.({ jobId, lectureId: id, phase: 'segmenting', percent: 10 + Math.floor(75 * completed / total),
-            message: `Traduzione inglese: ${completed} di ${total} gruppi di sezioni completati; verifica finale prima del salvataggio…` })
+            message: `Traduzione inglese: ${completed} di ${total} sezioni validate e recuperabili; verifica finale prima del salvataggio…` })
         },
         onAttempt: async (raw, preview, repair) => {
           await this.repository.runExclusive(async () => {
@@ -1540,6 +1587,8 @@ export class ArchiveService {
         ? { success: false as const, failureKind: 'source_changed' as const, error: error.message }
         : pipelineFailureFromError(error)
       const message = failure.error
+      const saved = await this.jobStore.loadTranslationCheckpoint(id).catch(() => null)
+      if (saved) await this.jobStore.saveTranslationCheckpoint(id, { ...saved, error: message }).catch(() => {})
       logger.error(
         'translation',
         `Errore traduzione ENG per lezione ${id}: ${message}`
@@ -3244,18 +3293,18 @@ export class ArchiveService {
     })
   }
 
-  async getScratchpad(): Promise<ScratchpadData> {
-    const data = await this.storage.readScratchpad()
+  async getScratchpad(session = false): Promise<ScratchpadData> {
+    const data = await this.storage.readScratchpad(session)
     validateScratchpad(data)
     return data
   }
 
-  async saveScratchpad(data: unknown): Promise<void> {
+  async saveScratchpad(data: unknown, session = false): Promise<void> {
     if (isRecord(data) && data.updatedAt === undefined) {
       data.updatedAt = new Date().toISOString()
     }
     validateScratchpad(data)
-    await this.storage.writeScratchpad(data)
+    await this.storage.writeScratchpad(data, session)
   }
 
   async getReminders(): Promise<Reminder[]> {

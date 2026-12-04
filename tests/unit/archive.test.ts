@@ -515,6 +515,29 @@ describe('ArchiveService — Ciclo di vita, CRUD, Batch & Trascrizione Audio', (
     expect(await readFile(audioPath!, 'utf8')).toBe('fake-mp3-stream-1')
   })
 
+  it('recupera solo le note esame conservando corpo, fonte e versione ENG precedente', async () => {
+    const sourceDir = join(testArchiveDir, 'incoming')
+    await mkdir(sourceDir, { recursive: true })
+    const mp3 = join(sourceDir,'RC 2026-0507-16-19-41.mp3'), txt=join(sourceDir,'RC 2026-0507-16-19-41.txt')
+    await writeFile(mp3,'audio-sintetico')
+    await writeFile(txt,'Trascrizione sintetica. Esame orale.')
+    const id=(await service.importFiles([mp3])).imported[0].id
+    await service.saveSettings({apiKeys:['synthetic-key'],model:'gemini-3.6-flash'})
+    await service.saveMarkdown(id,'# Titolo\n\n## Corpo\n\nFormula $x$.')
+    vi.spyOn(mockGeminiService,'translateToEnglish').mockResolvedValue('# Title\n\n## Body\n\nFormula $x$.')
+    expect((await service.translateLectureNotes(id)).success).toBe(true)
+    const extract=vi.spyOn(mockGeminiService,'extractExamNotes').mockRejectedValueOnce(new Error('503 sintetico')).mockResolvedValueOnce('## Note per l’esame\n\nEsame orale.')
+    expect((await service.retryExamNotes(id)).success).toBe(false)
+    expect(await service.readMarkdown(id)).toBe('# Titolo\n\n## Corpo\n\nFormula $x$.')
+    const result=await service.retryExamNotes(id)
+    expect(result.success).toBe(true)
+    expect(result.markdown).toBe('# Titolo\n\n## Corpo\n\nFormula $x$.\n\n---\n\n## Note per l’esame\n\nEsame orale.')
+    expect(await service.readTranscript(id)).toBe('Trascrizione sintetica. Esame orale.')
+    expect(await service.readMarkdownEn(id)).toContain('# Title')
+    expect((await service.listLectures())[0]).toMatchObject({examNotesStatus:'present',markdownEnNeedsUpdate:true})
+    expect(extract).toHaveBeenCalledTimes(2)
+  })
+
   it('genera automaticamente la dispensa con AI invocando il servizio Gemini', async () => {
     const sourceDir = join(testArchiveDir, 'incoming')
     await mkdir(sourceDir, { recursive: true })

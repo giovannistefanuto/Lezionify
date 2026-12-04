@@ -405,9 +405,9 @@ export class FileStorageService {
     )
   }
 
-  async readScratchpad(): Promise<ScratchpadData> {
+  async readScratchpad(session = false): Promise<ScratchpadData> {
     try {
-      const raw = await readRecoverable(this.scratchpadPath)
+      const raw = await readRecoverable(session ? path.join(this.rootDirectory, 'session-notes.json') : this.scratchpadPath)
       const parsed = JSON.parse(raw)
       return {
         ...(parsed?.groups !== undefined ? { groups: parsed.groups } : {}),
@@ -426,9 +426,9 @@ export class FileStorageService {
     }
   }
 
-  async writeScratchpad(data: ScratchpadData): Promise<void> {
+  async writeScratchpad(data: ScratchpadData, session = false): Promise<void> {
     await writeFile(
-      this.scratchpadPath,
+      session ? path.join(this.rootDirectory, 'session-notes.json') : this.scratchpadPath,
       `${JSON.stringify(data, null, 2)}\n`,
       'utf8'
     )

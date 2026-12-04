@@ -1,3 +1,4 @@
+import { SessionNotes } from './SessionNotes'
 import { readRestartDraft, useRestartDraft } from '../../hooks/useRestartDraft'
 import { useUpdateSave } from '../../hooks/useUpdateSave'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -116,6 +117,7 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
   }
 
   if (!draft || !plan) return <>
+    <SessionNotes />
     <div className="session-empty">
       <p>Imposta il periodo e aggiungi gli appelli dei tuoi corsi.</p>
       <button type="button" className="session-primary" onClick={create}>Crea sessione</button>
@@ -299,6 +301,7 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
 
   const initialMonth = draft.end < today ? shiftSessionMonth(draft.start, 0) : shiftSessionMonth(today, 0)
   return <>
+    <SessionNotes />
     <SessionCalendar key={draft.id} today={today} initialMonth={initialMonth} exams={exams}
       onExam={id => setPanel({ kind: 'exam', id })}
       onMove={(from, to) => {

@@ -9306,3 +9306,10 @@ mark {
 .content > .archive-search { margin: 0 0 18px; padding: 10px 0 16px; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: transparent; }
 .content > .archive-search > label { color: var(--text-muted); font-size: 12px; }
 .content > .archive-search .search-input { max-width: 560px; background: var(--bg-surface); }
+
+/* Menu workspaces leave the navigation available; nested editors retain their modal protection. */
+body:has(.home-pause-card, .settings-modal-overlay, .log-menu-overlay, .usb-modal-overlay, .course-chat-overlay, .repetition-overlay, .music-backdrop) .app-shell > .sidebar { z-index: 100020; }
+.app-shell:has(> .sidebar) :is(.log-menu-overlay, .usb-modal-overlay, .repetition-overlay, .course-chat-overlay),
+body:has(.app-shell > .sidebar) :is(.home-pause-backdrop, .settings-modal-overlay, .music-backdrop) { left: 260px; }
+body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings-modal-overlay, .music-backdrop),
+.app-shell:has(> .sidebar.is-collapsed) :is(.log-menu-overlay, .usb-modal-overlay, .repetition-overlay, .course-chat-overlay) { left: 80px; }

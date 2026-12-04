@@ -1,3 +1,4 @@
+import { runDecember4Scenarios } from './december4Scenarios.browser'
 import { runNovember27Scenarios } from './november27Scenarios.browser'
 import { runDecember1Scenarios } from './december1Scenarios.browser'
 import { runYoutubeLocalScenarios } from './youtubeLocalScenarios.browser'
@@ -386,6 +387,7 @@ async function run() {
   if (new URLSearchParams(location.search).has('november27Only')) {
     await runNovember27Scenarios(root, api)
   await runDecember1Scenarios(root, api)
+  await runDecember4Scenarios(root, api)
     require('electron').ipcRenderer.send('done', 'PASS: manual audio confirmation, frozen screenshot native crop, retry and cancellation')
     return
   }
@@ -402,6 +404,11 @@ async function run() {
   if (new URLSearchParams(location.search).has('collectionsOnly')) {
     await runCollectionsScenarios(root)
     require('electron').ipcRenderer.send('done', 'PASS: collections real storage, media conversion, pipeline, history, archive, restart and responsive reader')
+    return
+  }
+  if (new URLSearchParams(location.search).has('december4Only')) {
+    await runDecember4Scenarios(root, api)
+    require('electron').ipcRenderer.send('done', 'PASS: December 4 menu, session notes, recovery, chart and internet notice')
     return
   }
   if (new URLSearchParams(location.search).has('sidebarMenuOnly')) {
@@ -2031,6 +2038,7 @@ flowchart TD
   await runTodayScenarios(root, api)
   await runNovember27Scenarios(root, api)
   await runDecember1Scenarios(root, api)
+  await runDecember4Scenarios(root, api)
   await runNovember20Scenarios(root, api)
   await runLanguageShortcutScenarios(root)
   await runOctober22Scenarios(root, api)
