@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Preparazione Windows 0.13.0 (6 dicembre): `SessionDaysOff` e
+Windows 0.13.0 pubblicata e verificata il 6 dicembre, commit dei binari
+`c4deb558d44dbb739b15e1221725934f47dcf5d3`: `SessionDaysOff` e
 `shared/sessionStudyDays.ts` rendono espliciti giorni senza studio e conteggio
 utile. `SessionNotes` vive sotto il calendario, con scorrimento del workspace
 limitato alla finestra; Memo raggiunge anche il livello nativo del dialogo.

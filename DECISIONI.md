@@ -7372,3 +7372,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Modifica dei soli collaudi delle raccolte; nessuna modifica al prodotto o ai criteri di isolamento dei dati. Ripetere il gate completo prima della build.
 - **Follow-up:** Rapporto sessione-focus-formule-2026-12-06.md; non pubblicare finche il gate finale non passa.
 - **File coinvolti:** tests/integration/collections.browser.tsx, docs/quality/sessione-focus-formule-2026-12-06.md
+
+## D-0670 — Pubblicazione verificata Windows 0.13.0
+
+- **Data:** 2026-12-06
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata e verificata la release stabile v0.13.0 dal commit c4deb558d44dbb739b15e1221725934f47dcf5d3 presente su origin/main. Setup, blockmap e latest.yml della build unica sono uploaded, con nomi dimensioni e digest identici ai locali; manifesto pubblico anonimo identico byte per byte e tag sul commit dei binari.
+- **Motivazione:** Tutte le nove voci richieste implementate e verificate. Preparazione completa release-20261206-180405 verde dopo la correzione dimostrata del solo test asincrono raccolte. 1071 unitari in 101 file, 52 Python, 55 Node e tutti i controlli nativi, Electron, updater, Sessione, raccolte e PDF superati.
+- **Impatto:** Aggiornamento disponibile su https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.13.0. Setup 353280175 byte, SHA256 3ac395226364b10a5eda64afc055b1385e436e629dfabc50824408b6894e4155. RAG confezionato, modello corrotto e download pubblico verificati sull ASAR corrente. Archivio personale integro e nessuna installazione sul PC.
+- **Follow-up:** Firma NotSigned e upgrade Windows temporaneo non collaudato. Riparazione automatica delle formule disattivata per default; attivabile esplicitamente nelle Impostazioni. Pubblicare anche questo aggiornamento documentale senza alterare i binari.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/quality/sessione-focus-formule-2026-12-06.md, STRUTTURA_PROGETTO.md, DECISIONI.md

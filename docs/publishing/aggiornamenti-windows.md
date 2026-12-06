@@ -1,5 +1,45 @@
 # Aggiornamenti Windows
 
+## Windows 0.13.0 — 6 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.13.0),
+commit dei binari `c4deb558d44dbb739b15e1221725934f47dcf5d3` presente su `origin/main`.
+Appunti Sessione essenziali sotto il calendario, Ctrl+M anche dal dialogo nativo,
+titoli RAG dalle domande, giorni senza studio con conteggio utile, timer per
+studio su tablet/libro e riparazione Gemini delle formule non valide, manuale
+e opzionale dopo ENG. [Note](../releases/0.13.0.md),
+[collaudi e limiti](../quality/sessione-focus-formule-2026-12-06.md), D-0665–D-0670.
+
+Preparazione completa `release-20261206-180405`: cinque passaggi verdi,
+impronta dei sorgenti invariata
+`ee8625812a58382ae6c4f00f3b828506ee07b53fbbc47e63c7f63702a40dd590`.
+1.071 unitari in 101 file, 52 Python, 55 Node, inventario, typecheck, lint senza
+warning, Android, avvisi nativi, retrieval RAG, updater, suite Electron con
+riavvio, raccolte, Sessione compilata con riavvio e PDF reali superati.
+Il primo gate aveva rilevato una lettura anticipata nel test raccolte:
+ritardo controllato riprodotto anche su 0.12.2, corretto aspettando condizioni
+osservabili e conservando tutte le asserzioni; nessuna modifica applicativa alle raccolte.
+
+Build unica e compressione invariata; 386 file build, nove componenti NSIS,
+tre backup, identità Windows e assenza di artefatti personali verificati.
+ASAR `25bc1255381f1ae38fdaa23e08811c46ce02d866adba8bfc0f9fdc2c25f48418`:
+RAG con fixture locale, rifiuto del modello corrotto e download pubblico
+esplicito tutti verdi su questo pacchetto; verifica installer `--app-update --rag` passata.
+AuditShell passato nel profilo Windows reale.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.13.0.exe` | 353280175 | `3ac395226364b10a5eda64afc055b1385e436e629dfabc50824408b6894e4155` |
+| `Lezionify-Setup-0.13.0.exe.blockmap` | 361626 | `b05e38b08882a8ac83df687af6724a6105e85e2c188b6dcf73978459c046e1cd` |
+| `latest.yml` | 4075 | `e70d8c7333a396975b2f914f55f7d5b76511876fe7f0c1c454c2e11fed33f649` |
+
+Tre asset uploaded verificati tramite API GitHub, tag sul commit dei binari e
+manifesto pubblico anonimo identico byte per byte. Firma effettiva `NotSigned`;
+upgrade su Windows temporaneo, UAC e SmartScreen non collaudati. Nessuna
+installazione personale; audio, trascrizioni e note restano nella libreria locale.
+Le correzioni AI usano quota solo con azione manuale o preferenza esplicita;
+i collaudi della qualità delle risposte Gemini restano simulati, come dichiarato nelle note.
+
 ## Windows 0.12.2 — 4 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.12.2),
