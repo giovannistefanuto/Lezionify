@@ -118,6 +118,12 @@ export class FileStorageService {
     }
   }
 
+  async backupMathRepair(id: string, language: 'it' | 'en', content: string): Promise<void> {
+    const directory = path.join(this.rootDirectory, 'math_repair_backups', id)
+    await mkdir(directory, { recursive: true })
+    await writeFile(path.join(directory, `${Date.now()}-${language}-${crypto.randomUUID()}.md`), content, 'utf8')
+  }
+
   async writeMarkdownEn(fileName: string, content: string): Promise<void> {
     const enFileName = fileName.replace(/\.md$/, '_en.md')
     const markdownPath = path.join(this.markdownDirectory, enFileName)

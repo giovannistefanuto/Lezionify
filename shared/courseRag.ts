@@ -210,3 +210,10 @@ export function referencedLectureOrdinals(question: string): number[] {
   }
   return [...found]
 }
+
+/** Old placeholder titles are derived locally, including already saved searches. */
+export function courseThreadTitle(thread: Pick<CourseThread, 'title' | 'messages'>): string {
+  const title = thread.title.trim()
+  if (title && title !== 'Nuova ricerca' && title !== 'Nuova conversazione') return title
+  return thread.messages.find(message => message.role === 'user' && message.text.trim())?.text.trim().replace(/\s+/g, ' ').slice(0, 80) || 'Nuova ricerca'
+}

@@ -1,3 +1,4 @@
+import { MathRepairSettings } from './MathRepair'
 import { KeyboardShortcuts } from './KeyboardShortcuts'
 import { CopyGuardSettings } from './CopyGuard'
 import { DeviceNoticeSettings } from './DeviceNotices'
@@ -177,6 +178,7 @@ export function SettingsModal({
           <AppUpdateSettings onClose={onClose} />
           <MobileCompanionSettings />
           <DeviceNoticeSettings />
+          <MathRepairSettings />
           <section className="publishing-settings"><h4>La mia giornata</h4><label>Orario di separazione tra mattino e pomeriggio <input type="time" value={dayBoundary} onChange={event => { const value = event.target.value; if (!value) return; setDayBoundary(value); localStorage.setItem('study-day-boundary', value); window.dispatchEvent(new Event('study-day-boundary-change')) }} /></label><p>La modifica aggiorna anche le giornate precedenti.</p></section>
           <StudyEstimateSettings />
           <CopyGuardSettings />

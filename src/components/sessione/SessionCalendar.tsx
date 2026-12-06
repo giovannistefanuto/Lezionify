@@ -1,3 +1,5 @@
+import type { ExamUnavailable } from '../../../shared/sessione'
+import { sessionStudyDays } from '../../../shared/sessionStudyDays'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { calendarDayDifference, parseLocalCalendarDate } from '../../../shared/calendarDate'
 import { getSessionWeekRows, getSessionWindow, shiftSessionMonth } from './sessionCalendarDates'
@@ -33,6 +35,8 @@ function compactCourseCode(code: string) {
 }
 
 interface Props {
+  unavailable?: readonly ExamUnavailable[]
+  onDayOff?: (date: string) => void
   today: string
   initialMonth: string
   exams: readonly CalendarExam[]
@@ -41,7 +45,7 @@ interface Props {
   header: ReactNode
 }
 
-export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, header }: Props) {
+export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, header, unavailable = [], onDayOff }: Props) {
   const [anchor, setAnchor] = useState(initialMonth)
   const [dragged, setDragged] = useState<CalendarExam>()
   const noteTitle = useId()
@@ -81,7 +85,8 @@ export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, he
           <tbody>{getSessionWeekRows(month).map((week, index) => <tr key={index}>{week.map((date, column) =>
             <td key={column} className={date && date < today ? 'session-day-past' : undefined}>
               {date && <>
-                <time dateTime={date} aria-current={date === today ? 'date' : undefined}>{Number(date.slice(-2))}</time>
+                <time dateTime={date} aria-current={date === today ? 'date' : undefined}>{onDayOff ? <button className="session-day-number" type="button" aria-label={`Giorno libero: ${format(date, fullDate)}`} onClick={() => onDayOff(date)}>{Number(date.slice(-2))}</button> : Number(date.slice(-2))}</time>
+                {unavailable.filter(block => block.excludeStudy && block.start <= date && block.end >= date).map(block => <button type="button" className="session-day-off" key={block.id} title={block.label || 'Giorno libero'} onClick={() => onDayOff?.(date)}><span aria-hidden="true">× </span>{block.label || 'Giorno libero'}</button>)}
                 {byDay.get(date)?.map(exam => <button className="session-exam" data-status={exam.status} key={exam.id}
                   type="button" onClick={() => onExam(exam.id)}
                   draggable={Boolean(exam.draggable)}
@@ -118,18 +123,23 @@ export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, he
         <li><span className="session-legend-chosen" aria-hidden="true" /> Scelto</li>
         <li><span className="session-legend-alternative" aria-hidden="true" /> Alternativa</li>
         <li><span aria-hidden="true">✓</span> Sostenuto</li>
+        <li><span className="session-legend-off" aria-hidden="true" /> Senza studio</li>
       </ul>
+      {unavailable.some(block => block.excludeStudy) && <ul className="session-off-summary" aria-label="Giorni senza studio">
+        {unavailable.filter(block => block.excludeStudy).map(block => <li key={block.id}><button type="button" onClick={() => onDayOff?.(block.start)}><span aria-hidden="true">× </span>{block.label || 'Giorno libero'} · {format(block.start, shortDate)}{block.start !== block.end ? ` – ${format(block.end, shortDate)}` : ''}</button></li>)}
+      </ul>}
     </div>
     <aside className="session-note" aria-labelledby={noteTitle}>
       <h3 id={noteTitle}>Prossimi esami</h3>
       {countdown.length ? <table><tbody>
         {countdown.map(exam => {
-          const days = calendarDayDifference(today, exam.date)
+          const days = sessionStudyDays(today, exam.date, unavailable)
+          const calendarDays = calendarDayDifference(today, exam.date)
           return <tr key={exam.id}>
             <th scope="row"><button type="button" onClick={() => onExam(exam.id)}>{exam.course}
               <small>{exam.label} · <time dateTime={exam.date}>{format(exam.date, shortDate)}</time></small>
             </button></th>
-            <td>{exam.pending ? 'In attesa di esito' : days === 0 ? 'Oggi' : `${days} ${days === 1 ? 'giorno' : 'giorni'}`}</td>
+            <td>{exam.pending ? 'In attesa di esito' : calendarDays === 0 ? 'Oggi' : `${days} ${days === 1 ? 'giorno utile' : 'giorni utili'}`}</td>
           </tr>
         })}
       </tbody></table> : <p>Nessuna prova in programma.</p>}

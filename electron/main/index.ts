@@ -141,6 +141,8 @@ function createWindow(): void {
     })
   }
 
+  const externalTick = setInterval(() => { void archive.externalStudy.tick().catch(() => logger.warn('external-study', 'Checkpoint timer non salvato; riprova dal pannello.')) }, 1000)
+  mainWindow.on('closed', () => { clearInterval(externalTick); void archive.externalStudy.command({ type: 'pause' }).catch(() => {}) })
   const systemEvents = [
     ['suspend', 'suspended', true], ['resume', 'suspended', false],
     ['lock-screen', 'locked', true], ['unlock-screen', 'locked', false]
@@ -148,6 +150,7 @@ function createWindow(): void {
   const systemEmitter = powerMonitor as NodeJS.EventEmitter
   const systemListeners = systemEvents.map(([event, reason, active]) => {
     const listener = () => {
+      if (active) void archive.externalStudy.command({ type: 'pause' }).catch(() => logger.warn('external-study', 'Pausa di sistema non salvata.'))
       void archive.noteStudySystem(reason,active).catch(()=>logger.warn('study-history','Evento di sistema non salvato.'))
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('study:system-state', { reason, active })
     }
@@ -549,6 +552,8 @@ function registerIpcHandlers(): void {
       return undefined
     }).catch(() => {})
   })
+  handle('archive:math-repair-status', (_, id: string) => archive.getMathRepairStatus(id))
+  handle('archive:repair-math', (_, id: string, language: 'it' | 'en') => syncMobileAfter(archive.repairLectureMath(id, language)))
   handle('archive:retry-exam-notes', (_event, id: string) => syncMobileAfter(archive.retryExamNotes(id)))
   handle('archive:translation-recovery', (_event, id: string) => archive.getTranslationRecovery(id))
   handle('archive:generate-lecture-notes', (_event, id: string, jobId?: string) =>
@@ -621,6 +626,8 @@ function registerIpcHandlers(): void {
   )
   handle('archive:get-study-time-removal-targets', () => archive.getStudyTimeRemovalTargets())
   handle('study:observe', (_, batch) => archive.saveStudyObservations(batch))
+  handle('study:external-state', () => archive.externalStudy.state())
+  handle('study:external-command', (_, command) => archive.externalStudy.command(command))
   handle('study:predict', (_, request) => archive.recordStudyPrediction(request))
   handle('study:reset', (_, lectureId, sessionId) => archive.resetStudyForecast(lectureId, sessionId))
   handle('study:day', (_, date, filter) => archive.getStudyDay(date, filter))
@@ -858,7 +865,7 @@ app.on('window-all-closed', () => {
   clearInterval(courseRagTimer)
   clearInterval(examReminderTimer)
   courseRag?.dispose()
-  if (process.platform !== 'darwin') { archive.destroy(); void Promise.all([archive.collections.stop(), youtubeAudio?.stop()]).finally(() => app.quit()) }
+  if (process.platform !== 'darwin') { archive.destroy(); void Promise.all([archive.collections.stop(), youtubeAudio?.stop(), archive.externalStudy.command({ type: 'pause' }).catch(() => logger.warn('external-study', 'Ultimo checkpoint non salvato.'))]).finally(() => app.quit()) }
 })
 
 app.on('before-quit', event => {

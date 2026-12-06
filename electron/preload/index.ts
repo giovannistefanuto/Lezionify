@@ -135,6 +135,8 @@ const archiveApi: ArchiveApi = {
     ipcRenderer.invoke('archive:read-transcript', lectureId),
   attachTranscript: (lectureId: string) =>
     ipcRenderer.invoke('archive:attach-transcript', lectureId),
+  getMathRepairStatus: id => ipcRenderer.invoke('archive:math-repair-status', id),
+  repairLectureMath: (id, language) => ipcRenderer.invoke('archive:repair-math', id, language),
   retryExamNotes: (id) => ipcRenderer.invoke('archive:retry-exam-notes', id),
   getTranslationRecovery: (id) => ipcRenderer.invoke('archive:translation-recovery', id),
   readMarkdown: (lectureId: string) =>
@@ -213,6 +215,8 @@ const archiveApi: ArchiveApi = {
       searchOnline,
       thinkDeeper
     ),
+  getExternalStudy: () => ipcRenderer.invoke('study:external-state'),
+  commandExternalStudy: command => ipcRenderer.invoke('study:external-command', command),
   saveStudySession: (session: StudySession) =>
     ipcRenderer.invoke('archive:save-study-session', session),
   saveStudyObservations: batch => ipcRenderer.invoke('study:observe', batch),

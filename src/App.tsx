@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import { ExternalStudy } from './components/ExternalStudy'
 import { AudioImportModal } from './components/AudioImportModal'
 import {
   lazy,
@@ -433,6 +435,7 @@ export default function App() {
   // 5. Quick capture (Brain Dump / Post-it overlay) hook
   const quickCapture = useQuickCapture()
   const sessione = useSessione()
+  const [externalStudyOpen, setExternalStudyOpen] = useState(false)
   const managedCourses = activeExamSession(sessione.archive)?.confirmed?.courses
   const [reviewAtStartup, setReviewAtStartup] = useState(true)
   const review = reviewAtStartup ? sessione.archive?.sessions
@@ -537,6 +540,7 @@ export default function App() {
         onOpenCourseManagement={() => setShowCourseModal(true)}
         onOpenCourseChat={() => { setCourseChatLoaded(true); setCourseChatOpen(true) }}
         onOpenQuickCapture={() => setShowMemoPage(true)}
+        onOpenExternalStudy={() => setExternalStudyOpen(true)}
         onOpenSessione={window.archive?.sessione ? () => sessione.show() : undefined}
         sessioneOpen={sessione.open && !sessione.externalCourse}
         onOpenLogViewer={() => setShowLogModal(true)}
@@ -691,7 +695,7 @@ export default function App() {
               existingCourses={existingCourses}
               settingsModel={settings.model}
               onStudyStatusChange={finalLecture.changeStatus}
-              onRecoveryUpdated={markdown => { invalidateLectureContentCache(selectedLecture.id); setMarkdownText(markdown); void refreshLibrary() }}
+              onRecoveryUpdated={(markdown, language = 'it') => { invalidateLectureContentCache(selectedLecture.id); if (language === 'en') setMarkdownEnText(markdown); else setMarkdownText(markdown); void refreshLibrary() }}
               onGenerateLectureNotes={() => void handleGenerateLectureNotes()}
               onPrintNotes={() => void handlePrintNotes()}
               onCopyMarkdown={handleCopyMarkdown}
@@ -782,7 +786,9 @@ export default function App() {
         )}
 
         {quickCapture.isOpen && (
-          <QuickCaptureOverlay capture={quickCapture} />
+          document.querySelector('.session-overlay[open]:modal')
+            ? createPortal(<QuickCaptureOverlay capture={quickCapture} />, document.querySelector('.session-overlay[open]:modal')!)
+            : <QuickCaptureOverlay capture={quickCapture} />
         )}
 
         {showLogModal && (
@@ -809,9 +815,10 @@ export default function App() {
           }}
         />}
       </Suspense>
+      <ExternalStudy open={externalStudyOpen} onClose={() => setExternalStudyOpen(false)} onOpen={() => setExternalStudyOpen(true)} courses={Object.values(settings.courses || {}).filter(course => !archivedCourseCodes.includes(course.code))} />
       {sessione.open && <SessionDialog title={sessione.externalCourse ? `Appelli · ${sessione.externalCourse}` : 'Sessione'}
         onClose={sessione.close} workspace={!sessione.externalCourse}
-        alignSidebar={!sessione.externalCourse && !selectedLecture && !quickCapture.isOpen && !courseChatOpen}>
+        alignSidebar={!sessione.externalCourse && !selectedLecture && !courseChatOpen}>
         <ErrorBoundary fallbackTitle="Errore in Sessione">
           <Suspense fallback={<LazyFallback />}>
             {sessione.archive ? sessione.externalCourse
@@ -822,6 +829,7 @@ export default function App() {
                   onOpenWorkspace={() => sessione.show()} onDone={sessione.close} />
               </>
               : <SessionWorkspace key={sessione.reloadKey} archive={sessione.archive} settings={settings} today={sessione.today}
+                  onOpenExternalStudy={() => setExternalStudyOpen(true)}
                   availableCourses={existingCourses}
                   busy={sessione.busy} error={sessione.error} onApply={sessione.apply} />
               : sessione.error

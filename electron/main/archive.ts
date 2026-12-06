@@ -1,3 +1,5 @@
+import { brokenFormulas, repairMathDocument } from './ai/mathRepair'
+import { ExternalStudyTimer } from './externalStudy'
 import { prepareTranslation } from './ai/translationIntegrity'
 import { buildQnaPrompt, type QnaRequest } from '../../shared/qnaPrompt'
 import { pruneConcludedReminders } from '../../shared/reminders'
@@ -192,6 +194,9 @@ export class ArchiveService {
   private autoPipelineLaunch: Promise<void> | null = null
   private restoringPipeline = false
   private readonly enableAutoProcessOnImport: boolean
+  private mathRepairBusy = new Set<string>()
+  private mathRepairQueue: Promise<void> = Promise.resolve()
+  readonly externalStudy: ExternalStudyTimer
   readonly examSessions: SessionStore
 
   constructor(
@@ -230,6 +235,18 @@ export class ArchiveService {
     this.qnaImages = new QnaImageStore(this.rootDirectory, bytes => nativeImage.createFromBuffer(bytes).getSize())
     this.videoImporter = new VideoImporter(this.rootDirectory)
     this.repository = new LibraryRepository(this.rootDirectory)
+    this.externalStudy = new ExternalStudyTimer(path.join(this.rootDirectory, 'external-study.json'), async updates => {
+      if (!updates.length) return
+      await this.repository.runExclusive(async () => {
+        const sessions = await this.storage.readStudySessions()
+        for (const update of updates) {
+          const index = sessions.findIndex(s => s.id === update.id)
+          if (index < 0) sessions.push(update)
+          else sessions[index] = { ...update, corrections: sessions[index].corrections }
+        }
+        await this.storage.writeStudySessions(sessions)
+      })
+    })
     this.studyHistory = new StudyHistory(this.rootDirectory, {
       readSessions: () => this.storage.readStudySessions(), writeSessions: sessions => this.storage.writeStudySessions(sessions),
       completionOperation: async id => (await this.repository.readLibrary()).lectures.find(l => l.id === id)?.studyCompletionOperationId
@@ -493,6 +510,11 @@ export class ArchiveService {
       'performance',
       `Metadati della libreria caricati in ${Date.now() - libraryStartedAt} ms`
     )
+    if ((await this.getSettings()).autoRepairMathAfterTranslation) {
+      for (const lecture of initialLibrary.lectures.filter(item => item.markdownEnFileName && Object.values(item.mathRepair ?? {}).some(state => state.status === 'pending' || state.status === 'running'))) {
+        setTimeout(() => this.queueMathRepair(lecture.id), 0)
+      }
+    }
     void this.warmUpSearchIndex()
     logger.info(
       'system',
@@ -1446,6 +1468,73 @@ export class ArchiveService {
     })
   }
 
+  async getMathRepairStatus(id: string) {
+    return (await this.repository.readLibrary()).lectures.find(item => item.id === id)?.mathRepair ?? {}
+  }
+
+  private async setMathRepairStatus(id: string, language: 'it' | 'en', status: 'pending' | 'running' | 'completed' | 'failed', error?: string) {
+    await this.repository.runExclusive(async () => {
+      const library = await this.repository.readLibrary(), lecture = library.lectures.find(item => item.id === id)
+      if (!lecture) throw new Error('Lezione non trovata.')
+      lecture.mathRepair = { ...lecture.mathRepair, [language]: { status, at: new Date().toISOString(), ...(error ? { error } : {}) } }
+      await this.repository.writeLibrary(library)
+    })
+  }
+
+  async repairLectureMath(id: string, language: 'it' | 'en'): Promise<GenerationResult & { changed?: number }> {
+    if (language !== 'it' && language !== 'en') throw new Error('Lingua non valida.')
+    const repairKey = `${id}:${language}`
+    if (this.mathRepairBusy.has(repairKey)) return { success: false, error: 'Riparazione già in corso. Attendi il risultato.' }
+    this.mathRepairBusy.add(repairKey)
+    try { return await this.runAiOperation(async signal => {
+      try {
+        const lecture = (await this.repository.readLibrary()).lectures.find(item => item.id === id)
+        if (!lecture?.markdownFileName || (language === 'en' && !lecture.markdownEnFileName)) throw new Error('Dispensa non disponibile.')
+        const expected = language === 'it' ? await this.storage.readMarkdown(lecture.markdownFileName) : await this.storage.readMarkdownEn(lecture.markdownFileName)
+        if (!expected) throw new Error('Dispensa vuota o non disponibile.')
+        await this.setMathRepairStatus(id, language, 'running')
+        const broken = brokenFormulas(expected)
+        let repaired = { markdown: expected, changed: 0 }
+        if (broken.length) {
+          const settings = await this.getSettings(), keys = await this.getManagedKeys()
+          if (!keys.length) throw new Error('Configura una chiave Gemini per correggere le formule.')
+          logger.info('math-repair', 'Riparazione Gemini di sole formule non valide.', JSON.stringify({ lectureId: id, language, formulas: broken.length }))
+          repaired = await repairMathDocument(expected, formulas => this.geminiService.repairMath({ keys: settings.autoRotateOnQuota ? keys : keys.slice(0,1), model: settings.model, formulas: formulas.map(({id,latex,display}) => ({id,latex,display})), signal }))
+          await this.repository.runExclusive(async () => {
+            const library = await this.repository.readLibrary(), current = library.lectures.find(item => item.id === id)
+            if (!current || current.markdownFileName !== lecture.markdownFileName || (language === 'en' && !current.markdownEnFileName)) throw new Error('La dispensa è cambiata. Riprova.')
+            const currentText = language === 'it' ? await this.storage.readMarkdown(current.markdownFileName!) : await this.storage.readMarkdownEn(current.markdownFileName!)
+            if (currentText !== expected || signal.aborted) throw new Error('La dispensa è cambiata o la riparazione è stata annullata. Nessuna modifica applicata.')
+            await this.storage.backupMathRepair(id, language, expected)
+            if (language === 'it') await this.storage.writeMarkdown(current.markdownFileName!, repaired.markdown)
+            else await this.storage.writeMarkdownEn(current.markdownFileName!, repaired.markdown)
+            // Syntax-only repair preserves the other language and its translation status.
+            this.searchIndex.indexDocument({ id, courseCode: current.courseCode ?? '', recordedAt: current.recordedAt ?? '', sourceAudioFileName: current.sourceAudioFileName, sourceTranscriptFileName: current.sourceTranscriptFileName ?? '', transcriptText: current.transcriptFileName ? await this.storage.readTranscript(current.transcriptFileName) ?? '' : '', markdownText: language === 'it' ? repaired.markdown : await this.storage.readMarkdown(current.markdownFileName!) ?? '', markdownEnText: language === 'en' ? repaired.markdown : await this.storage.readMarkdownEn(current.markdownFileName!) ?? '' })
+          })
+        }
+        await this.setMathRepairStatus(id, language, 'completed')
+        if (repaired.changed && this.automaticPublishingStarted) this.automaticPublisher.schedule()
+        return { success: true, ...repaired }
+      } catch (error) {
+        const failure = pipelineFailureFromError(error)
+        await this.setMathRepairStatus(id, language, 'failed', failure.error).catch(() => {})
+        return failure
+      }
+    }) } finally { this.mathRepairBusy.delete(repairKey) }
+  }
+
+  private queueMathRepair(id: string) {
+    this.mathRepairQueue = this.mathRepairQueue.catch(() => {}).then(async () => {
+      for (const language of ['it', 'en'] as const) {
+        if (!(await this.getSettings()).autoRepairMathAfterTranslation) {
+          await this.setMathRepairStatus(id, language, 'failed', 'Riparazione automatica disattivata. Puoi usare il pulsante manuale.')
+          continue
+        }
+        await this.repairLectureMath(id, language)
+      }
+    }).catch(() => { logger.warn('math-repair', 'Riparazione automatica non completata. Riprova dalla dispensa.') })
+  }
+
   async translateLectureNotes(id: string, jobId: string = randomUUID(), signal?: AbortSignal): Promise<GenerationResult> {
     return this.runAiOperation(s => this.translateLectureNotesWork(id, jobId, s), signal)
   }
@@ -1579,6 +1668,12 @@ export class ArchiveService {
         percent: 100
       })
       logger.info('translation', 'Traduzione inglese salvata.', JSON.stringify({ lectureId: id, jobId }))
+      if ((await this.getSettings()).autoRepairMathAfterTranslation) {
+        await this.setMathRepairStatus(id, 'it', 'pending')
+        await this.setMathRepairStatus(id, 'en', 'pending')
+        // A separate queued operation: reading can begin as soon as translation is saved.
+        setTimeout(() => this.queueMathRepair(id), 0)
+      }
 
       if (this.automaticPublishingStarted) this.automaticPublisher.schedule()
       return { success: true, markdown: translatedMarkdown }

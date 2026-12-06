@@ -1,3 +1,4 @@
+import { courseThreadTitle } from '../../shared/courseRag'
 import { mkdir, readFile, readdir, realpath, stat, unlink, writeFile, rename } from 'node:fs/promises'
 import { basename, extname, join, relative, isAbsolute, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -249,7 +250,7 @@ export class CourseRagService {
       folderName: value.folder ? basename(value.folder) : undefined,
       sources: [...archive.sources, ...value.sources].map(publicCourseSource),
       missingTranscripts: archive.missingTranscripts,
-      threads: value.threads,
+      threads: value.threads.map(thread => ({ ...thread, title: courseThreadTitle(thread) })),
       syncing: this.syncing.has(course),
       lastSync: value.lastSync,
       issue: value.issue,
@@ -760,7 +761,7 @@ export class CourseRagService {
             ))
         )
           throw new Error('Pagine allegate non valide.')
-        if (!thread.messages.length && thread.title === 'Nuova conversazione')
+        if (!thread.messages.length && (!thread.title.trim() || ['Nuova ricerca', 'Nuova conversazione'].includes(thread.title.trim())))
           thread.title = question.slice(0, 80)
         const visualPages = images?.length && imageSource ? { sourceId: imageSource.id, version: imageSource.version, pages: images.map(image => image.page) } : undefined
         const previous = thread.messages.at(-1)

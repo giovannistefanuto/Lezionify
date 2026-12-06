@@ -2,6 +2,20 @@
 
 ## Stato attuale
 
+Preparazione Windows 0.13.0 (6 dicembre): `SessionDaysOff` e
+`shared/sessionStudyDays.ts` rendono espliciti giorni senza studio e conteggio
+utile. `SessionNotes` vive sotto il calendario, con scorrimento del workspace
+limitato alla finestra; Memo raggiunge anche il livello nativo del dialogo.
+`courseThreadTitle` ricostruisce i titoli generici dalle domande.
+`ExternalStudyTimer` possiede il clock principale e il checkpoint locale
+`external-study.json`, con accrediti dichiarati in `study_sessions.json`;
+`ExternalStudy` offre vista Focus nativa e controllo ridotto.
+`ai/mathRepair.ts`, `GeminiService.repairMath` e `ArchiveService.repairLectureMath`
+validano e sostituiscono soltanto formule non valide, con copie precedenti in
+`math_repair_backups/`. `MathRepair` espone azione e automatismo espliciti dopo ENG.
+Prove e limiti: [Sessione, Focus e formule](docs/quality/sessione-focus-formule-2026-12-06.md).
+
+
 Windows 0.12.2 pubblicata e verificata il 4 dicembre: `LectureRecovery` espone esito
 note esame e avanzamento ENG; `ArchiveService.retryExamNotes` recupera la sola
 estrazione, `translationDocument` salva sezioni validate tramite `AiJobStore`

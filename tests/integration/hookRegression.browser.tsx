@@ -408,7 +408,7 @@ async function run() {
   }
   if (new URLSearchParams(location.search).has('december4Only')) {
     await runDecember4Scenarios(root, api)
-    require('electron').ipcRenderer.send('done', 'PASS: December 4 menu, session notes, recovery, chart and internet notice')
+    require('electron').ipcRenderer.send('done', 'PASS: December 4 and 6 menu, notes, days off, tablet timer, math repair and recovery')
     return
   }
   if (new URLSearchParams(location.search).has('sidebarMenuOnly')) {

@@ -1,3 +1,4 @@
+import { MathRepairControl } from './MathRepair'
 import { LectureRecovery } from './LectureRecovery'
 import { FocusScreenshotButton } from './FocusScreenshot'
 import { readDocumentStudyEstimate } from '../utils/documentStudyEstimate'
@@ -61,7 +62,7 @@ function formatStudyTimer(totalSeconds: number): string {
 }
 
 interface LectureDrawerProps {
-  onRecoveryUpdated?: (markdown: string) => void
+  onRecoveryUpdated?: (markdown: string, language?: 'it' | 'en') => void
   memoOpen?: boolean
   sessioneOpen?: boolean
   isReturningToList?: boolean
@@ -829,6 +830,7 @@ export function LectureDrawer({
               aria-label="Testo della lezione: scorri o usa Ctrl e rotella per lo zoom"
               onMouseUp={handleMouseUp}
             >
+              <MathRepairControl lectureId={selectedLecture.id} language={effectiveLanguage} disabled={isGenerating || isTranscribing || isTranslating} onUpdated={onRecoveryUpdated} />
               <div className="focus-text-document" style={{ zoom: textZoom }}>
               <MarkdownViewer
                 content={currentMarkdown ?? ''}
@@ -1167,6 +1169,7 @@ export function LectureDrawer({
                   </div>
                 </div>
 
+                <MathRepairControl lectureId={selectedLecture.id} language={effectiveLanguage} disabled={isGenerating || isTranscribing || isTranslating} onUpdated={onRecoveryUpdated} />
                 <LectureRecovery key={selectedLecture.id} lecture={selectedLecture} disabled={isGenerating || isTranscribing} translating={isTranslating} onTranslate={onTranslateLectureNotes} onUpdated={onRecoveryUpdated} />
                 {/* Generation In Progress Box */}
                 {isGenerating && (

@@ -28,6 +28,11 @@ export async function runCollectionsScenarios(root: Root) {
   document.head.appendChild(style)
   const check = (condition: unknown, message: string) => { if (!condition) throw new Error(message) }
   const wait = async (ms = 250) => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+  const until = async (condition: () => boolean, message: string) => {
+    const deadline = performance.now() + 4000
+    while (!condition() && performance.now() < deadline) await wait(25)
+    check(condition(), message)
+  }
   const click = async (label: string) => {
     const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === label || b.getAttribute('aria-label') === label || b.querySelector('strong')?.textContent === label)
     check(button && !button.disabled, `Missing/enabled button: ${label}`)
@@ -48,7 +53,7 @@ export async function runCollectionsScenarios(root: Root) {
   }
   const api: CollectionsApi = {
     state: () => ipc.invoke('collection-test', 'state'),
-    saveCollection: value => ipc.invoke('collection-test', 'save', value),
+    saveCollection: async value => { await new Promise(resolve => setTimeout(resolve, 350)); return ipc.invoke('collection-test', 'save', value) },
     selectFiles: () => ipc.invoke('collection-test', 'select'),
     releaseSelection: token => ipc.invoke('collection-test', 'release', token),
     importFiles: request => ipc.invoke('collection-test', 'import', request),
@@ -78,6 +83,7 @@ export async function runCollectionsScenarios(root: Root) {
     await input('Nome', 'Podcast di prova')
     await input('Istruzioni personali', 'Conserva racconti ed esempi concreti.')
     await submit('Nuova raccolta')
+    await until(() => document.querySelector('h1')?.textContent === 'Podcast di prova', 'Created collection not selected after save completed')
     check(document.querySelector('h1')?.textContent === 'Podcast di prova', 'Created collection not selected')
     await click('Altro')
     check(document.body.textContent?.includes('Podcast di prova'), 'Collection absent from navigation')
@@ -155,6 +161,7 @@ export async function runCollectionsScenarios(root: Root) {
     const archive = document.querySelector<HTMLInputElement>('form[aria-label="Impostazioni raccolta"] input[type="checkbox"]')!
     await act(async () => archive.click())
     await submit('Impostazioni raccolta')
+    await until(() => !document.querySelector('form[aria-label="Impostazioni raccolta"]'), 'Collection archive save did not finish')
     check((await api.search('')).length === 0 && (await api.search('', undefined, true)).length === 1, 'Archived collection leaked into active scope')
     const before = await api.state()
     await ipc.invoke('collection-test', 'restart')

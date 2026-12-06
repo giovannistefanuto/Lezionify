@@ -12,6 +12,7 @@ export function studySurfaceBlocked(): boolean {
 
 export function studySurfaceExclusions(): StudyExclusion[] {
   const reasons: StudyExclusion[] = []
+  if (document.querySelector('[data-external-study-running]')) reasons.push('external-study')
   if (document.hidden || !document.hasFocus()) reasons.push('inactive-window')
   if (document.querySelector('.quick-capture-backdrop')) reasons.push('memo')
   if (document.querySelector('.music-backdrop')) reasons.push('music')

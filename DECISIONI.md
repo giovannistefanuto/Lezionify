@@ -7317,3 +7317,58 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile su GitHub: tre asset con dimensioni e SHA256 identici ai locali; manifesto pubblico anonimo identico byte per byte. Setup a0cf592c0cad7e419076f9a6282d55eabea23575a439ddc02f80afecdaab1c79, 353284760 byte. Nessuna installazione personale.
 - **Follow-up:** Firma NotSigned e upgrade su Windows temporaneo non collaudato, come dichiarato nelle note. Nessun intervento utente necessario per i blocchi iniziali.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/quality/recupero-sessione-2026-12-04.md, STRUTTURA_PROGETTO.md, DECISIONI.md
+
+## D-0665 — Sessione essenziale, Memo accessibile e giorni senza studio
+
+- **Data:** 2026-12-06
+- **Stato:** accettata
+- **Area:** studio-sessione
+- **Decisione:** Spostare gli appunti sotto il calendario, semplificarli e disabilitare spellcheck; contenere il workspace alla finestra e permettere Memo con Ctrl M anche nel dialogo nativo. Aggiungere giorni senza studio con nome, intervalli e conteggio dei giorni utili. Ricostruire i titoli RAG generici dalla prima domanda e rimuovere i testi statistici indicati.
+- **Motivazione:** Eliminare i blocchi di navigazione e scrittura segnalati e rendere il tempo disponibile per gli esami coerente con gli impegni dichiarati.
+- **Impatto:** Nessuna nuova dipendenza. excludeStudy opzionale e indipendente da blocking preserva i vecchi archivi. Le date ufficiali e i titoli personalizzati non cambiano.
+- **Follow-up:** Gate completo Windows 0.13.0; prove e limiti nel rapporto del 6 dicembre.
+- **File coinvolti:** src/App.tsx, src/components/sessione/, shared/sessionStudyDays.ts, shared/courseRag.ts, electron/main/courseRag.ts, docs/quality/sessione-focus-formule-2026-12-06.md
+
+## D-0666 — Timer dichiarato per studio su tablet e libro
+
+- **Data:** 2026-12-06
+- **Stato:** accettata
+- **Area:** studio-esterno
+- **Decisione:** Usare un solo clock nel processo principale con vista Focus nativa, pannello ridotto, corso e comandi di pausa ripresa stop. Salvare checkpoint atomici ogni cinque secondi e crediti manuali dichiarati per giorno; recuperare sempre in pausa ed escludere sospensione, blocco e heartbeat assenti oltre quindici secondi.
+- **Motivazione:** Contare lo studio esterno senza richiedere mouse o tastiera, evitare accrediti durante downtime e doppi conteggi con il lettore.
+- **Impatto:** Nuovo external-study.json locale, replay idempotente nello storico esistente, protezione del tempo in caso di riavvio e guasti di salvataggio. Nessuna osservazione del tablet o della reale attenzione.
+- **Follow-up:** Gate e collaudi Electron; arresti bruschi possono perdere gli ultimi cinque secondi non salvati.
+- **File coinvolti:** electron/main/externalStudy.ts, src/components/ExternalStudy.tsx, shared/externalStudy.ts, src/utils/studyActivity.ts, shared/studyHistory.ts
+
+## D-0667 — Riparazione Gemini limitata alle formule non valide dopo ENG
+
+- **Data:** 2026-12-06
+- **Stato:** accettata
+- **Area:** ai-formule
+- **Decisione:** Offrire pulsante manuale per lingua aperta e opzione automatica disattivata per default, autorizzata esplicitamente dall utente, dopo il salvataggio ENG. Inviare solo formule KaTeX errate, validare tutte le sostituzioni e applicarle con controllo di concorrenza e backup prima della scrittura.
+- **Motivazione:** Correggere errori come entita HTML nel LaTeX senza riscrivere il documento o ritardare la disponibilita della traduzione per studiare.
+- **Impatto:** Nessuna nuova dipendenza; quote e retry passano dal gestore Gemini esistente, stato persistente per lingua e copie in math_repair_backups. Lavori interrotti ripresi con opzione attiva. Audio, trascrizioni e formule valide conservati.
+- **Follow-up:** Sintassi valida non certifica il significato matematico; test sintetici senza chiamate reali e gate completo prima della pubblicazione.
+- **File coinvolti:** electron/main/ai/mathRepair.ts, electron/main/archive.ts, electron/main/gemini.ts, src/components/MathRepair.tsx, electron/main/settings.ts, shared/archive.ts
+
+## D-0668 — Preparazione Windows 0.13.0 per Sessione e studio esterno
+
+- **Data:** 2026-12-06
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Adottare 0.13.0 secondo la convenzione MINOR per le nuove funzioni giorni liberi, timer esterno e riparazione formule, insieme alle correzioni richieste. Usare release:local con profilo completo, build unica e compressione invariata.
+- **Motivazione:** Ultima release pubblica verificata 0.12.2. Le nuove funzioni richiedono un incremento MINOR e il gate completo, non il profilo riservato ai piccoli ritocchi visivi.
+- **Impatto:** Versione, lockfile, note e percorso releaseInfo coerenti. Pubblicazione autorizzata dal mandato autonomo, subordinata ai collaudi e alla verifica degli asset.
+- **Follow-up:** Verificare pacchetto RAG corrente, identita Windows e release pubblica con SHA e digest; dichiarare firma assente e upgrade temporaneo non eseguito.
+- **File coinvolti:** package.json, package-lock.json, electron-builder.yml, docs/releases/0.13.0.md, docs/quality/sessione-focus-formule-2026-12-06.md
+
+## D-0669 — Attese osservabili nel test raccolte dopo salvataggi asincroni
+
+- **Data:** 2026-12-06
+- **Stato:** accettata
+- **Area:** collaudi
+- **Decisione:** Mantenere tutte le asserzioni e introdurre attese su raccolta selezionata e chiusura del form salvato, entro quattro secondi, invece di assumere che 250 ms bastino. Conservare un ritardo sintetico di salvataggio di 350 ms come regressione.
+- **Motivazione:** Il primo gate fallisce su archivio raccolte e in isolamento su creazione; lo stesso ritardo riproduce Created collection not selected anche sul commit 0.12.2 isolato. Evidenza di una lettura anticipata del test, non autorizzazione a indebolire i controlli.
+- **Impatto:** Modifica dei soli collaudi delle raccolte; nessuna modifica al prodotto o ai criteri di isolamento dei dati. Ripetere il gate completo prima della build.
+- **Follow-up:** Rapporto sessione-focus-formule-2026-12-06.md; non pubblicare finche il gate finale non passa.
+- **File coinvolti:** tests/integration/collections.browser.tsx, docs/quality/sessione-focus-formule-2026-12-06.md

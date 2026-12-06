@@ -578,9 +578,6 @@ export function Dashboard({
         >
           <div className="study-analytics-title">
             <h2>📚 Avanzamento Corsi & Dispense</h2>
-            <span className="study-analytics-subtitle">
-              Stato della pipeline didattica e date degli esami
-            </span>
           </div>
           {onOpenCourseManagement && (
             <button

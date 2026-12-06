@@ -44,6 +44,8 @@ export interface ExamPlan {
 }
 
 export interface ExamUnavailable {
+  /** Independent of exam blocking; absent in older archives. */
+  excludeStudy?: boolean
   id: string
   start: string
   end: string

@@ -84,6 +84,7 @@ export function useSessione() {
     const onKey = (event: KeyboardEvent) => {
       const dialog = [...document.querySelectorAll<HTMLDialogElement>('dialog[open][data-study-exclusion="sessione"]')].at(-1)
       if (event.key === 'Escape' && dialog) {
+        if (document.querySelector('.quick-capture-backdrop, [data-dictionary-overlay], .external-study-focus[open]')) return
         const menu = event.target instanceof HTMLElement ? event.target.closest<HTMLDetailsElement>('.session-menu[open]') : null
         event.preventDefault()
         event.stopImmediatePropagation()

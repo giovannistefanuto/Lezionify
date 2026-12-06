@@ -9313,3 +9313,6 @@ body:has(.home-pause-card, .settings-modal-overlay, .log-menu-overlay, .usb-moda
 body:has(.app-shell > .sidebar) :is(.home-pause-backdrop, .settings-modal-overlay, .music-backdrop) { left: 260px; }
 body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings-modal-overlay, .music-backdrop),
 .app-shell:has(> .sidebar.is-collapsed) :is(.log-menu-overlay, .usb-modal-overlay, .repetition-overlay, .course-chat-overlay) { left: 80px; }
+
+.math-repair-control { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .5rem 0; font-size: .8rem; }
+.math-repair-control small { color: var(--text-muted); }

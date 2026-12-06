@@ -254,3 +254,24 @@
 .session-notes-tabs, .session-notes form { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: end; }
 .session-notes-tabs [aria-pressed="true"] { background: var(--accent-mint); color: #14372b; }
 .session-notes textarea { width: 100%; min-height: 220px; padding: 14px; box-sizing: border-box; }
+
+/* Keep the workspace bounded so expanded notes never disable page scrolling. */
+.app-shell .session-docked { height: 100dvh; box-sizing: border-box; }
+.session-notes { margin-top: 1.5rem; border: 0; border-top: 1px solid var(--border-card); border-radius: 0; padding: 1rem 0; }
+.session-notes > summary { background: transparent; border: 0; padding-inline: 0; }
+.session-notes .postit-card { min-height: 0; padding: 0; border: 1px solid var(--border-card); border-radius: .65rem; background: var(--bg-card); box-shadow: none; transform: none; }
+.session-notes .postit-textarea { display: block; min-height: 12rem; height: 24vh; max-height: 45vh; resize: vertical; color: var(--text-main); background: transparent; line-height: 1.7; border: 0; }
+.session-notes-manage { margin-block: .6rem; }
+.session-notes-manage > summary { display: inline-block; font-size: .85rem; color: var(--text-muted); }
+
+.session-layout .session-day-number { padding: 0; border: 0; background: transparent; font-size: inherit; }
+.session-layout .session-day-off { display: block; width: 100%; padding: .12rem .2rem; border: 0; border-inline-start: 3px solid #aa84d6; border-radius: .2rem; background: #8155ab33; font-size: .65rem; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.session-legend-off { display: inline-block; width: .8rem; height: .45rem; background: #aa84d6; }
+.session-days-off-list { list-style: none; padding: 0; width: 100%; }
+.session-days-off-list li { display: flex; justify-content: space-between; gap: .8rem; padding: .6rem 0; border-bottom: 1px solid var(--border-card); }
+
+.session-dialog .session-note :is(th,td,button,small,time) { color: #183927; }
+.session-dialog .session-exam { font-size: .65rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-off-summary { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; margin: .6rem 0; }
+.session-layout .session-off-summary button { border: 0; border-inline-start: 3px solid #aa84d6; border-radius: .2rem; background: #8155ab22; font-size: .8rem; text-align: left; }
+.session-notes .postit-textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

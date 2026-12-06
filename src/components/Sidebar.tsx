@@ -34,6 +34,7 @@ interface SidebarProps {
   onOpenCourseChat?: () => void
   onOpenQuickCapture?: () => void
   onOpenSessione?: () => void
+  onOpenExternalStudy?: () => void
   onNavigate?: () => void
   onSearch?: () => void
   sessioneOpen?: boolean
@@ -76,6 +77,7 @@ export function Sidebar({
   onOpenLogViewer,
   onOpenUsbRecorder,
   onOpenRepetitions,
+  onOpenExternalStudy,
   isUsbConnected
 }: SidebarProps) {
   
@@ -246,6 +248,7 @@ export function Sidebar({
               }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }}>
                 <summary title="RIPETERE, log e impostazioni">Strumenti{!hasConfiguredKey && <span title="Nessuna chiave API configurata"> •</span>}</summary>
                 <div onClick={event => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.closest('details')?.removeAttribute('open') }}>
+                  {onOpenExternalStudy && <button type="button" onClick={onOpenExternalStudy}>◷ Studio su tablet / libro</button>}
                   {onOpenRepetitions && <button type="button" onClick={onOpenRepetitions}>↻ RIPETERE</button>}
                   {onOpenLogViewer && <button type="button" onClick={onOpenLogViewer} title="Ctrl+Shift+L" aria-label="Apri log di sistema">📋 Log di sistema</button>}
                   <button type="button" onClick={onOpenSettings} aria-label="Apri impostazioni">⚙️ Impostazioni</button>

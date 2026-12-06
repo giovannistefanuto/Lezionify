@@ -565,3 +565,17 @@ it('privilegia il simbolo matematico richiesto rispetto a passaggi greedy generi
   const result = new CourseRetrieval([item]).search('Nella lezione 7 come uso Q_pi per la policy greedy?')
   expect(result[0].passage.text).toContain('senza il modello')
 })
+
+
+it('names new searches from their first question and preserves custom titles', async () => {
+  const { service } = await fixture()
+  for (const title of ['Nuova ricerca', 'Nuova conversazione', '']) {
+    const id = 'search-' + title.length
+    await service.saveThread('GAME', { ...thread(id), title })
+    await service.ask('GAME', id, 'Come funziona Nash?', 'request-' + id)
+    expect((await service.state('GAME')).threads.find(item => item.id === id)?.title).toBe('Come funziona Nash?')
+  }
+  await service.saveThread('GAME', { ...thread('custom'), title: 'Progetto finale' })
+  await service.ask('GAME', 'custom', 'Come funziona Nash?', 'request-custom')
+  expect((await service.state('GAME')).threads.find(item => item.id === 'custom')?.title).toBe('Progetto finale')
+})

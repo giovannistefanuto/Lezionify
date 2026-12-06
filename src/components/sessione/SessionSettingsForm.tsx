@@ -25,6 +25,8 @@ export function SessionSettingsForm({ initial, onSave, busy }: {
             set({ ...draft, unavailable: draft.unavailable.map(row => row.id === block.id ? { ...row, start: event.target.value } : row) })} /></label>
           <label>Al <input type="date" required min={block.start} value={block.end} onChange={event =>
             set({ ...draft, unavailable: draft.unavailable.map(row => row.id === block.id ? { ...row, end: event.target.value } : row) })} /></label>
+          <label>Nome <input maxLength={150} value={block.label || ''} onChange={event => set({ ...draft, unavailable: draft.unavailable.map(row => row.id === block.id ? { ...row, label: event.target.value || undefined } : row) })} /></label>
+          <label><input type="checkbox" checked={block.excludeStudy ?? false} onChange={event => set({ ...draft, unavailable: draft.unavailable.map(row => row.id === block.id ? { ...row, excludeStudy: event.target.checked } : row) })} /> Esclude giorni di studio</label>
           <label><input type="checkbox" checked={block.blocking} onChange={event =>
             set({ ...draft, unavailable: draft.unavailable.map(row => row.id === block.id ? { ...row, blocking: event.target.checked } : row) })} /> Impedisce esami</label>
           <button type="button" onClick={() => set({ ...draft, unavailable: draft.unavailable.filter(row => row.id !== block.id) })}>Rimuovi</button>

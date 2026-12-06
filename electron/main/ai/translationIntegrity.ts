@@ -9,7 +9,7 @@ function invalidTranslation(detail: string): never {
 }
 
 // Scan fences before headings/math: examples inside code are not document sections.
-function fencedBlocks(markdown: string): { start: number; end: number; text: string; mermaid: boolean }[] {
+export function fencedBlocks(markdown: string): { start: number; end: number; text: string; mermaid: boolean }[] {
   const blocks: ReturnType<typeof fencedBlocks> = []
   const lines = markdown.match(/[^\n]*(?:\n|$)/g) ?? []
   let offset = 0

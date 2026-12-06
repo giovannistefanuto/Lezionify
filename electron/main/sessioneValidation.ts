@@ -79,7 +79,7 @@ export function validSessionDraft(value: unknown): value is ExamSessionDraft {
   }
 
   return value.unavailable.every(block => id(block.id) && day(block.start) && day(block.end) &&
-    block.start <= block.end && typeof block.blocking === 'boolean' && (block.label === undefined || str(block.label, 150)))
+    block.start <= block.end && (block.excludeStudy === undefined || typeof block.excludeStudy === 'boolean') && typeof block.blocking === 'boolean' && (block.label === undefined || str(block.label, 150)))
 }
 
 function validConfirmed(value: unknown): value is ConfirmedExamPlan {

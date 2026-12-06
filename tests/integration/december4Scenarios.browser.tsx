@@ -1,3 +1,4 @@
+import { runDecember6Scenarios } from './december6Scenarios.browser'
 import React, { act } from 'react'
 import type { Root } from 'react-dom/client'
 import App from '../../src/App'
@@ -35,6 +36,7 @@ export async function runDecember4Scenarios(root: Root, api: any) {
   try {
     await render(<SessionNotes />); await wait()
     await click(document.querySelector('summary'))
+    await click(document.querySelector('.session-notes-manage summary'))
     await type(document.querySelector('input')!, 'Appelli')
     await act(async()=>document.querySelector('form')!.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})))
     await type(document.querySelector('textarea')!, 'Ricordare il progetto sintetico.')
@@ -60,6 +62,22 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     await click(control('Apri Sessione'))
     check(!document.querySelector('.memo-page') && document.querySelector('.session-overlay[open]'),'Sessione must replace Memo')
     check(!document.querySelector('.session-overlay')?.matches(':modal'),'Sessione must leave sidebar available')
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
+    check(document.querySelector('.quick-capture-backdrop'),'Ctrl+M must open Memo from Sessione')
+    check(!document.querySelector('.session-overlay')?.matches(':modal'),'Sessione must not cover Memo with a native modal')
+    const memoInput=document.querySelector<HTMLElement>('.quick-capture-deck textarea')!
+    memoInput.focus(); check(document.activeElement===memoInput && !memoInput.closest('[inert]'),'Memo must remain editable over Sessione')
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))); await wait()
+    check(!document.querySelector('.quick-capture-backdrop') && document.querySelector('.session-overlay[open]'),'Escape must return to Sessione')
+    const nativeSession=document.querySelector<HTMLDialogElement>('.session-overlay')!
+    nativeSession.close(); nativeSession.showModal()
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
+    const nativeMemo=document.querySelector<HTMLElement>('.quick-capture-deck textarea')!
+    check(nativeSession.contains(nativeMemo),'Memo must be in the native top layer when Sessione is modal')
+    nativeMemo.focus(); check(document.activeElement===nativeMemo,'Memo must be editable over native Sessione')
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))); await wait()
+    check(nativeSession.open && !document.querySelector('.quick-capture-backdrop'),'Escape must preserve native Sessione')
+    nativeSession.close(); nativeSession.show()
     await click(control('Apri Memo')); check(!document.querySelector('.session-overlay[open]'),'Memo must close Sessione')
     await click(control('Apri RAG')); check(!document.querySelector('.memo-page') && document.querySelector('.course-chat-overlay'),'RAG must replace Memo')
     await click(control('Apri registratore USB')); check(!document.querySelector('.course-chat-overlay') && document.querySelector('.recorder-choice'),'Audio must replace RAG')
@@ -115,5 +133,6 @@ export async function runDecember4Scenarios(root: Root, api: any) {
       check(document.querySelector('.device-notice')?.textContent?.includes('Internet non disponibile'),'Internet notice not shown')
       await ipc.invoke('capture-video-import','dec4-internet')
     } finally { window.setTimeout=nativeTimeout }
+    await runDecember6Scenarios(root, api)
   } finally { await render(null); Object.keys(api).forEach(key=>delete api[key]); Object.assign(api,previous); style.remove() }
 }

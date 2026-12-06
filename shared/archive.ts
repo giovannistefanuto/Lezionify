@@ -22,6 +22,7 @@ export type GeminiModel =
   | 'gemini-2.5-flash-lite'
 
 export interface Lecture {
+  mathRepair?: Partial<Record<'it' | 'en', { status: 'pending' | 'running' | 'completed' | 'failed'; at: string; error?: string }>>
   examNotesStatus?: 'present' | 'absent' | 'failed'
   studyCompletionOperationId?: string
   markdownEnNeedsUpdate?: boolean
@@ -180,6 +181,7 @@ export interface AppSettings {
   archivedCourseCodes?: string[]
   courseConfigs?: Record<string, CourseConfig>
   lastSemesterReminderDismissed?: string // YYYY-MM-DD
+  autoRepairMathAfterTranslation?: boolean
   autoProcessOnImport?: boolean
   publishing?: PublishingSettings
 }
@@ -668,6 +670,8 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   onVideoImportProgress: (callback: (progress: VideoImportProgress) => void) => () => void
   readTranscript: (lectureId: string) => Promise<string | null>
   attachTranscript: (lectureId: string) => Promise<Lecture | null>
+  getMathRepairStatus: (lectureId: string) => Promise<Partial<Record<'it' | 'en', { status: 'pending' | 'running' | 'completed' | 'failed'; at: string; error?: string }>>>
+  repairLectureMath: (lectureId: string, language: 'it' | 'en') => Promise<GenerationResult & { changed?: number }>
   retryExamNotes: (lectureId: string) => Promise<GenerationResult>
   getTranslationRecovery: (lectureId: string) => Promise<{ completed: number; total: number; stale: boolean; error?: string; updatedAt?: string }>
   readMarkdown: (lectureId: string) => Promise<string | null>
@@ -729,6 +733,8 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
     searchOnline?: boolean,
     thinkDeeper?: boolean
   ) => Promise<{ success: boolean; text?: string; error?: string; model?: string; thinking?: 'HIGH' | 'predefinito' }>
+  getExternalStudy: () => Promise<import('./externalStudy').ExternalStudyState>
+  commandExternalStudy: (command: import('./externalStudy').ExternalStudyCommand) => Promise<import('./externalStudy').ExternalStudyState>
   saveStudySession: (session: StudySession) => Promise<void>
   getLectureStudySeconds: (lectureId: string, excludedSessionId: string) => Promise<number>
   getStudyAnalytics: () => Promise<StudyAnalytics>

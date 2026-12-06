@@ -17,7 +17,7 @@ import { SettingsService } from '../../electron/main/settings'
 import { normalizeGeminiError } from '../../electron/main/ai/geminiErrors'
 import { GeminiError } from '../../electron/main/ai/geminiErrors'
 import { GeminiRequestManager } from '../../electron/main/ai/geminiRequestManager'
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createHash, randomUUID } from 'node:crypto'
@@ -536,6 +536,54 @@ describe('ArchiveService — Ciclo di vita, CRUD, Batch & Trascrizione Audio', (
     expect(await service.readMarkdownEn(id)).toContain('# Title')
     expect((await service.listLectures())[0]).toMatchObject({examNotesStatus:'present',markdownEnNeedsUpdate:true})
     expect(extract).toHaveBeenCalledTimes(2)
+  })
+
+  it('ripara ITA ed ENG soltanto dopo traduzione con consenso, preservando fonti e backup', async () => {
+    const incoming = join(testArchiveDir,'incoming-math'); await mkdir(incoming)
+    const audio = join(incoming,'GAME 2026-1206-10-00-00.mp3')
+    await writeFile(audio,'audio originale'); await writeFile(audio.replace('.mp3','.txt'),'trascrizione originale')
+    const lecture=(await service.importFiles([audio])).imported[0]
+    const it='# Titolo\n\nFormula $A &lt; 0$.'
+    await service.saveMarkdown(lecture.id,it)
+    await service.saveSettings({apiKeys:['synthetic-key'],autoRepairMathAfterTranslation:true})
+    const repair=vi.spyOn(mockGeminiService,'repairMath').mockImplementation(async params=>Object.fromEntries(params.formulas.map(f=>[f.id,'A < 0'])))
+    vi.spyOn(mockGeminiService,'translateToEnglish').mockImplementation(async params=>{
+      expect(params.markdownIta).toBe(it); expect(repair).not.toHaveBeenCalled()
+      return '# Title\n\nFormula $A &lt; 0$.'
+    })
+    expect((await service.translateLectureNotes(lecture.id)).success).toBe(true)
+    await vi.waitFor(async()=>expect((await service.getMathRepairStatus(lecture.id)).en?.status).toBe('completed'))
+    expect(await service.readMarkdown(lecture.id)).toBe(it.replace('&lt;','<'))
+    expect(await service.readMarkdownEn(lecture.id)).toBe('# Title\n\nFormula $A < 0$.')
+    expect(repair).toHaveBeenCalledTimes(2)
+    const backupDirectory=join(testArchiveDir,'math_repair_backups',lecture.id), backups=await readdir(backupDirectory)
+    expect(backups).toHaveLength(2)
+    expect(await readFile(join(backupDirectory,backups.find(name=>name.includes('-it-'))!),'utf8')).toBe(it)
+    expect(await service.readTranscript(lecture.id)).toBe('trascrizione originale')
+    expect(await readFile(join(testArchiveDir,'audio',lecture.audioFileName),'utf8')).toBe('audio originale')
+    expect((await service.listLectures()).find(item=>item.id===lecture.id)?.markdownEnNeedsUpdate).toBe(false)
+    const noErrors=await service.repairLectureMath(lecture.id,'it')
+    expect(noErrors).toMatchObject({success:true,changed:0}); expect(repair).toHaveBeenCalledTimes(2)
+  })
+
+  it('non avvia riparazioni implicite e rifiuta output obsoleto dopo una modifica concorrente', async () => {
+    const incoming=join(testArchiveDir,'incoming-math-race'); await mkdir(incoming)
+    const audio=join(incoming,'GAME 2026-1206-11-00-00.mp3'); await writeFile(audio,'audio originale')
+    const lecture=(await service.importFiles([audio])).imported[0]
+    await service.saveSettings({apiKeys:['synthetic-key']})
+    const old='# Titolo\n\n$A &lt; 0$'
+    await service.saveMarkdown(lecture.id,old)
+    vi.spyOn(mockGeminiService,'translateToEnglish').mockResolvedValue('# Title\n\n$A &lt; 0$')
+    const repair=vi.spyOn(mockGeminiService,'repairMath').mockImplementation(async params=>{
+      await service.saveMarkdown(lecture.id,'# Modifica utente')
+      return Object.fromEntries(params.formulas.map(f=>[f.id,'A < 0']))
+    })
+    expect((await service.translateLectureNotes(lecture.id)).success).toBe(true)
+    await new Promise(resolve=>setTimeout(resolve,10))
+    expect(repair).not.toHaveBeenCalled()
+    expect((await service.repairLectureMath(lecture.id,'it')).success).toBe(false)
+    expect(await service.readMarkdown(lecture.id)).toBe('# Modifica utente')
+    expect((await service.getMathRepairStatus(lecture.id)).it?.status).toBe('failed')
   })
 
   it('genera automaticamente la dispensa con AI invocando il servizio Gemini', async () => {

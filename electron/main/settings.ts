@@ -59,6 +59,7 @@ function validateSettingsUpdate(
     'courseConfigs',
     'lastSemesterReminderDismissed',
     'autoProcessOnImport',
+    'autoRepairMathAfterTranslation',
     'publishing'
   ])
   if (Object.keys(value).some((key) => !allowed.has(key))) {
@@ -93,6 +94,7 @@ function validateSettingsUpdate(
         value.activeKeyIndex >= 50)) ||
     (value.autoRotateOnQuota !== undefined &&
       typeof value.autoRotateOnQuota !== 'boolean') ||
+    (value.autoRepairMathAfterTranslation !== undefined && typeof value.autoRepairMathAfterTranslation !== 'boolean') ||
     (value.autoProcessOnImport !== undefined &&
       typeof value.autoProcessOnImport !== 'boolean') ||
     (value.model !== undefined &&
@@ -328,6 +330,7 @@ export class SettingsService {
         : [],
       courseConfigs: parsed.courseConfigs || {},
       lastSemesterReminderDismissed: parsed.lastSemesterReminderDismissed,
+      autoRepairMathAfterTranslation: parsed.autoRepairMathAfterTranslation === true,
       autoProcessOnImport:
         typeof parsed.autoProcessOnImport === 'boolean'
           ? parsed.autoProcessOnImport
@@ -450,6 +453,7 @@ export class SettingsService {
         updates.lastSemesterReminderDismissed !== undefined
           ? updates.lastSemesterReminderDismissed
           : current.lastSemesterReminderDismissed,
+      autoRepairMathAfterTranslation: updates.autoRepairMathAfterTranslation ?? current.autoRepairMathAfterTranslation ?? false,
       autoProcessOnImport:
         updates.autoProcessOnImport !== undefined
           ? updates.autoProcessOnImport

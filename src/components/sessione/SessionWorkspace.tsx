@@ -1,3 +1,4 @@
+import { SessionDaysOff } from './SessionDaysOff'
 import { SessionNotes } from './SessionNotes'
 import { readRestartDraft, useRestartDraft } from '../../hooks/useRestartDraft'
 import { useUpdateSave } from '../../hooks/useUpdateSave'
@@ -22,6 +23,7 @@ import type { SessionAction } from '../../hooks/useSessione'
 
 type Panel =
   | { kind: 'setup' | 'newSession' | 'courses' | 'included' | 'confirm' | 'newPlan' | 'copy' | 'rename' | 'delete' }
+  | { kind: 'daysOff'; date?: string }
   | { kind: 'course'; code: string }
   | { kind: 'exam'; id: string }
   | { kind: 'date'; appointment: ExamAppointment }
@@ -80,10 +82,11 @@ interface WorkspaceProps {
   busy: boolean
   error: string
   onApply: (action: SessionAction) => Promise<boolean>
+  onOpenExternalStudy?: () => void
   availableCourses?: readonly string[]
 }
 
-export function SessionWorkspace({ archive, settings, today, busy, error, onApply, availableCourses = [] }: WorkspaceProps) {
+export function SessionWorkspace({ archive, settings, today, busy, error, onApply, onOpenExternalStudy, availableCourses = [] }: WorkspaceProps) {
   const [restored] = useState(() => readRestartDraft<{ selectedSessionId: string; selectedPlanId: string; panel?: Panel; editingInitial?: ExamSessionDraft; planName: string }>('lezionify:session-workspace', { selectedSessionId: '', selectedPlanId: '', planName: '' }))
   const [selectedSessionId, setSelectedSessionId] = useState(restored.selectedSessionId)
   const [selectedPlanId, setSelectedPlanId] = useState(restored.selectedPlanId)
@@ -117,11 +120,11 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
   }
 
   if (!draft || !plan) return <>
-    <SessionNotes />
     <div className="session-empty">
       <p>Imposta il periodo e aggiungi gli appelli dei tuoi corsi.</p>
       <button type="button" className="session-primary" onClick={create}>Crea sessione</button>
     </div>
+    <SessionNotes />
     {error && <p role="alert">{error}</p>}
     {panel && editingInitial && <SessionDialog title="Nuova sessione" onClose={closePanel}>
       {error && <p role="alert">{error}</p>}
@@ -170,7 +173,10 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
 
   let dialog: ReactNode
   let title = ''
-  if (panel?.kind === 'setup' || panel?.kind === 'newSession') {
+  if (panel?.kind === 'daysOff') {
+    title = 'Giorni senza studio'
+    dialog = <SessionDaysOff draft={draft} today={panel.date || today} busy={busy} onSave={next => save(next, false)} />
+  } else if (panel?.kind === 'setup' || panel?.kind === 'newSession') {
     title = panel.kind === 'setup' ? 'Periodo della sessione' : 'Nuova sessione'
     dialog = <SessionSettingsForm initial={(panel.kind === 'setup' ? draft : editingInitial) ?? draft} busy={busy}
       onSave={async next => {
@@ -301,8 +307,8 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
 
   const initialMonth = draft.end < today ? shiftSessionMonth(draft.start, 0) : shiftSessionMonth(today, 0)
   return <>
-    <SessionNotes />
-    <SessionCalendar key={draft.id} today={today} initialMonth={initialMonth} exams={exams}
+    <SessionCalendar key={draft.id} today={today} initialMonth={initialMonth} exams={exams} unavailable={draft.unavailable}
+      onDayOff={date => setPanel({ kind: 'daysOff', date })}
       onExam={id => setPanel({ kind: 'exam', id })}
       onMove={(from, to) => {
         const previous = exams.find(exam => exam.id === from)
@@ -322,6 +328,8 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
             {draft.plans.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
           </select>
           <span role="status">{busy ? 'Salvataggio…' : isConfirmed ? canConfirm ? 'Bozza da confermare' : 'Piano confermato' : 'Piano alternativo'}</span>
+          <button type="button" onClick={() => setPanel({ kind: 'daysOff' })}>Giorni liberi</button>
+          {onOpenExternalStudy && <button type="button" onClick={onOpenExternalStudy}>Studio su tablet / libro</button>}
           <SessionMenu title="Esami">
             <button type="button" onClick={() => setPanel({ kind: 'courses' })}>Aggiungi o modifica appelli</button>
             <button type="button" onClick={() => setPanel({ kind: 'included' })}>Gestisci corsi nel piano</button>
@@ -342,6 +350,7 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
         </div>
         {error && <p className="session-error" role="alert">{error}</p>}
       </>} />
+    <SessionNotes />
     {dialog && <SessionDialog title={title} onClose={closePanel}>
       {error && <p className="session-error" role="alert">{error}</p>}
       {dialog}
