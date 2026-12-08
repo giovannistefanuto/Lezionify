@@ -248,10 +248,11 @@ export function QnaSidebar({
         <button className="qna-delete-btn" onClick={() => onDeleteThread(activeThread.id)} title="Elimina Discussione">🗑️</button>
       </div>
       
-      <div className="qna-text-controls" aria-label="Dimensione testo Q&A">
-        <button aria-label="Riduci testo Q&A" disabled={textZoom <= 0.8} onClick={() => setTextZoom(textZoom - 0.1)}>−</button>
-        <button aria-label="Ripristina testo Q&A" onClick={() => setTextZoom(1)}>{Math.round(textZoom * 100)}%</button>
-        <button aria-label="Ingrandisci testo Q&A" disabled={textZoom >= 2} onClick={() => setTextZoom(textZoom + 0.1)}>+</button>
+      <div className="qna-text-controls focus-zoom-group" role="group" aria-label="Dimensione testo Q&A">
+        <span className="focus-zoom-label">Zoom Q&amp;A</span>
+        <button type="button" aria-label="Riduci testo Q&A" disabled={textZoom <= 0.8} onClick={() => setTextZoom(textZoom - 0.1)}>−</button>
+        <button type="button" aria-label="Ripristina testo Q&A" onClick={() => setTextZoom(1)}>{Math.round(textZoom * 100)}%</button>
+        <button type="button" aria-label="Ingrandisci testo Q&A" disabled={textZoom >= 2} onClick={() => setTextZoom(textZoom + 0.1)}>+</button>
       </div>
       <div ref={messagesRef} className="qna-messages-container" onScroll={() => {
         if (!anchor.current || anchor.current.width === messagesRef.current?.clientWidth) rememberPosition()

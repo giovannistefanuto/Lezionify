@@ -24,7 +24,7 @@ export async function runSidebarMenuScenario(root: Root) {
   </>))
   const pause = document.querySelector<HTMLButtonElement>('.home-pause-button')!
   const session = document.querySelector('.session-sidebar-button')!
-  if (!pause.classList.contains('settings-gear-btn') || pause.parentElement !== session.parentElement || document.querySelector('.sidebar-music-access .home-pause-button')) throw new Error('Home pause must share the Sessione action row and style')
+  if (!pause.classList.contains('settings-gear-btn') || !pause.closest('.sidebar-activity-nav') || !session.closest('.sidebar-activity-nav') || document.querySelector('.sidebar-music-access .home-pause-button')) throw new Error('Home pause must live in the activity navigation with the standard button style')
   await act(async () => (session as HTMLButtonElement).click())
   if (navigations !== 1) throw new Error('Sessione must replace the previously open menu section')
   window.scrollTo(0, 0)

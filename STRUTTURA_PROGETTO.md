@@ -2,7 +2,26 @@
 
 ## Stato attuale
 
-Correzioni sorgenti dell'8 dicembre, senza nuova release: `ExternalStudy`
+Interventi UI/UX dell'8 dicembre preparati per Windows 0.14.0 (prime cinque
+priorità di [priorita-ux-ui-2026-12-08.md](docs/quality/priorita-ux-ui-2026-12-08.md)):
+`src/utils/lectureRowStatus.ts` e `LectureList.tsx` separano materialmente
+completezza dispensa (`IT/ENG`, `IT` + `ENG mancante`, `TXT`, `Audio`) dallo
+stato di studio (`Da studiare`, `In corso`, `Studiata`), preservando tooltip e
+`aria-label`. `src/utils/lastStudy.ts`, `ResumeStudyCard.tsx` e `App.tsx`
+aggiungono «Riprendi lo studio» nella Home con persistenza LRU locale e accesso
+diretto nella lingua e nel punto lasciati (Drawer o Focus). `FocusSecondaryMenu.tsx`
+alleggerisce Focus spostando esportazione PDF, rigenerazione sezione, correzione
+formule e aggiornamento ENG nel menu `Altro ▾`, mentre `FocusPdfViewer`,
+`FocusWorkspace` e `QnaSidebar` etichettano chiaramente i tre zoom indipendenti
+(`Slide`, `Dispensa`, `Zoom Q&A`) rimuovendo la percentuale duplicata in top bar.
+`Sidebar.tsx` riorganizza la navigazione per attività promuovendo `Tablet / libro`,
+`Ripasso` e `Consulta il corso` in primo livello (anche in sidebar compressa).
+`SessionWorkspace`, `SessionCourseEditor`, `SessionSettingsForm` ed
+`editSessionDraft.ts` introducono `+ Aggiungi esame` immediato con selezione
+automatica, `Salva e conferma`, progressive disclosure e «Non sostenere in questa
+sessione» (`pathId: null`).
+
+Correzioni sorgenti dell'8 dicembre incluse nella 0.14.0: `ExternalStudy`
 aggiunge X con conferma salva/elimina e annullamento della sessione corrente.
 `ExternalStudyTimer` conserva gli ID eliminati nel checkpoint per completare
 la rimozione dallo storico anche al riavvio. `useQuickCapture` e il portale

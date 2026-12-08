@@ -353,7 +353,6 @@
 .qna-sidebar-header { gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
 .qna-sidebar-header h3 { flex: 1; min-width: 100px; overflow-wrap: anywhere; }
 .qna-sidebar-header button { min-height: 28px; min-width: 28px; }
-.qna-text-controls::before { content: 'Zoom Q&A'; font-size: 11px; color: var(--text-secondary); }
 
 .qna-thread-summary[aria-current="true"] { border-color: var(--primary-accent); }
 .qna-slide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }

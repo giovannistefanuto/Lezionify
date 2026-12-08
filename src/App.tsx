@@ -18,6 +18,14 @@ import type { StudyStatus, VideoImportSelection } from '../shared/archive'
 import { Sidebar } from './components/Sidebar'
 import { ArchiveSearch } from './components/ArchiveSearch'
 import { LectureList } from './components/LectureList'
+import { ResumeStudyCard } from './components/ResumeStudyCard'
+import {
+  readLastStudyHistory,
+  recordLastStudy,
+  removeLastStudy,
+  resolveResumeTarget,
+  type ResumeStudyTarget
+} from './utils/lastStudy'
 import { SemesterReminderBanner } from './components/SemesterReminderBanner'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useLectures } from './hooks/useLectures'
@@ -255,10 +263,33 @@ export default function App() {
   } = useLectures()
 
   const [activeLanguage, setActiveLanguage] = useState<'it' | 'en'>('it')
+  const [lastStudyHistory, setLastStudyHistory] = useState(() => readLastStudyHistory())
+  const [autoFocusToken, setAutoFocusToken] = useState(0)
 
   const selectedLecture = useMemo(
     () => lectures.find((l) => l.id === selectedLectureId) ?? null,
     [lectures, selectedLectureId]
+  )
+
+  const selectedLectureIdForResume = selectedLecture?.id ?? null
+  const selectedHasItMarkdown = Boolean(selectedLecture?.markdownFileName)
+  const selectedHasEnMarkdown = Boolean(selectedLecture?.markdownEnFileName)
+
+  useEffect(() => {
+    if (!selectedLectureIdForResume) return
+    if (!selectedHasItMarkdown && !selectedHasEnMarkdown) return
+    const effectiveLang: 'it' | 'en' =
+      activeLanguage === 'en' && selectedHasEnMarkdown
+        ? 'en'
+        : selectedHasItMarkdown
+          ? 'it'
+          : 'en'
+    setLastStudyHistory(recordLastStudy({ lectureId: selectedLectureIdForResume, language: effectiveLang }))
+  }, [selectedLectureIdForResume, selectedHasItMarkdown, selectedHasEnMarkdown, activeLanguage])
+
+  const resumeTarget = useMemo(
+    () => resolveResumeTarget(lastStudyHistory, lectures, new Set(archivedCourseCodes)),
+    [lastStudyHistory, lectures, archivedCourseCodes]
   )
 
   // 2. Settings hook
@@ -379,6 +410,20 @@ export default function App() {
     onNotice: setNotice,
     onClearSelectedLecture: () => setSelectedLectureId(null)
   })
+
+  const handleResumeStudy = useCallback((target: ResumeStudyTarget, options?: { focus?: boolean }) => {
+    if (options?.focus && typeof document !== 'undefined' && !document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.().catch(() => {})
+    }
+    setShowMemoPage(false)
+    setMainView('archive')
+    setActiveLanguage(target.language)
+    setActiveTab('markdown')
+    setSelectedLectureId(target.lecture.id)
+    if (options?.focus) {
+      setAutoFocusToken((token) => token + 1)
+    }
+  }, [setActiveTab, setSelectedLectureId])
 
   const finalLecture = useFinalLectureReturn({
     lecture: selectedLecture,
@@ -568,6 +613,20 @@ export default function App() {
         {!showMemoPage && mainView === 'archive' && (
           <ErrorBoundary fallbackTitle="Errore nel caricamento dell'archivio lezioni">
             <LectureList
+              resumeBanner={
+                selectedCourse === 'tutti' &&
+                selectedStudyStatus === 'tutti' &&
+                !searchQuery.trim() &&
+                !isLoading &&
+                resumeTarget ? (
+                  <ResumeStudyCard
+                    target={resumeTarget}
+                    courses={courseDefinitions}
+                    formatDate={formatDate}
+                    onResume={handleResumeStudy}
+                  />
+                ) : null
+              }
               search={<ArchiveSearch query={searchQuery} onChange={setSearchQuery} order={searchOrder} onOrderChange={setSearchOrder} inputRef={searchInputRef} />}
               selectedCourse={selectedCourse}
               isArchivedCourse={isSelectedCourseArchived}
@@ -662,6 +721,7 @@ export default function App() {
         <Suspense fallback={<LazyFallback />}>
           <ErrorBoundary fallbackTitle="Errore nel pannello della lezione">
             <LectureDrawer
+              autoFocusToken={autoFocusToken}
               memoOpen={quickCapture.isOpen || showRepetitions}
               sessioneOpen={sessione.open || Boolean(review)}
               selectedLecture={selectedLecture}
@@ -704,7 +764,10 @@ export default function App() {
               onTranscribeAudio={() => void handleTranscribeAudio()}
               onPasteFromClipboard={() => void handlePasteFromClipboard()}
               onSaveMetadata={(e) => void handleSaveMetadata(e)}
-              onDeleteLecture={() => void handleDeleteLecture()}
+              onDeleteLecture={() => {
+                const id = selectedLecture.id
+                void handleDeleteLecture().then(() => setLastStudyHistory(removeLastStudy(id)))
+              }}
               onOpenSettings={openSettingsModal}
               formatDate={formatDate}
               formatFileSize={formatFileSize}

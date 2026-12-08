@@ -125,7 +125,8 @@ async function exercise(mode) {
     keyboard('k', { ctrlKey: true })
     await waitFor(() => document.activeElement === document.querySelector('#archive-search-input'), 'Ctrl+K did not open and focus Archive from Statistics')
     await openSession()
-    assert(document.querySelector('[aria-label="Piano visualizzato"]').value === 'principale', 'navigation lost the selected plan')
+    assert(!document.querySelector('[aria-label="Piano visualizzato"]'), 'single-plan selector should stay hidden')
+    assert(document.querySelector('.session-overlay [role="status"]')?.textContent?.includes('Piano confermato'), 'navigation lost the confirmed plan state')
     keyboard('k', { ctrlKey: true })
     await waitFor(() => !document.querySelector('dialog[open]') && document.activeElement === document.querySelector('#archive-search-input'), 'Ctrl+K did not leave Sessione for Archive')
     await openSession()
@@ -135,7 +136,9 @@ async function exercise(mode) {
   const state = await api.sessione.state()
   assert(state.sessions[0]?.confirmed?.exams.some(exam => exam.id === 'RL1'), 'confirmed external change missing after restart')
   await openSession()
-  assert(document.querySelector('[aria-label="Piano visualizzato"]').value === 'principale', 'first plan after restart is not the confirmed plan')
+  assert(!document.querySelector('[aria-label="Piano visualizzato"]'), 'single-plan selector should stay hidden after restart')
+  const restartStatus = document.querySelector('.session-overlay [role="status"]')?.textContent || ''
+  assert(restartStatus.includes('Piano confermato') || restartStatus.includes('Modifiche da confermare'), 'first plan after restart is not the confirmed plan: ' + restartStatus)
   assert(document.querySelector('.session-note').textContent.includes('Robot Learning'), 'restart lost course label')
 }
 
@@ -246,7 +249,7 @@ try {
             win.setContentSize(1450, 870)
             await run(${JSON.stringify(`(async () => {
               const { keyboard, waitFor, findButton } = window.__sessioneCheck
-              findButton('Piano', document.querySelector('.session-overlay')).click()
+              findButton('Opzioni', document.querySelector('.session-overlay')).click()
               findButton('Distanza gli esami').click()
               await waitFor(() => [...document.querySelectorAll('dialog')].some(panel => panel.textContent.includes('Migliore combinazione disponibile')), 'compiled worker failed')
               findButton('Annulla').click()

@@ -221,70 +221,83 @@ export function Sidebar({
               <span className="brand-title">Lezionify</span>
             </div>
 
-            <button
-              className="sidebar-collapse-btn"
-              onClick={onToggleCollapse}
-              title="Comprimi barra laterale"
-              aria-label="Comprimi barra laterale"
-            >
-              ‹
-            </button>
+            <div className="sidebar-brand-controls">
+              {/* Animated Sun / Moon Theme Toggle */}
+              <button
+                className={`theme-toggle-btn is-${theme}`}
+                onClick={onToggleTheme}
+                title={theme === 'dark' ? 'Passa alla modalità giorno (Sole)' : 'Passa alla modalità notte (Luna)'}
+                aria-label={theme === 'dark' ? 'Passa alla modalità giorno' : 'Passa alla modalità notte'}
+              >
+                <div className="theme-toggle-track">
+                  <span className="theme-icon sun-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="5" fill="#facc15" stroke="#facc15" />
+                      <line x1="12" y1="1" x2="12" y2="3" stroke="#facc15" />
+                      <line x1="12" y1="21" x2="12" y2="23" stroke="#facc15" />
+                      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="#facc15" />
+                      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="#facc15" />
+                      <line x1="1" y1="12" x2="3" y2="12" stroke="#facc15" />
+                      <line x1="21" y1="12" x2="23" y2="12" stroke="#facc15" />
+                      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="#facc15" />
+                      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="#facc15" />
+                    </svg>
+                  </span>
+                  <span className="theme-icon moon-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#93c5fd" stroke="#60a5fa" />
+                    </svg>
+                  </span>
+                  <div className="theme-toggle-thumb" />
+                </div>
+              </button>
+
+              <button
+                className="sidebar-collapse-btn"
+                onClick={onToggleCollapse}
+                title="Comprimi barra laterale"
+                aria-label="Comprimi barra laterale"
+              >
+                ‹
+              </button>
+            </div>
           </div>
 
-          {/* Action Toolbar */}
-          <div className="sidebar-action-bar">
-            <div className="sidebar-action-group">
-              {onOpenUsbRecorder && <button type="button" className="settings-gear-btn" onClick={onOpenUsbRecorder}
-                title="Acquisizione Registratore USB" aria-label="Apri registratore USB">🎙️<span className="sidebar-action-label">Audio</span>{isUsbConnected && <span className="usb-indicator-dot" title="Registratore collegato" />}</button>}
-              {onOpenSessione && <button type="button" className="settings-gear-btn session-sidebar-button" onClick={onOpenSessione}
-                aria-pressed={Boolean(sessioneOpen)} title="Sessione (Ctrl+Alt+S)" aria-label="Apri Sessione">▦<span className="sidebar-action-label">Sessione</span></button>}
-              {onOpenCourseChat && <button type="button" className="settings-gear-btn" onClick={onOpenCourseChat}
-                title="RAG · ricerca nelle fonti del corso" aria-label="Apri RAG">💬<span className="sidebar-action-label">RAG</span></button>}
-              {onOpenQuickCapture && <button type="button" className="settings-gear-btn" onClick={onOpenQuickCapture}
-                title="Memo (Ctrl+M o Ctrl+P)" aria-label="Apri Memo">📌<span className="sidebar-action-label">Memo</span></button>}
-              <HomePause />
-              <details className="sidebar-tools" onKeyDown={event => {
-                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() }
-              }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }}>
-                <summary title="RIPETERE, log e impostazioni">Strumenti{!hasConfiguredKey && <span title="Nessuna chiave API configurata"> •</span>}</summary>
-                <div onClick={event => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.closest('details')?.removeAttribute('open') }}>
-                  {onOpenExternalStudy && <button type="button" onClick={onOpenExternalStudy}>◷ Studio su tablet / libro</button>}
-                  {onOpenRepetitions && <button type="button" onClick={onOpenRepetitions}>↻ RIPETERE</button>}
-                  {onOpenLogViewer && <button type="button" onClick={onOpenLogViewer} title="Ctrl+Shift+L" aria-label="Apri log di sistema">📋 Log di sistema</button>}
-                  <button type="button" onClick={onOpenSettings} aria-label="Apri impostazioni">⚙️ Impostazioni</button>
-                </div>
-              </details>
+          {/* Activity-based Navigation */}
+          <div className="sidebar-activity-nav">
+            <div className="sidebar-activity-section">
+              <span className="sidebar-activity-heading">Studio</span>
+              <div className="sidebar-action-group">
+                {onOpenExternalStudy && <button type="button" className="settings-gear-btn" onClick={onOpenExternalStudy}
+                  title="Studio su tablet / libro" aria-label="Studio su tablet / libro">◷<span className="sidebar-action-label">Tablet / libro</span></button>}
+                {onOpenRepetitions && <button type="button" className="settings-gear-btn" onClick={onOpenRepetitions}
+                  title="Ripasso orale (RIPETERE)" aria-label="Apri Ripasso">↻<span className="sidebar-action-label">Ripasso</span></button>}
+                <HomePause />
+                {onOpenUsbRecorder && <button type="button" className="settings-gear-btn" onClick={onOpenUsbRecorder}
+                  title="Acquisizione Registratore USB" aria-label="Apri registratore USB">🎙️<span className="sidebar-action-label">Audio</span>{isUsbConnected && <span className="usb-indicator-dot" title="Registratore collegato" />}</button>}
+              </div>
             </div>
 
-            {/* Animated Sun / Moon Theme Toggle */}
-            <button
-              className={`theme-toggle-btn is-${theme}`}
-              onClick={onToggleTheme}
-              title={theme === 'dark' ? 'Passa alla modalità giorno (Sole)' : 'Passa alla modalità notte (Luna)'}
-              aria-label={theme === 'dark' ? 'Passa alla modalità giorno' : 'Passa alla modalità notte'}
-            >
-              <div className="theme-toggle-track">
-                <span className="theme-icon sun-icon" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="5" fill="#facc15" stroke="#facc15" />
-                    <line x1="12" y1="1" x2="12" y2="3" stroke="#facc15" />
-                    <line x1="12" y1="21" x2="12" y2="23" stroke="#facc15" />
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" stroke="#facc15" />
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" stroke="#facc15" />
-                    <line x1="1" y1="12" x2="3" y2="12" stroke="#facc15" />
-                    <line x1="21" y1="12" x2="23" y2="12" stroke="#facc15" />
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" stroke="#facc15" />
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" stroke="#facc15" />
-                  </svg>
-                </span>
-                <span className="theme-icon moon-icon" aria-hidden="true">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#93c5fd" stroke="#60a5fa" />
-                  </svg>
-                </span>
-                <div className="theme-toggle-thumb" />
+            <div className="sidebar-activity-section">
+              <span className="sidebar-activity-heading">Pianifica e domande</span>
+              <div className="sidebar-action-group">
+                {onOpenSessione && <button type="button" className="settings-gear-btn session-sidebar-button" onClick={onOpenSessione}
+                  aria-pressed={Boolean(sessioneOpen)} title="Sessione esami (Ctrl+Alt+S)" aria-label="Apri Sessione">▦<span className="sidebar-action-label">Sessione</span></button>}
+                {onOpenCourseChat && <button type="button" className="settings-gear-btn" onClick={onOpenCourseChat}
+                  title="Consulta il corso · ricerca nelle fonti (RAG)" aria-label="Consulta il corso">💬<span className="sidebar-action-label">Consulta</span></button>}
+                {onOpenQuickCapture && <button type="button" className="settings-gear-btn" onClick={onOpenQuickCapture}
+                  title="Memo (Ctrl+M o Ctrl+P)" aria-label="Apri Memo">📌<span className="sidebar-action-label">Memo</span></button>}
+                <details className="sidebar-tools" onKeyDown={event => {
+                  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() }
+                }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }}>
+                  <summary title="Log di sistema e impostazioni">Strumenti{!hasConfiguredKey && <span title="Nessuna chiave API configurata"> •</span>}</summary>
+                  <div onClick={event => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.closest('details')?.removeAttribute('open') }}>
+                    {onOpenLogViewer && <button type="button" onClick={onOpenLogViewer} title="Ctrl+Shift+L" aria-label="Apri log di sistema">📋 Log di sistema</button>}
+                    <button type="button" onClick={onOpenSettings} aria-label="Apri impostazioni">⚙️ Impostazioni</button>
+                  </div>
+                </details>
               </div>
-            </button>
+            </div>
           </div>
         </div>
       )}
@@ -397,16 +410,9 @@ export function Sidebar({
         </>
       )}
 
-      {/* Collapsed sidebar: show icon-only nav */}
+      {/* Collapsed sidebar: show icon-only nav grouped by activity */}
       {isCollapsed && (
         <div className="sidebar-collapsed-nav">
-          {onOpenCollections && <button className={`sidebar-icon-btn ${mainView === 'collections' ? 'is-active' : ''}`} onClick={() => onOpenCollections()} title="Altro" aria-label="Altro">📁</button>}
-          <button type="button" className="sidebar-icon-btn" aria-label="Cerca lezioni" title="Cerca lezioni (Ctrl+K)" onClick={() => { setMainView('archive'); onSearch?.() }}>⌕</button>
-          {onOpenUsbRecorder && <button type="button" className="sidebar-icon-btn" onClick={onOpenUsbRecorder} aria-label="Apri registratore USB" title="Audio">🎙️</button>}
-          {onOpenCourseChat && <button type="button" className="sidebar-icon-btn" onClick={onOpenCourseChat} aria-label="Apri RAG" title="RAG">💬</button>}
-          {onOpenRepetitions && <button type="button" className="sidebar-icon-btn" onClick={onOpenRepetitions} aria-label="Apri RIPETERE" title="RIPETERE">↻</button>}
-          <HomePause compact />
-          <MusicButton compact />
           <button
             className={`sidebar-icon-btn ${mainView === 'archive' ? 'is-active' : ''}`}
             onClick={() => setMainView('archive')}
@@ -415,6 +421,14 @@ export function Sidebar({
           >
             📚
           </button>
+          <button type="button" className="sidebar-icon-btn" aria-label="Cerca lezioni" title="Cerca lezioni (Ctrl+K)" onClick={() => { setMainView('archive'); onSearch?.() }}>⌕</button>
+          {onOpenExternalStudy && <button type="button" className="sidebar-icon-btn" onClick={onOpenExternalStudy} aria-label="Studio su tablet / libro" title="Studio su tablet / libro">◷</button>}
+          {onOpenRepetitions && <button type="button" className="sidebar-icon-btn" onClick={onOpenRepetitions} aria-label="Apri Ripasso" title="Ripasso orale">↻</button>}
+          <HomePause compact />
+          <MusicButton compact />
+          <span className="sidebar-collapsed-divider" aria-hidden="true" />
+          {onOpenSessione && <button type="button" className="sidebar-icon-btn session-sidebar-button" onClick={onOpenSessione} aria-pressed={Boolean(sessioneOpen)}
+            title="Sessione (Ctrl+Alt+S)" aria-label="Apri Sessione">▦</button>}
           <button
             className={`sidebar-icon-btn ${mainView === 'dashboard' ? 'is-active' : ''}`}
             onClick={() => {
@@ -426,8 +440,7 @@ export function Sidebar({
           >
             📊
           </button>
-          {onOpenSessione && <button type="button" className="sidebar-icon-btn session-sidebar-button" onClick={onOpenSessione} aria-pressed={Boolean(sessioneOpen)}
-            title="Sessione (Ctrl+Alt+S)" aria-label="Apri Sessione">▦</button>}
+          {onOpenCourseChat && <button type="button" className="sidebar-icon-btn" onClick={onOpenCourseChat} aria-label="Consulta il corso" title="Consulta il corso (RAG)">💬</button>}
           {onOpenQuickCapture && (
             <button
               className="sidebar-icon-btn"
@@ -438,6 +451,9 @@ export function Sidebar({
               📌
             </button>
           )}
+          {onOpenCollections && <button className={`sidebar-icon-btn ${mainView === 'collections' ? 'is-active' : ''}`} onClick={() => onOpenCollections()} title="Altro" aria-label="Altro">📁</button>}
+          <span className="sidebar-collapsed-divider" aria-hidden="true" />
+          {onOpenUsbRecorder && <button type="button" className="sidebar-icon-btn" onClick={onOpenUsbRecorder} aria-label="Apri registratore USB" title="Audio">🎙️</button>}
           {onOpenLogViewer && (
             <button
               className="sidebar-icon-btn"

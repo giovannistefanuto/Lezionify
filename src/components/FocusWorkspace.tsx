@@ -10,10 +10,11 @@ import type { PdfExportRequest } from '../../shared/pdfExport'
 
 const FocusPdfViewer = React.lazy(() => import('./FocusPdfViewer').then(module => ({ default: module.FocusPdfViewer })))
 
-export function FocusWorkspace({ lectureId, children, qna, onCloseQna, onTextZoom, textZoom, exportRequest, onAttachPages, canSelectSlides = false, slideSelectionRequest = 0, qnaButton }: {
+export function FocusWorkspace({ lectureId, children, qna, onCloseQna, onTextZoom, textZoom, exportRequest, secondaryMenu, onAttachPages, canSelectSlides = false, slideSelectionRequest = 0, qnaButton }: {
   lectureId: string; children: React.ReactNode; qna: React.ReactNode; onCloseQna: () => void
   onTextZoom: (delta: number) => void; textZoom: number
   exportRequest?: PdfExportRequest
+  secondaryMenu?: React.ReactNode
   onAttachPages?: (images: import('../../shared/qnaImages').QnaImageInput[]) => Promise<void>
   qnaButton?: React.ReactNode
   slideSelectionRequest?: number
@@ -113,15 +114,19 @@ export function FocusWorkspace({ lectureId, children, qna, onCloseQna, onTextZoo
         <span className="focus-pane-label">Spiegazione</span>
         <MusicButton compact />
         {qnaButton}
-        {exportRequest && <PdfExportButton key={`${lectureId}-${exportRequest.language}`} request={exportRequest} />}
+        {!secondaryMenu && exportRequest && <PdfExportButton key={`${lectureId}-${exportRequest.language}`} request={exportRequest} />}
         {mermaid.hasDiagrams && <button type="button" onClick={mermaid.toggleAll}>
           {mermaid.allHidden ? 'Mostra tutti gli schemi' : 'Nascondi tutti gli schemi'}
         </button>}
-        <button aria-label="Riduci zoom spiegazione" onClick={() => onTextZoom(-0.05)}>−</button>
-        <button aria-label="Ripristina zoom spiegazione" onClick={() => onTextZoom(1 - textZoom)}>{Math.round(textZoom * 100)}%</button>
-        <button aria-label="Aumenta zoom spiegazione" onClick={() => onTextZoom(0.05)}>+</button>
+        <div className="focus-zoom-group" role="group" aria-label="Zoom dispensa">
+          <span className="focus-zoom-label">Dispensa</span>
+          <button type="button" aria-label="Riduci zoom spiegazione" onClick={() => onTextZoom(-0.05)}>−</button>
+          <button type="button" aria-label="Ripristina zoom spiegazione" onClick={() => onTextZoom(1 - textZoom)}>{Math.round(textZoom * 100)}%</button>
+          <button type="button" aria-label="Aumenta zoom spiegazione" onClick={() => onTextZoom(0.05)}>+</button>
+        </div>
         {pdf && !layout.showPdf && <button title={showPdf ? 'Le slide torneranno quando ci sarà spazio' : 'Mostra slide'} onClick={() => { setShowPdf(true); if (qna) onCloseQna() }}>Mostra PDF</button>}
         <button aria-label="Scegli PDF della lezione" title="Apri un PDF Notability in sola lettura" disabled={busy} onClick={() => void select()}>{busy ? 'Apertura…' : 'PDF'}</button>
+        {secondaryMenu}
       </div>
       {error && <div className="focus-pdf-inline-error" role="alert">{error} <button onClick={() => void select()}>Riprova</button><button aria-label="Chiudi errore PDF" onClick={() => setError(null)}>×</button></div>}
       {pdf && showPdf && !layout.showPdf && <div className="focus-pdf-space-hint">Slide temporaneamente nascoste per lasciare spazio alla lettura.</div>}

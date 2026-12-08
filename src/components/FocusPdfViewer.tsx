@@ -262,9 +262,12 @@ export function FocusPdfViewer({ source, lectureId, onChange, onHide, onAttachPa
     <div className="focus-pane-toolbar">
       <button onClick={onChange} className="focus-pdf-name" title={`Scegli un altro PDF · ${source.name}`}>{source.name}</button>
       {document && !error && <span className="focus-pdf-page-count" aria-label={`Pagina ${currentPage} di ${document.numPages}`} title="Prima pagina visibile nel pannello delle slide">{currentPage}/{document.numPages}</span>}
-      <button aria-label="Riduci zoom PDF" onClick={() => changeZoom(-0.1)}>−</button>
-      <button aria-label="Adatta PDF alla colonna" title="Adatta alla larghezza" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-      <button aria-label="Aumenta zoom PDF" onClick={() => changeZoom(0.1)}>+</button>
+      <div className="focus-zoom-group" role="group" aria-label="Zoom slide PDF">
+        <span className="focus-zoom-label">Slide</span>
+        <button type="button" aria-label="Riduci zoom PDF" onClick={() => changeZoom(-0.1)}>−</button>
+        <button type="button" aria-label="Adatta PDF alla colonna" title="Adatta alla larghezza" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+        <button type="button" aria-label="Aumenta zoom PDF" onClick={() => changeZoom(0.1)}>+</button>
+      </div>
       <button aria-label="Nascondi PDF" title="Nascondi PDF" onClick={onHide}>×</button>
     </div>
     {onAttachPages && document && !error && <div className="pdf-attach-toolbar">

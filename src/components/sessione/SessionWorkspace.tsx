@@ -14,7 +14,7 @@ import { SessionSettingsForm } from './SessionSettingsForm'
 import { SessionCalendar, type CalendarExam } from './SessionCalendar'
 import { SessionDialog } from './SessionDialog'
 import { shiftSessionMonth } from './sessionCalendarDates'
-import { chooseAppointment, sessionId, setExamAppointment } from './editSessionDraft'
+import { chooseAppointment, postponeCourseInPlan, sessionId, setExamAppointment } from './editSessionDraft'
 import { SessionOutcomes } from './SessionOutcomes'
 import { SessionSpacing } from './SessionSpacing'
 import type { SpacingRequest } from '../../../shared/sessionSpacing'
@@ -22,7 +22,7 @@ import type { SpacingRequest } from '../../../shared/sessionSpacing'
 import type { SessionAction } from '../../hooks/useSessione'
 
 type Panel =
-  | { kind: 'setup' | 'newSession' | 'courses' | 'included' | 'confirm' | 'newPlan' | 'copy' | 'rename' | 'delete' }
+  | { kind: 'setup' | 'newSession' | 'addExam' | 'courses' | 'included' | 'confirm' | 'newPlan' | 'copy' | 'rename' | 'delete' }
   | { kind: 'daysOff'; date?: string }
   | { kind: 'course'; code: string }
   | { kind: 'exam'; id: string }
@@ -93,6 +93,7 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
   const [panel, setPanel] = useState<Panel | undefined>(restored.panel)
   const [editingInitial, setEditingInitial] = useState<ExamSessionDraft | undefined>(restored.editingInitial)
   const [planName, setPlanName] = useState(restored.planName)
+  const [saveFeedback, setSaveFeedback] = useState('')
   const persistWorkspace = () => { localStorage.setItem('lezionify:session-workspace', JSON.stringify({ version: 1,
     value: { selectedSessionId, selectedPlanId, panel, editingInitial, planName } })) }
   useUpdateSave(async () => { persistWorkspace() })
@@ -118,11 +119,21 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
     setEditingInitial(newDraft(today))
     setPanel({ kind: 'newSession' })
   }
+  const startFirstExam = async () => {
+    const initial = newDraft(today)
+    if (!await onApply({ type: 'save', draft: initial })) return
+    setSelectedSessionId(initial.id)
+    setSelectedPlanId(initial.plans[0].id)
+    setPanel({ kind: 'addExam' })
+  }
 
   if (!draft || !plan) return <>
     <div className="session-empty">
-      <p>Imposta il periodo e aggiungi gli appelli dei tuoi corsi.</p>
-      <button type="button" className="session-primary" onClick={create}>Crea sessione</button>
+      <p>Aggiungi il tuo primo esame per vedere subito il calendario della sessione.</p>
+      <div className="session-actions">
+        <button type="button" className="session-primary" disabled={busy} onClick={() => void startFirstExam()}>+ Aggiungi esame</button>
+        <button type="button" disabled={busy} onClick={create}>Configura periodo sessione</button>
+      </div>
     </div>
     <SessionNotes />
     {error && <p role="alert">{error}</p>}
@@ -185,6 +196,36 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
         setSelectedPlanId('')
         return true
       }} />
+  } else if (panel?.kind === 'addExam') {
+    title = 'Aggiungi esame'
+    dialog = <SessionCourseEditor
+      key={`add-${draft.id}`}
+      draft={draft}
+      planId={plan.id}
+      today={today}
+      courseOptions={courseOptions}
+      archivedCodes={archivedCodes}
+      settings={settings}
+      canSaveAndConfirm={draft.plans.length === 1}
+      onSave={async (next, options) => {
+        if (!await save(next, !options?.confirm)) return false
+        if (options?.confirm) {
+          const confirmedOk = await onApply({ type: 'confirm', sessionId: next.id, planId: plan.id })
+          if (confirmedOk) {
+            closePanel()
+            setSaveFeedback('Esame salvato e confermato per Dashboard e promemoria.')
+            return true
+          }
+          setSaveFeedback('Esame salvato in bozza: controlla i dettagli prima di confermare.')
+          closePanel()
+          return true
+        }
+        setSaveFeedback('Esame aggiunto al calendario. Conferma per aggiornare Dashboard e promemoria.')
+        return true
+      }}
+      busy={busy}
+      confirmed={session?.confirmed}
+    />
   } else if (panel?.kind === 'courses') {
     title = 'Appelli dei corsi'
     dialog = <div className="session-form">
@@ -193,9 +234,31 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
         {courseName(code)}{archivedCodes.has(code) ? ' (archiviato)' : ''}</button>)}
     </div>
   } else if (panel?.kind === 'course') {
-    title = 'Date e prove'
-    dialog = <SessionCourseEditor key={panel.code} draft={draft} settings={settings} courseCode={panel.code}
-      onSave={next => save(next)} busy={busy} confirmed={session?.confirmed} />
+    title = 'Modifica esame'
+    dialog = <SessionCourseEditor
+      key={panel.code}
+      draft={draft}
+      planId={plan.id}
+      today={today}
+      courseCode={panel.code}
+      settings={settings}
+      canSaveAndConfirm={draft.plans.length === 1}
+      onSave={async (next, options) => {
+        if (!await save(next, !options?.confirm)) return false
+        if (options?.confirm) {
+          const confirmedOk = await onApply({ type: 'confirm', sessionId: next.id, planId: plan.id })
+          closePanel()
+          setSaveFeedback(confirmedOk
+            ? 'Esame salvato e confermato per Dashboard e promemoria.'
+            : 'Esame salvato in bozza: controlla i dettagli prima di confermare.')
+          return true
+        }
+        setSaveFeedback('Esame salvato in bozza. Conferma per aggiornare Dashboard e promemoria.')
+        return true
+      }}
+      busy={busy}
+      confirmed={session?.confirmed}
+    />
   } else if (panel?.kind === 'included') {
     title = 'Corsi nel piano'
     dialog = <div className="session-form">
@@ -262,22 +325,30 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
         {collision && <p>Altre prove sono previste lo stesso giorno. Controlla gli orari.</p>}
         {locked && <p>Data mantenuta fissa nella proposta di spaziatura.</p>}
         <div className="session-actions">
-          <SessionMenu title="Azioni">
-            {!selected.has(exam.id) && !row.step.completed && !passed.has(row.step.id) && exam.date >= today && <button type="button" disabled={busy}
-              onClick={() => void updatePlan(chooseAppointment(draft, plan, exam.id), true)}>Scegli appello</button>}
-            {choice && selected.has(exam.id) && <>
-              <button type="button" disabled={busy} onClick={() => void updatePlan({ ...plan, choices: plan.choices.map(item =>
-                item === choice ? { ...item, locks: locked ? item.locks.filter(id => id !== exam.id) : [...item.locks, exam.id] } : item) })}>
-                {locked ? 'Sblocca data' : 'Blocca data'}
-              </button>
-              <button type="button" disabled={busy} onClick={() => void updatePlan({ ...plan, choices: plan.choices.map(item =>
-                item === choice ? { ...item, appointments: item.appointments.filter(id => id !== exam.id), locks: item.locks.filter(id => id !== exam.id) } : item) }, true)}>Togli dal piano</button>
-            </>}
-            <button type="button" onClick={() => setPanel({ kind: 'date', appointment: row.appointment })}>Modifica data ufficiale</button>
-            {attempts.some(attempt => attempt.exam.id === exam.id) &&
-              <button type="button" onClick={() => setPanel({ kind: 'outcomes', examId: exam.id })}>Aggiorna esito</button>}
-          </SessionMenu>
+          {!selected.has(exam.id) && !row.step.completed && !passed.has(row.step.id) && exam.date >= today && (
+            <button type="button" className="session-primary" disabled={busy}
+              onClick={() => void updatePlan(chooseAppointment(draft, plan, exam.id), true)}>Scegli questa data</button>
+          )}
+          <button type="button" className={selected.has(exam.id) ? 'session-primary' : undefined}
+            onClick={() => setPanel({ kind: 'course', code: row.course.code })}>Modifica appelli</button>
+          <button type="button" onClick={() => setPanel({ kind: 'date', appointment: row.appointment })}>Modifica data</button>
+          {choice && selected.has(exam.id) && (row.step.appointments.length > 1 || draft.plans.length > 1) && (
+            <button type="button" disabled={busy} onClick={() => void updatePlan({ ...plan, choices: plan.choices.map(item =>
+              item === choice ? { ...item, locks: locked ? item.locks.filter(id => id !== exam.id) : [...item.locks, exam.id] } : item) })}>
+              {locked ? 'Sblocca data' : 'Blocca data'}
+            </button>
+          )}
+          {choice?.pathId && (
+            <button type="button" disabled={busy} onClick={() => {
+              void updatePlan(postponeCourseInPlan(plan, row.course.code), true).then(ok => {
+                if (ok) setSaveFeedback(`${courseName(row.course.code)} escluso da questo piano (appelli conservati).`)
+              })
+            }}>Non sostenere in questa sessione</button>
+          )}
+          {attempts.some(attempt => attempt.exam.id === exam.id) &&
+            <button type="button" onClick={() => setPanel({ kind: 'outcomes', examId: exam.id })}>Aggiorna esito</button>}
         </div>
+        {choice?.pathId && <small className="session-hint">«Non sostenere in questa sessione» esclude il corso dal piano corrente senza cancellare le date inserite.</small>}
       </div>
     }
   } else if (panel?.kind === 'date') {
@@ -319,35 +390,65 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
       header={<>
         <h3 className="session-name">{draft.name}</h3>
         <div className="session-actions">
+          <button
+            type="button"
+            className={!canConfirm || draft.courses.length === 0 ? 'session-primary' : undefined}
+            disabled={busy}
+            onClick={() => { setSaveFeedback(''); setPanel({ kind: 'addExam' }) }}
+          >
+            + Aggiungi esame
+          </button>
           {archive.sessions.length > 1 && <select aria-label="Sessione visualizzata" value={draft.id} onChange={event => {
             setSelectedSessionId(event.target.value); setSelectedPlanId('')
           }}>
             {archive.sessions.map(row => <option key={row.draft.id} value={row.draft.id}>{row.draft.name}</option>)}
           </select>}
-          <select aria-label="Piano visualizzato" value={plan.id} onChange={event => setSelectedPlanId(event.target.value)}>
+          {draft.plans.length > 1 && <select aria-label="Piano visualizzato" value={plan.id} onChange={event => setSelectedPlanId(event.target.value)}>
             {draft.plans.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </select>
-          <span role="status">{busy ? 'Salvataggio…' : isConfirmed ? canConfirm ? 'Bozza da confermare' : 'Piano confermato' : 'Piano alternativo'}</span>
+          </select>}
+          <span role="status">
+            {busy
+              ? 'Salvataggio…'
+              : !session?.confirmed
+                ? 'Bozza — conferma per Dashboard'
+                : isConfirmed
+                  ? canConfirm ? 'Modifiche da confermare' : 'Piano confermato'
+                  : 'Piano alternativo'}
+          </span>
           <button type="button" onClick={() => setPanel({ kind: 'daysOff' })}>Giorni liberi</button>
           {onOpenExternalStudy && <button type="button" onClick={onOpenExternalStudy}>Studio su tablet / libro</button>}
-          <SessionMenu title="Esami">
-            <button type="button" onClick={() => setPanel({ kind: 'courses' })}>Aggiungi o modifica appelli</button>
-            <button type="button" onClick={() => setPanel({ kind: 'included' })}>Gestisci corsi nel piano</button>
-            <button type="button" onClick={() => setPanel({ kind: 'outcomes' })}>Aggiorna esiti</button>
-          </SessionMenu>
-          <SessionMenu title="Piano">
-            {session && <button type="button" disabled={busy} onClick={() =>
+          {attempts.length > 0 && <button type="button" onClick={() => setPanel({ kind: 'outcomes' })}>Esiti</button>}
+          <SessionMenu title="Opzioni">
+            <button type="button" onClick={() => setPanel({ kind: 'courses' })}>Modifica appelli per corso</button>
+            {draft.courses.length > 0 && <button type="button" onClick={() => setPanel({ kind: 'included' })}>Corsi inclusi / rimandati</button>}
+            {session && draft.courses.length > 0 && <button type="button" disabled={busy} onClick={() =>
               setPanel({ kind: 'spacing', request: { session, plan, today }, revision: archive.revision })}>Distanza gli esami</button>}
-            <button type="button" onClick={() => startPlan('newPlan')}>Nuovo piano</button>
+            <button type="button" onClick={() => startPlan('newPlan')}>Nuovo piano alternativo</button>
             <button type="button" onClick={() => startPlan('copy')}>Duplica piano</button>
             <button type="button" onClick={() => startPlan('rename')}>Rinomina piano</button>
-            <button type="button" disabled={draft.plans.length < 2 || session?.confirmed?.planId === plan.id}
-              onClick={() => setPanel({ kind: 'delete' })}>Elimina piano</button>
+            {draft.plans.length > 1 && <button type="button" disabled={session?.confirmed?.planId === plan.id}
+              onClick={() => setPanel({ kind: 'delete' })}>Elimina piano</button>}
             <button type="button" onClick={() => setPanel({ kind: 'setup' })}>Periodo e indisponibilità</button>
             <button type="button" onClick={create}>Nuova sessione</button>
           </SessionMenu>
-          {canConfirm && <button type="button" className="session-primary" disabled={busy} onClick={() => setPanel({ kind: 'confirm' })}>Conferma piano</button>}
+          {canConfirm && draft.courses.length > 0 && <button type="button" className="session-primary" disabled={busy} onClick={() => setPanel({ kind: 'confirm' })}>Conferma piano</button>}
         </div>
+        {saveFeedback && (
+          <div className="session-feedback-banner" role="status">
+            <span>{saveFeedback}</span>
+            {canConfirm && problems.length === 0 && (
+              <button type="button" className="session-primary" disabled={busy} onClick={() => {
+                void onApply({ type: 'confirm', sessionId: draft.id, planId: plan.id }).then(ok => {
+                  if (ok) setSaveFeedback('Calendario confermato per Dashboard e promemoria.')
+                })
+              }}>Conferma ora</button>
+            )}
+            <button type="button" aria-label="Chiudi messaggio" onClick={() => setSaveFeedback('')}>×</button>
+          </div>
+        )}
+        {draft.courses.length === 0 && (
+          <p className="session-hint">Nessun esame inserito: clicca «+ Aggiungi esame» per iniziare.</p>
+        )}
         {error && <p className="session-error" role="alert">{error}</p>}
       </>} />
     <SessionNotes />

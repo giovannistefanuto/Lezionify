@@ -4,7 +4,21 @@ import { markdownSections, type SectionRevisionPreview } from '../../shared/sect
 import { MarkdownViewer } from './MarkdownViewer'
 import { useModalFocus } from '../hooks/useModalFocus'
 
-export function SectionRegenerator({ lectureId, markdown, english, disabled }: { lectureId: string; markdown: string; english: boolean; disabled: boolean }) {
+export function SectionRegenerator({
+  lectureId,
+  markdown,
+  english,
+  disabled,
+  hideTrigger = false,
+  openRequestToken = 0
+}: {
+  lectureId: string
+  markdown: string
+  english: boolean
+  disabled: boolean
+  hideTrigger?: boolean
+  openRequestToken?: number
+}) {
   const [open, setOpen] = useState(false)
   const [start, setStart] = useState(0)
   const [instructions, setInstructions] = useState('Riscrivi in modo più chiaro e dettagliato.')
@@ -12,6 +26,7 @@ export function SectionRegenerator({ lectureId, markdown, english, disabled }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef<HTMLElement>(null)
+  const lastRequestToken = useRef(openRequestToken)
   useModalFocus(dialog, open)
   useEffect(() => {
     if (!open || busy) return
@@ -20,6 +35,15 @@ export function SectionRegenerator({ lectureId, markdown, english, disabled }: {
     return () => window.removeEventListener('keydown', escape, true)
   }, [open, busy])
   const sections = markdownSections(markdown)
+  useEffect(() => {
+    if (openRequestToken <= lastRequestToken.current) return
+    lastRequestToken.current = openRequestToken
+    if (disabled || english || !sections.length) return
+    setStart(sections.find(section => section.level > 1)?.start ?? sections[0].start)
+    setPreview(null)
+    setError('')
+    setOpen(true)
+  }, [openRequestToken, disabled, english, sections])
   const changed = (content: string) => {
     window.dispatchEvent(new CustomEvent('lecture-section-revised', { detail: { id: lectureId, markdown: content } }))
     setOpen(false); setPreview(null)
@@ -30,7 +54,7 @@ export function SectionRegenerator({ lectureId, markdown, english, disabled }: {
     finally { setBusy(false) }
   }
   return <>
-    <button type="button" disabled={disabled || english || !sections.length} title={english ? 'Passa alla versione italiana per rigenerare una sezione.' : 'Rigenera una sezione dalla trascrizione'} onClick={() => { setStart(sections.find(section => section.level > 1)?.start ?? sections[0].start); setPreview(null); setError(''); setOpen(true) }}>Rigenera sezione</button>
+    {!hideTrigger && <button type="button" disabled={disabled || english || !sections.length} title={english ? 'Passa alla versione italiana per rigenerare una sezione.' : 'Rigenera una sezione dalla trascrizione'} onClick={() => { setStart(sections.find(section => section.level > 1)?.start ?? sections[0].start); setPreview(null); setError(''); setOpen(true) }}>Rigenera sezione</button>}
     {open && createPortal(<div className="modal-overlay section-revision-backdrop"><section ref={dialog} tabIndex={-1} className="modal-content section-revision-dialog" role="dialog" aria-modal="true" aria-label="Rigenera sezione">
       <h2>Rigenera una sezione italiana</h2>
       <p>Invierai a Gemini la trascrizione completa, la sezione e le istruzioni. Il collegamento con il tratto originale non è certo: il modello riceve tutta la fonte, entro 1 MB. Audio e trascrizione restano invariati.</p>

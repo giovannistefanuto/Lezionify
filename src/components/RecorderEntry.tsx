@@ -43,7 +43,7 @@ export function RecorderEntry(props: {
         <div className="recorder-options">
           <button className="recorder-option" onClick={() => setMode('repeat')}>
             <span aria-hidden="true">↻</span>
-            <strong>RIPETERE</strong>
+            <strong>Ripasso (RIPETERE)</strong>
             <p>
               Elabora automaticamente l’ultimo audio e confronta il tuo
               ragionamento con gli appunti.

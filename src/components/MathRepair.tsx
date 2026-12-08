@@ -5,20 +5,32 @@ export function MathRepairControl({
   lectureId,
   language,
   disabled,
-  onUpdated
+  onUpdated,
+  hideButton = false,
+  triggerToken = 0,
+  onBusyChange
 }: {
   lectureId: string
   language: Language
   disabled: boolean
   onUpdated?: (markdown: string, language?: Language) => void
+  hideButton?: boolean
+  triggerToken?: number
+  onBusyChange?: (busy: boolean) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const updated = useRef(onUpdated)
   updated.current = onUpdated
+  const busyChangeRef = useRef(onBusyChange)
+  busyChangeRef.current = onBusyChange
   const seen = useRef('')
   const epoch = useRef(0)
+  const lastTriggerToken = useRef(triggerToken)
+  useEffect(() => {
+    busyChangeRef.current?.(busy)
+  }, [busy])
   useEffect(() => {
     let active = true
     const version = ++epoch.current
@@ -66,46 +78,62 @@ export function MathRepairControl({
       clearInterval(timer)
     }
   }, [lectureId, language])
+  const runRepair = () => {
+    if (disabled || busy || !window.archive.repairLectureMath) return
+    const token = epoch.current
+    setBusy(true)
+    setError('')
+    setMessage('Controllo formule…')
+    void window.archive
+      .repairLectureMath(lectureId, language)
+      .then((result) => {
+        if (token !== epoch.current) return
+        if (!result.success) {
+          setMessage('')
+          setError(result.error || 'Riparazione non completata.')
+        } else {
+          if (result.markdown !== undefined)
+            updated.current?.(result.markdown, language)
+          setMessage(
+            result.changed
+              ? `${result.changed} formule corrette. Versione precedente conservata.`
+              : 'Nessun errore KaTeX rilevato: nessuna chiamata Gemini.'
+          )
+        }
+      })
+      .catch(() => {
+        if (token === epoch.current) {
+          setMessage('')
+          setError('Riparazione non riuscita. Riprova.')
+        }
+      })
+      .finally(() => {
+        if (token === epoch.current) setBusy(false)
+      })
+  }
+
+  const runRepairRef = useRef(runRepair)
+  runRepairRef.current = runRepair
+
+  useEffect(() => {
+    if (triggerToken <= lastTriggerToken.current) return
+    lastTriggerToken.current = triggerToken
+    runRepairRef.current()
+  }, [triggerToken])
+
+  if (hideButton && !message && !error) return null
+
   return (
     <div className="math-repair-control">
-      <button
-        type="button"
-        disabled={disabled || busy || !window.archive.repairLectureMath}
-        onClick={() => {
-          const token = epoch.current
-          setBusy(true)
-          setError('')
-          setMessage('Controllo formule…')
-          void window.archive
-            .repairLectureMath(lectureId, language)
-            .then((result) => {
-              if (token !== epoch.current) return
-              if (!result.success) {
-                setMessage('')
-                setError(result.error || 'Riparazione non completata.')
-              } else {
-                if (result.markdown !== undefined)
-                  updated.current?.(result.markdown, language)
-                setMessage(
-                  result.changed
-                    ? `${result.changed} formule corrette. Versione precedente conservata.`
-                    : 'Nessun errore KaTeX rilevato: nessuna chiamata Gemini.'
-                )
-              }
-            })
-            .catch(() => {
-              if (token === epoch.current) {
-                setMessage('')
-                setError('Riparazione non riuscita. Riprova.')
-              }
-            })
-            .finally(() => {
-              if (token === epoch.current) setBusy(false)
-            })
-        }}
-      >
-        {busy ? 'Correzione in corso…' : 'Correggi formule con Gemini'}
-      </button>
+      {!hideButton && (
+        <button
+          type="button"
+          disabled={disabled || busy || !window.archive.repairLectureMath}
+          onClick={runRepair}
+        >
+          {busy ? 'Correzione in corso…' : 'Correggi formule con Gemini'}
+        </button>
+      )}
       {message && <small role="status">{message}</small>}
       {error && <small role="alert">{error}</small>}
     </div>

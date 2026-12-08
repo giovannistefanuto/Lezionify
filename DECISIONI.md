@@ -7394,3 +7394,36 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna dipendenza o chiamata AI. Storico precedente e lettore conservati. Errore mantiene pannello aperto; Si e No disponibili anche in pausa. Nessuna release, installer o incremento di versione come richiesto.
 - **Follow-up:** Verifiche unitarie, React Electron, tipi e lint; rapporto docs/quality/tablet-memo-2026-12-08.md. Distribuzione rinviata a richiesta successiva.
 - **File coinvolti:** electron/main/externalStudy.ts, electron/main/archive.ts, shared/externalStudy.ts, src/components/ExternalStudy.tsx, src/components/externalStudy.css, src/hooks/useQuickCapture.ts, src/App.tsx, tests/unit/december6Features.test.ts, tests/unit/archive.test.ts, tests/integration/december4Scenarios.browser.tsx, tests/integration/december6Scenarios.browser.tsx, STRUTTURA_PROGETTO.md, docs/quality/tablet-memo-2026-12-08.md
+
+## D-0672 — Verifica futura dei test utili attivi ed eseguiti
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** backlog
+- **Decisione:** Registrare la voce 174 in fondo alla coda LISTA_ORDINE, posizione 121, con il comando originale di controllo dei test eseguiti e di recupero dei test utili eventualmente disattivati. Esecuzione rinviata, senza iniziare ora.
+- **Motivazione:** L utente chiede esplicitamente di conservare il comando nelle cose da fare prima o poi, senza avviare il lavoro.
+- **Impatto:** Sola documentazione. Ordine precedente preservato, nessuna modifica a test, runner, CI o binari e nessuna release.
+- **Follow-up:** Quando verra affrontata la voce, confrontare storico e runner, valutare utilita dei test esclusi e diagnosticare i fallimenti dei test utili riattivati. Se tutto e gia attivo non apportare modifiche superflue.
+- **File coinvolti:** docs/product/idee-future-2026-10-13.md, DECISIONI.md
+
+## D-0673 — Salvataggio delle dieci priorita UI UX aggiornate
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** documentazione-ux
+- **Decisione:** Conservare la top 10 UI UX rivalutata l 8 dicembre in docs/quality/priorita-ux-ui-2026-12-08.md, con rimando dalla voce 128 e dall indice documenti. Mantenere separati i rilievi storici gia affrontati e le proposte future.
+- **Motivazione:** L utente chiede di salvare la lista presentata in chat dopo il confronto con l audit del 21 ottobre e le funzioni correnti.
+- **Impatto:** Sola documentazione. Nessuna implementazione, modifica all ordine LISTA_ORDINE o release. Conservata anche la precedente voce 174 sul controllo futuro dei test.
+- **Follow-up:** Usare la lista come riferimento quando verra autorizzato il lavoro UI UX; validare le proposte e segnare il completamento soltanto dopo implementazione e verifiche.
+- **File coinvolti:** docs/quality/priorita-ux-ui-2026-12-08.md, docs/README.md, docs/product/idee-future-2026-10-13.md, DECISIONI.md
+
+## D-0674 — Implementazione prime cinque priorita UI UX e preparazione Windows 0.14.0
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** ui-ux-release
+- **Decisione:** Implementate le prime cinque priorita della lista dell 8 dicembre (Sessione semplificata con aggiunta diretta esami e esclusione pulita, Riprendi lo studio in Home con persistenza locale LRU, distinzione visiva materiale pronto vs stato studio in elenco, barre Focus alleggerite con menu Altro e tre zoom etichettati, navigazione per attivita con Tablet/libro, Ripasso e Consulta il corso) e adottata la versione 0.14.0 MINOR per la release Windows.
+- **Motivazione:** Conferma esplicita dell utente sulle scelte proposte; nessuna modifica distruttiva a dati, IPC o dipendenze; le nuove funzioni utente richiedono incremento MINOR e gate completo.
+- **Impatto:** Solo renderer e preferenze locali localStorage per la cronologia di ripresa; retrocompatibilita completa con archivi Sessione, RIPETERE e posizioni di lettura. Aggiornati test unitari, Electron e note 0.14.0.
+- **Follow-up:** Completare release:local, commit/push sorgenti, bozza e pubblicazione verificata v0.14.0 su GitHub.
+- **File coinvolti:** src/utils/lectureRowStatus.ts, src/utils/lastStudy.ts, src/components/ResumeStudyCard.tsx, src/components/LectureList.tsx, src/components/FocusSecondaryMenu.tsx, src/components/FocusWorkspace.tsx, src/components/FocusPdfViewer.tsx, src/components/QnaSidebar.tsx, src/components/LectureDrawer.tsx, src/components/SectionRegenerator.tsx, src/components/MathRepair.tsx, src/hooks/useFocusModeController.ts, src/components/Sidebar.tsx, src/components/RecorderEntry.tsx, src/components/sessione/editSessionDraft.ts, src/components/sessione/SessionCourseEditor.tsx, src/components/sessione/SessionWorkspace.tsx, src/components/sessione/SessionSettingsForm.tsx, src/App.tsx, src/styles.css, package.json, package-lock.json, electron-builder.yml, docs/releases/0.14.0.md, docs/quality/priorita-ux-ui-2026-12-08.md, STRUTTURA_PROGETTO.md

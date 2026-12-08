@@ -76,6 +76,7 @@ soltanto dopo implementazione e verifiche pertinenti.
 | 118. [x] | Q&A interrompe e riaccoda il background, ripresa dopo tre minuti | 171 | Preemption, ordine, rinnovo attesa, quote condivise e cancellazione. |
 | 119. [x] | Pulsante pausa Home più piccolo e discreto | 172 | Conservare accessibilità e durate. |
 | 120. [x] | Widget Android: periodi correnti anche da cache offline | 173 | Cambio giorno, lunedì, mese e anno; lezioni rimanenti invariate. |
+| 121. [ ] | Verificare che tutti i test utili siano ancora attivi ed eseguiti | 174 | Da fare prima o poi: confrontare inventario, storico e runner; recuperare test disattivati utili e diagnosticare eventuali fallimenti. |
 
 **Richieste del 23 novembre:** l'utente autorizza unicamente 169–173,
 con chiarimenti confermati, collaudi e nuova release. Non è LISTA_ORDINE.
@@ -315,6 +316,10 @@ fatto certo dalla sola posizione.
 - Partire dal report UX/UI del 21 ottobre e dalle correzioni già concluse;
   verificare lo stato attuale con evidenze visive e dare priorità ai problemi
   concreti prima delle modifiche. La nuova richiesta è più ampia dei rilievi storici.
+
+Rivalutazione salvata l'8 dicembre: [dieci priorità UI/UX aggiornate](../quality/priorita-ux-ui-2026-12-08.md).
+La lista conserva l'ordine per beneficio stimato discusso con l'utente;
+non cambia l'ordine di questa coda e non avvia automaticamente gli interventi.
 
 ### 129. Controllare gli aggiornamenti GitHub e aggiornare con un pulsante
 
@@ -858,6 +863,29 @@ dell'alimentazione. Implementata e collaudata per la 0.4.0 (D-0588).
 ### 173. Widget Android con periodi correnti
 
 - [x] Calcolare oggi, settimana da lunedì e mese sulla data corrente anche senza nuovi dati. Conservare quanto noto nel periodo corrente e i conteggi delle lezioni rimanenti; mantenere la data dell'ultimo snapshot.
+
+## Richiesta dell'8 dicembre 2026 — da fare prima o poi
+
+### 174. Controllare che tutti i test utili siano ancora attivi ed eseguiti
+
+**Stato:** da fare in futuro, senza avvio immediato. Aggiunta in fondo alla
+coda, mantenendo invariato l'ordine delle attività precedenti.
+
+Comando originale dell'utente:
+
+> Controlla se stai effettivamente controllando TUTTI i test che avevi fatto, e se ne hai "spenti" per sbaglio alcuni vai a controllare se sono utili, se lo sono attivali e se non passano controlla perchè. se già cosi chill.
+
+- [ ] Confrontare test esistenti e storici con quelli effettivamente eseguiti
+  dai runner, dal gate locale e dalla CI, includendo esclusioni e test disattivati.
+- [ ] Valutare l'utilità dei test eventualmente spenti o rimasti fuori dai runner;
+  riattivare quelli utili e indagare la causa se non passano, senza indebolire
+  le asserzioni per ottenere un esito verde.
+- [ ] Se tutti i test utili sono già attivi ed eseguiti, documentare la verifica
+  senza introdurre modifiche superflue.
+
+Riutilizzare `tools/audit_test_inventory.cjs` e `npm run test:inventory` come
+punto di partenza, verificandone anche i limiti rispetto allo storico Git.
+La registrazione di questa voce non costituisce esecuzione del controllo.
 
 ## Descrizioni delle attività sospese
 

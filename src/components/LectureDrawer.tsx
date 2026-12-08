@@ -27,6 +27,8 @@ import { LectureRecordingTimes } from './LectureRecordingTimes'
 import { LectureStudyTime } from './LectureStudyTime'
 import { FocusLockModal } from './FocusLockModal'
 import { SectionRegenerator } from './SectionRegenerator'
+import { FocusSecondaryMenu } from './FocusSecondaryMenu'
+import { markdownSections } from '../../shared/sectionRevision'
 import { PauseTimerOverlay } from './PauseTimerOverlay'
 import { FocusReminders } from './FocusReminders'
 import { TranscriptPanel } from './TranscriptPanel'
@@ -113,6 +115,7 @@ interface LectureDrawerProps {
     { label: string; icon: string; className: string }
   >
   activeLanguage?: 'it' | 'en'
+  autoFocusToken?: number
   onToggleLanguage?: (lang: 'it' | 'en') => void
   markdownEnText?: string | null
   isTranslating?: boolean
@@ -168,6 +171,7 @@ export function LectureDrawer({
   formatFileSize,
   studyStatusLabels,
   activeLanguage = 'it',
+  autoFocusToken = 0,
   onToggleLanguage,
   markdownEnText,
   isTranslating = false,
@@ -255,6 +259,7 @@ export function LectureDrawer({
   }, [selectedLecture, allLectures])
 
   const keepFocusOnNextLectureRef = React.useRef(false)
+  const lastHandledAutoFocusRef = React.useRef(0)
 
   // Reset dello stato full screen e search al cambio di lezione (tranne quando si avanza in Focus Mode)
   useEffect(() => {
@@ -267,13 +272,22 @@ export function LectureDrawer({
       setIsQnaSidebarOpen(false)
       return
     }
+    if (autoFocusToken > lastHandledAutoFocusRef.current) {
+      lastHandledAutoFocusRef.current = autoFocusToken
+      setIsFullScreen(true)
+      setShowRegenerateConfirm(false)
+      setShowTechDetails(false)
+      setFabStyle(null)
+      setIsQnaSidebarOpen(false)
+      return
+    }
 
     setIsFullScreen(false)
     setShowRegenerateConfirm(false)
     setShowTechDetails(false)
     setFabStyle(null)
     setIsQnaSidebarOpen(false)
-  }, [selectedLecture?.id])
+  }, [selectedLecture?.id, autoFocusToken])
 
   const handleCompleteAndAdvance = React.useCallback(
     async (inFocus = false) => {
@@ -323,6 +337,9 @@ export function LectureDrawer({
   }
   const [isQnaComposing, setIsQnaComposing] = useState(false)
   const [slideSelectionRequest, setSlideSelectionRequest] = useState(0)
+  const [sectionRegeneratorToken, setSectionRegeneratorToken] = useState(0)
+  const [mathRepairToken, setMathRepairToken] = useState(0)
+  const [mathRepairBusy, setMathRepairBusy] = useState(false)
 
   const {
     threads,
@@ -727,12 +744,6 @@ export function LectureDrawer({
                 <InlineMathTitle text={lectureTitle(selectedLecture, effectiveLanguage, currentMarkdown) || selectedLecture.sourceAudioFileName} />
               </span>
               <span
-                ref={zoomLabelRef}
-                className="focus-zoom-level"
-              >
-                {Math.round(zoomLevelRef.current * 100)}%
-              </span>
-              <span
                 className={`focus-timer-subtle${isPaused ? ' is-paused' : ''}`}
                 title={
                   isPaused
@@ -759,8 +770,6 @@ export function LectureDrawer({
               <FocusReminders />
               <FocusScreenshotButton />
               {highlightError && <small role="alert">{highlightError}</small>}
-              <SectionRegenerator key={selectedLecture.id} lectureId={selectedLecture.id} markdown={markdownText ?? ''} english={effectiveLanguage === 'en'} disabled={isGenerating || isTranscribing || isTranslating} />
-              {selectedLecture.markdownEnNeedsUpdate && <small>ENG da aggiornare</small>}
               {renderLanguageToggle()}
               <button
                 className={`focus-highlighter-btn ${isHighlightMode && annotationStyle === 'highlight' ? 'active' : ''}`}
@@ -800,11 +809,34 @@ export function LectureDrawer({
               </button>
             </div>
           </div>
+          <SectionRegenerator
+            key={selectedLecture.id}
+            lectureId={selectedLecture.id}
+            markdown={markdownText ?? ''}
+            english={effectiveLanguage === 'en'}
+            disabled={isGenerating || isTranscribing || isTranslating}
+            hideTrigger
+            openRequestToken={sectionRegeneratorToken}
+          />
           <FocusWorkspace lectureId={selectedLecture.id} onTextZoom={changeTextZoom} textZoom={textZoom}
             qnaButton={<button type="button" className="secondary-button small" onClick={reopenQna} aria-label="Apri domande Q&A">Q&amp;A · {threads.length}</button>}
             slideSelectionRequest={slideSelectionRequest}
             canSelectSlides={isQnaSidebarOpen && isQnaComposing}
             exportRequest={{ kind: 'lecture', lectureId: selectedLecture.id, language: effectiveLanguage }}
+            secondaryMenu={
+              <FocusSecondaryMenu
+                exportRequest={{ kind: 'lecture', lectureId: selectedLecture.id, language: effectiveLanguage }}
+                canRegenerateSection={!(isGenerating || isTranscribing || isTranslating) && effectiveLanguage !== 'en' && markdownSections(markdownText ?? '').length > 0}
+                regenerateSectionTitle={effectiveLanguage === 'en' ? 'Passa alla versione italiana per rigenerare una sezione.' : 'Rigenera una sezione dalla trascrizione'}
+                onRegenerateSection={() => setSectionRegeneratorToken((token) => token + 1)}
+                canRepairMath={!(isGenerating || isTranscribing || isTranslating) && Boolean(window.archive?.repairLectureMath)}
+                mathBusy={mathRepairBusy}
+                onRepairMath={() => setMathRepairToken((token) => token + 1)}
+                needsEngUpdate={Boolean(selectedLecture.markdownEnNeedsUpdate)}
+                canUpdateEng={Boolean(onTranslateLectureNotes) && !isTranslating}
+                onUpdateEng={onTranslateLectureNotes}
+              />
+            }
             onCloseQna={() => setIsQnaSidebarOpen(false)}
             onAttachPages={async images => {
               const threadId = activeThreadId ?? await createThread('Slide selezionate', '', 'Slide del PDF')
@@ -830,7 +862,15 @@ export function LectureDrawer({
               aria-label="Testo della lezione: scorri o usa Ctrl e rotella per lo zoom"
               onMouseUp={handleMouseUp}
             >
-              <MathRepairControl lectureId={selectedLecture.id} language={effectiveLanguage} disabled={isGenerating || isTranscribing || isTranslating} onUpdated={onRecoveryUpdated} />
+              <MathRepairControl
+                lectureId={selectedLecture.id}
+                language={effectiveLanguage}
+                disabled={isGenerating || isTranscribing || isTranslating}
+                onUpdated={onRecoveryUpdated}
+                hideButton
+                triggerToken={mathRepairToken}
+                onBusyChange={setMathRepairBusy}
+              />
               <div className="focus-text-document" style={{ zoom: textZoom }}>
               <MarkdownViewer
                 content={currentMarkdown ?? ''}

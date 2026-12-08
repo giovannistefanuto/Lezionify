@@ -91,8 +91,7 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     await act(async()=>ipc.invoke('nov27-screenshot-escape')); await wait()
     check(examDialog.open && !document.querySelector('.quick-capture-backdrop'),'Escape must close only Memo over exam dialog')
     await render(<App />); await wait(250)
-    await click(document.querySelector('.sidebar-tools summary'))
-    await click(button('Studio su tablet / libro'))
+    await click(control('Studio su tablet / libro'))
     const tabletDialog = document.querySelector<HTMLDialogElement>('.external-study-focus:modal')!
     check(tabletDialog,'Tablet native dialog must open')
     await act(async()=>tabletDialog.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
@@ -104,7 +103,7 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     check(tabletDialog.open && !document.querySelector('.quick-capture-backdrop'),'Escape must preserve tablet timer')
     await click(button('Riduci'))
     await click(control('Apri Memo')); check(!document.querySelector('.session-overlay[open]'),'Memo must close Sessione')
-    await click(control('Apri RAG')); check(!document.querySelector('.memo-page') && document.querySelector('.course-chat-overlay'),'RAG must replace Memo')
+    await click(control('Consulta il corso')); check(!document.querySelector('.memo-page') && document.querySelector('.course-chat-overlay'),'RAG must replace Memo')
     await click(control('Apri registratore USB')); check(!document.querySelector('.course-chat-overlay') && document.querySelector('.recorder-choice'),'Audio must replace RAG')
     await click(control('Fai una pausa')); check(!document.querySelector('.recorder-choice') && document.querySelector('.home-pause-card'),'Pause must replace Audio')
     const memoControl=control('Apri Memo')!
@@ -117,7 +116,7 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     check(!document.querySelector('.log-viewer-modal-content') && document.querySelector('.settings-modal-overlay'),'Settings must replace Log')
     await click(control('Apri Sessione')); check(!document.querySelector('.settings-modal-overlay'),'Sessione must close Settings')
     const destinations = [
-      ['Apri Memo','.memo-page'], ['Apri Sessione','.session-overlay[open]'], ['Apri RAG','.course-chat-overlay'],
+      ['Apri Memo','.memo-page'], ['Apri Sessione','.session-overlay[open]'], ['Consulta il corso','.course-chat-overlay'],
       ['Apri registratore USB','.recorder-choice'], ['Fai una pausa','.home-pause-card'],
       ['Apri log di sistema','.log-viewer-modal-content'], ['Apri impostazioni','.settings-modal-overlay']
     ]

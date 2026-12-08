@@ -73,6 +73,7 @@ confronto con appunti personali Markdown/TXT, archivio locale e ripresa.
 ## Qualità
 
 - [Audit UX/UI del 21 ottobre](quality/audit-ux-ui-2026-10-21.md): evidenze, priorità e limiti; tutti i 13 rilievi implementati e collaudati il 22 ottobre, con limite esplicito sulla prova NVDA.
+- [Dieci priorità UI/UX dell'8 dicembre](quality/priorita-ux-ui-2026-12-08.md): rivalutazione dopo le nuove funzioni, lista ordinata per beneficio stimato e conservata per lavoro futuro, senza avvio dell'implementazione.
 - [Pubblicazione GitHub del 19 ottobre](quality/pubblicazione-github-2026-10-19.md): perimetro pubblicato, esclusioni locali, verifiche e limiti.
 - [Integrità ENG: diagnosi e correzioni](quality/integrita-eng-indagine-2026-10-19.md): piano della prosa, conservazione di formule e codice, ripristino Mermaid e collaudi.
 

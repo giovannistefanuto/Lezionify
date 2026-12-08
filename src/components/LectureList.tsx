@@ -13,8 +13,10 @@ import { formatCourseDisplayName } from '../utils/courseFormat'
 import { courseColor } from '../utils/courseColor'
 import { PdfExportButton } from './PdfExportButton'
 import { LectureTitleEditor } from './LectureTitleEditor'
+import { describeLectureMaterial, describeLectureStudy } from '../utils/lectureRowStatus'
 
 interface LectureListProps {
+  resumeBanner?: React.ReactNode
   search?: React.ReactNode
   selectedCourse: string
   isArchivedCourse?: boolean
@@ -80,6 +82,7 @@ function lectureDisplayTitle(
 }
 
 export function LectureList({
+  resumeBanner,
   search,
   selectedCourse,
   isArchivedCourse = false,
@@ -211,61 +214,6 @@ export function LectureList({
     [onSelectLecture]
   )
 
-  // Study status uses both color and a distinct progress symbol.
-  const studyBadge = (status: string) => {
-    switch (status) {
-      case 'completata':
-        return {
-          cls: 'badge-done',
-          label: 'Completata'
-        }
-      case 'in-corso':
-        return {
-          cls: 'badge-inprogress',
-          label: 'In corso'
-        }
-      default:
-        return {
-          cls: 'badge-todo',
-          label: 'Da studiare'
-        }
-    }
-  }
-
-  // Pipeline status label with informative tooltips
-  const pipelineLabel = (lecture: Lecture) => {
-    if (lecture.missingAudio)
-      return {
-        text: 'Audio mancante',
-        cls: 'pipeline-error',
-        tooltip: 'Il file audio originale non è presente nella cartella locale'
-      }
-    if (lecture.markdownFileName && lecture.markdownEnFileName)
-      return {
-        text: 'IT/ENG',
-        cls: 'pipeline-md',
-        tooltip:
-          'Dispensa didattica bilingue (Italiano + Inglese con formule LaTeX)'
-      }
-    if (lecture.markdownFileName)
-      return {
-        text: 'IT',
-        cls: 'pipeline-md',
-        tooltip: 'Dispensa didattica AI (Italiano) con formule LaTeX'
-      }
-    if (lecture.status === 'transcript-available')
-      return {
-        text: 'TXT',
-        cls: 'pipeline-txt',
-        tooltip: 'Trascrizione grezza pronta per generare la dispensa'
-      }
-    return {
-      text: 'Audio',
-      cls: 'pipeline-audio',
-      tooltip: 'File audio senza trascrizione'
-    }
-  }
-
   return (
     <section className="content">
       <header className="content-header-clean">
@@ -356,6 +304,7 @@ export function LectureList({
           </div>
         </div>
       </header>
+      {resumeBanner}
       {search}
 
       {pipelineStatus && (
@@ -464,8 +413,8 @@ export function LectureList({
         ) : (
           <div className="lecture-list-clean">
             {visibleLectures.map((lecture) => {
-              const badge = studyBadge(lecture.studyStatus)
-              const pipeline = pipelineLabel(lecture)
+              const study = describeLectureStudy(lecture.studyStatus)
+              const material = describeLectureMaterial(lecture)
               const mainHeading =
                 lecture.title?.trim() ||
                 lectureDisplayTitle(lecture, formatDate)
@@ -530,28 +479,40 @@ export function LectureList({
                   </div>
 
                   <div className="row-right">
-                    {/* Pipeline & study status badges with tooltips */}
-                    <span
-                      className={`pipeline-badge ${pipeline.cls}`}
-                      title={pipeline.tooltip}
-                    >
-                      {pipeline.text}
-                    </span>
-                    <span
-                      className={`study-status-dot ${badge.cls}`}
-                      title={`Stato di studio: ${badge.label}`}
-                      aria-label={`Stato: ${badge.label}`}
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        {lecture.studyStatus === 'in-corso' && (
-                          <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
-                        )}
-                        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.4" />
-                        {lecture.studyStatus === 'completata' && (
-                          <path d="m7.5 12 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                        )}
-                      </svg>
-                    </span>
+                    {/* Material availability vs study progress kept visually distinct */}
+                    <div className="lecture-material-status">
+                      <span
+                        className={`pipeline-badge ${material.cls}`}
+                        title={material.tooltip}
+                      >
+                        {material.code}
+                      </span>
+                      {material.note && (
+                        <span className={`material-status-note ${material.cls}`}>
+                          {material.note}
+                        </span>
+                      )}
+                    </div>
+                    <div className={`lecture-study-pill ${study.cls}`} title={study.tooltip}>
+                      <span
+                        className={`study-status-dot ${study.cls}`}
+                        title={study.tooltip}
+                        aria-label={study.accessibleLabel}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          {lecture.studyStatus === 'in-corso' && (
+                            <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
+                          )}
+                          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.4" />
+                          {lecture.studyStatus === 'completata' && (
+                            <path d="m7.5 12 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                          )}
+                        </svg>
+                      </span>
+                      <span className="study-status-label" aria-hidden="true">
+                        {study.visibleLabel}
+                      </span>
+                    </div>
                   </div>
                 </article>
               )

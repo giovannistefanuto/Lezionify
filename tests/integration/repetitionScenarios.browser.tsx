@@ -183,7 +183,7 @@ export async function runRepetitionScenarios(root: Root, api: any) {
     const repeatButton = [
       ...document.querySelectorAll<HTMLButtonElement>('button')
     ].find(
-      (button) => button.querySelector('strong')?.textContent === 'RIPETERE'
+      (button) => button.querySelector('strong')?.textContent?.includes('RIPETERE')
     )!
     await act(async () => repeatButton.click())
     await wait()
