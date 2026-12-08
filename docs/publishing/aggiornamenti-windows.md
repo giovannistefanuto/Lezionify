@@ -1,5 +1,43 @@
 # Aggiornamenti Windows
 
+## Windows 0.15.0 — 8 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.15.0),
+commit dei binari `a3af57ab296f6afa2933aa130ede2d46a1126b72` presente su `origin/main`.
+Completate le restanti cinque priorità UI/UX dell’8 dicembre (pipeline archivio
+action-first con esiti disambiguati e recuperi diretti; materiali del corso con
+`Aggiungi materiale` + `Scatola esami`, `Materiali da controllare` condizionale
+e sezione avanzata collassabile; Impostazioni suddivise in `AI e Chiavi`,
+`Studio`, `Dispositivi e sync`, `Avvisi e App` con indicatori di salvataggio;
+Statistiche con gerarchia decisionale e distinzione Focus vs dichiarato
+tablet/manuale; footer d’azione stabile nei moduli lunghi `VideoImportModal`,
+`AudioImportModal`, `PdfExportDialog` e `CourseManagementModal`).
+[Note](../releases/0.15.0.md),
+[priorità UI/UX](../quality/priorita-ux-ui-2026-12-08.md), D-0676, D-0678.
+
+Preparazione completa `release-20261208-171441`: cinque passaggi verdi,
+impronta dei sorgenti invariata
+`e7ea2e48a9a0f7de6f239888cc5d99b7d946f4c09f05bb31f21963d4e68770fe`.
+1.084 unitari in 104 file, inventario, typecheck, lint senza warning, Android,
+avvisi nativi, retrieval RAG, Python, Node, updater, suite Electron `test:hooks`
+con riavvio, raccolte, Sessione compilata con riavvio e PDF reali superati.
+Build unica e compressione invariata; backup
+`local-artifacts/installer-backups/20261208-171441`, payload NSIS e
+`verify_installer.cjs --app-update` verificati.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.15.0.exe` | 353342661 | `ab3dfb5d048c2f8ed162641253b9c1692932ba5608e0a3d69d37dfe538e1a03c` |
+| `Lezionify-Setup-0.15.0.exe.blockmap` | 361879 | `adcf1d4714281ee06fcb6642b3bcd5acfb6ab7c06478edf2a0663b0204615541` |
+| `latest.yml` | 3215 | `3fc4486fc7cda1fa88f86c74b02b8ad098656d847203c61afd6bddfe3dc49372` |
+
+Tre asset uploaded verificati tramite API GitHub, tag `v0.15.0` ancorato al
+commit dei binari (`a3af57ab296f6afa2933aa130ede2d46a1126b72`, con `--source-commit`
+dopo il salvataggio della sola voce backlog D-0677) e manifesto pubblico anonimo
+identico byte per byte. Firma effettiva `NotSigned`; upgrade su Windows
+temporaneo, UAC e SmartScreen non collaudati. Nessuna installazione personale
+automatica; audio, trascrizioni e note restano nella libreria locale.
+
 ## Windows 0.14.0 — 8 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.14.0),

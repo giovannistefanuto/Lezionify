@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Interventi UI/UX dell'8 dicembre preparati per Windows 0.15.0 (priorità 6–10
+Windows 0.15.0 pubblicata e verificata l'8 dicembre, commit dei binari
+`a3af57ab296f6afa2933aa130ede2d46a1126b72` (priorità 6–10
 di [priorita-ux-ui-2026-12-08.md](docs/quality/priorita-ux-ui-2026-12-08.md),
 completando tutte le dieci voci): `src/utils/archivePipelineSummary.ts` e
 `ArchivePipelinePanel.tsx` mostrano azioni e lezioni pronte/da controllare prima

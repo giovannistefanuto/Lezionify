@@ -7460,3 +7460,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Sola documentazione. Ordine precedente preservato, nessuna modifica a codice, test o binari e nessuna release.
 - **Follow-up:** Quando verra presa in carico la voce 175, rivedere ed estendere COPY_PHRASES in src/utils/copyGuard.ts, verificare la selezione in src/components/CopyGuard.tsx e aggiornare i test pertinenti.
 - **File coinvolti:** docs/product/idee-future-2026-10-13.md, DECISIONI.md
+
+## D-0678 — Pubblicazione verificata Windows 0.15.0
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata e verificata la release stabile v0.15.0 dal commit dei binari a3af57ab296f6afa2933aa130ede2d46a1126b72 presente su origin/main (con --source-commit dopo aver preservato la sola voce backlog D-0677). Setup, blockmap e latest.yml della build unica sono uploaded e verificati con digest API identici ai locali e manifesto pubblico anonimo identico byte per byte.
+- **Motivazione:** Tutte le restanti cinque priorita UI UX (6-10) implementate e verificate, completando l intera lista delle dieci priorita dell 8 dicembre. Preparazione completa release-20261208-171441 verde su tutti i cinque passaggi con 1084 unitari in 104 file, typecheck, lint senza warning, suite Electron con riavvio, Sessione compilata con riavvio, raccolte, updater e PDF reali.
+- **Impatto:** Aggiornamento disponibile su https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.15.0. Setup 353342661 byte, SHA256 ab3dfb5d048c2f8ed162641253b9c1692932ba5608e0a3d69d37dfe538e1a03c. Archivio personale integro e nessuna installazione automatica sul PC.
+- **Follow-up:** Firma NotSigned e upgrade su Windows temporaneo non collaudati. Tutte le dieci priorita in docs/quality/priorita-ux-ui-2026-12-08.md risultano completate.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, DECISIONI.md
