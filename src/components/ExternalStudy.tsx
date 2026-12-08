@@ -30,6 +30,12 @@ export function ExternalStudy({
   const [course, setCourse] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [ready, setReady] = useState(false)
+  const [confirmation, setConfirmation] = useState<'close' | 'discard' | null>(
+    null
+  )
+  const inFlight = useRef(false)
+  const confirmButton = useRef<HTMLButtonElement>(null)
   const generation = useRef(0)
   const panel = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
@@ -43,14 +49,18 @@ export function ExternalStudy({
     }
   }, [open])
   useEffect(() => {
+    if (confirmation) confirmButton.current?.focus()
+  }, [confirmation])
+  useEffect(() => {
     if (!window.archive.getExternalStudy) return
     let active = true
     const refresh = async () => {
       const version = generation.current
       try {
         const next = await window.archive.getExternalStudy()
-        if (active && version === generation.current) {
+        if (active && version === generation.current && !inFlight.current) {
           setState(next)
+          setReady(true)
           if (next.error) setError(next.error)
         }
       } catch {
@@ -66,17 +76,33 @@ export function ExternalStudy({
     }
   }, [])
   const command = async (value: ExternalStudyCommand) => {
-    if (busy) return
+    if (inFlight.current) return false
+    inFlight.current = true
     generation.current++
     setBusy(true)
     setError('')
     try {
       setState(await window.archive.commandExternalStudy(value))
+      setReady(true)
+      return true
     } catch {
       setError('Operazione non salvata. Riprova prima di chiudere l’app.')
+      return false
     } finally {
+      inFlight.current = false
       setBusy(false)
       generation.current++
+    }
+  }
+  const close = () => {
+    if (inFlight.current || !ready) return
+    if (state.status !== 'idle' || error) setConfirmation('close')
+    else onClose()
+  }
+  const finish = async (save: boolean) => {
+    if (await command({ type: save ? 'stop' : 'discard' })) {
+      setConfirmation(null)
+      onClose()
     }
   }
   useUpdateSave(async () => {
@@ -117,6 +143,16 @@ export function ExternalStudy({
           >
             Termina e salva
           </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setConfirmation('discard')
+              onOpen()
+            }}
+          >
+            Annulla / elimina
+          </button>
         </>
       )}
     </div>
@@ -130,16 +166,32 @@ export function ExternalStudy({
           ref={panel}
           onCancel={(event) => {
             event.preventDefault()
-            onClose()
+            event.stopPropagation()
+            if (confirmation && !busy) setConfirmation(null)
+            else close()
           }}
           className="external-study-focus"
           aria-label="Studio su tablet o libro"
         >
           <header>
             <span>STUDIO SU TABLET / LIBRO</span>
-            <button type="button" onClick={onClose}>
-              Riduci
-            </button>
+            <div className="external-study-window-actions">
+              <button
+                type="button"
+                disabled={busy || Boolean(confirmation)}
+                onClick={onClose}
+              >
+                Riduci
+              </button>
+              <button
+                type="button"
+                aria-label="Chiudi studio su tablet o libro"
+                disabled={busy || !ready}
+                onClick={close}
+              >
+                ×
+              </button>
+            </div>
           </header>
           <div className="external-study-center">
             <p>{name || 'Il tuo prossimo blocco di studio'}</p>
@@ -173,7 +225,55 @@ export function ExternalStudy({
                 </select>
               </label>
             )}
-            {controls}
+            {confirmation ? (
+              <section
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="external-study-confirm-title"
+                className="external-study-confirm"
+              >
+                <h2 id="external-study-confirm-title">
+                  {confirmation === 'close'
+                    ? 'Vuoi salvare il tempo prima di uscire?'
+                    : 'Eliminare il tempo di questa sessione?'}
+                </h2>
+                <p>
+                  {confirmation === 'close'
+                    ? 'Sì salva il tempo e chiude. No elimina il tempo di questa sessione e chiude.'
+                    : 'Il tempo di questa sessione verrà rimosso dallo storico. Le sessioni precedenti restano salvate.'}
+                </p>
+                <div className="external-study-actions">
+                  <button
+                    ref={confirmButton}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void finish(confirmation === 'close')}
+                  >
+                    {confirmation === 'close'
+                      ? 'Sì, salva ed esci'
+                      : 'Elimina tempo ed esci'}
+                  </button>
+                  {confirmation === 'close' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void finish(false)}
+                    >
+                      No, elimina ed esci
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmation(null)}
+                  >
+                    Continua studio
+                  </button>
+                </div>
+              </section>
+            ) : (
+              controls
+            )}
             <small>
               Il tempo continua anche mentre usi il PC. Pausa e stop sono
               manuali; sospensione e blocco del PC mettono in pausa. Salvataggio

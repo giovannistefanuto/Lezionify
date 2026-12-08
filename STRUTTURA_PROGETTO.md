@@ -2,6 +2,14 @@
 
 ## Stato attuale
 
+Correzioni sorgenti dell'8 dicembre, senza nuova release: `ExternalStudy`
+aggiunge X con conferma salva/elimina e annullamento della sessione corrente.
+`ExternalStudyTimer` conserva gli ID eliminati nel checkpoint per completare
+la rimozione dallo storico anche al riavvio. `useQuickCapture` e il portale
+Memo di `App` permettono Ctrl+M anche nei dialoghi secondari di Sessione e
+nel Focus tablet/libro. Prove e comportamento:
+[chiusura tablet e Memo](docs/quality/tablet-memo-2026-12-08.md).
+
 Windows 0.13.0 pubblicata e verificata il 6 dicembre, commit dei binari
 `c4deb558d44dbb739b15e1221725934f47dcf5d3`: `SessionDaysOff` e
 `shared/sessionStudyDays.ts` rendono espliciti giorni senza studio e conteggio

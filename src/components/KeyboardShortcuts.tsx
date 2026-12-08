@@ -19,7 +19,7 @@ const groups = [
     ['← / → · Home', 'Sul divisore dei pannelli: sposta / ripristina la divisione']
   ] },
   { title: 'Memo', items: [
-    ['Ctrl+M / Ctrl+P', 'Apri o chiudi Memo, fuori da Sessione'],
+    ['Ctrl+M / Ctrl+P', 'Apri o chiudi Memo, anche in Sessione e studio tablet/libro'],
     ['Alt+lettera', 'Seleziona il gruppo Memo con la lettera assegnata nelle sue opzioni'],
     ['Ctrl+B', 'Nell’editor Memo: applica o rimuovi il grassetto'],
     ['F2 / Invio', 'Modifica l’attività Memo selezionata'],

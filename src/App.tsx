@@ -786,8 +786,8 @@ export default function App() {
         )}
 
         {quickCapture.isOpen && (
-          document.querySelector('.session-overlay[open]:modal')
-            ? createPortal(<QuickCaptureOverlay capture={quickCapture} />, document.querySelector('.session-overlay[open]:modal')!)
+          document.querySelector('dialog:modal')
+            ? createPortal(<QuickCaptureOverlay capture={quickCapture} />, document.activeElement?.closest('dialog:modal') ?? Array.from(document.querySelectorAll('dialog:modal')).at(-1)!)
             : <QuickCaptureOverlay capture={quickCapture} />
         )}
 

@@ -62,6 +62,8 @@ export async function runDecember6Scenarios(root: Root, api: any) {
   let autoRepair = false,
     repairCalls = 0,
     updated = ''
+  let externalFailure = false
+  const externalCommands: string[] = []
   const settings: any = {
     ...(await api.getSettings()),
     courses: { GAME: { code: 'GAME', name: 'Game Theory', color: '#528a75' } }
@@ -73,6 +75,8 @@ export async function runDecember6Scenarios(root: Root, api: any) {
     },
     getExternalStudy: async () => ({ ...external }),
     commandExternalStudy: async (command: any) => {
+      externalCommands.push(command.type)
+      if (externalFailure) throw new Error('Synthetic disk failure')
       external = {
         ...external,
         status:
@@ -83,6 +87,7 @@ export async function runDecember6Scenarios(root: Root, api: any) {
               : 'idle',
         courseCode: command.courseCode || external.courseCode
       }
+      if (command.type === 'discard') external = { status: 'idle', seconds: 0, courseCode: null }
       return { ...external }
     },
     getMathRepairStatus: async () => ({}),
@@ -320,6 +325,49 @@ export async function runDecember6Scenarios(root: Root, api: any) {
       !document.querySelector('.external-study-mini'),
       'Stop must dismiss minimized timer'
     )
+    const mountTimer = async (status: 'idle' | 'paused' | 'running') => {
+      await render(null)
+      external = { status, seconds: status === 'idle' ? 0 : 125, courseCode: status === 'idle' ? null : 'GAME' }
+      await render(<Timer />); await wait()
+    }
+    const closeTimer = () => click(document.querySelector('[aria-label="Chiudi studio su tablet o libro"]')!)
+    await mountTimer('idle')
+    const beforeIdle = externalCommands.length
+    await closeTimer()
+    check(!document.querySelector('.external-study-focus') && externalCommands.length === beforeIdle, 'Idle close must exit without changing history')
+    await mountTimer('running')
+    await closeTimer()
+    check(document.querySelector('[role="alertdialog"]') && external.status === 'running', 'Running close must ask before saving or deleting')
+    await ipc.invoke('feature-test-window-size', { width: 390, height: 740 })
+    await ipc.invoke('capture-video-import', 'dec6-dec8-tablet-confirm-narrow')
+    const focusPanel = document.querySelector<HTMLElement>('.external-study-focus')!
+    check(focusPanel.scrollWidth <= focusPanel.clientWidth + 1, 'Close confirmation must fit narrow viewport')
+    await click(button('Continua studio'))
+    check(external.status === 'running' && !document.querySelector('[role="alertdialog"]'), 'Cancel confirmation must preserve timer')
+    await act(async () => focusPanel.dispatchEvent(new Event('cancel', { cancelable: true })))
+    await wait()
+    check(document.querySelector('[role="alertdialog"]'), 'Escape must also ask before closing an active timer')
+    await click(button('No, elimina ed esci'))
+    check(externalCommands.at(-1) === 'discard' && !document.querySelector('.external-study-focus') && !document.querySelector('.external-study-mini'), 'No must delete current time and exit')
+    await mountTimer('paused')
+    await closeTimer()
+    check(document.querySelector('[role="alertdialog"]'), 'Paused unsaved timer must ask before closing')
+    externalFailure = true
+    await click(button('Sì, salva ed esci'))
+    check(document.querySelector('.external-study-focus:modal') && document.querySelector('[role="alert"]'), 'Failed save must keep confirmation open with retry')
+    await ipc.invoke('capture-video-import', 'dec6-dec8-tablet-save-error')
+    externalFailure = false
+    await click(button('Sì, salva ed esci'))
+    check(externalCommands.at(-1) === 'stop' && external.seconds === 125 && !document.querySelector('.external-study-focus'), 'Yes must save paused time before exiting')
+    await mountTimer('running')
+    await click(button('Riduci'))
+    await click(button('Annulla / elimina'))
+    check(document.querySelector('.external-study-focus:modal') && document.querySelector('[role="alertdialog"]'), 'Mini timer delete must open confirmation in native focus')
+    await click(button('Continua studio'))
+    await click(button('Annulla / elimina'))
+    await click(button('Elimina tempo ed esci'))
+    check(external.status === 'idle' && external.seconds === 0 && !document.querySelector('.external-study-mini'), 'Explicit delete must discard and dismiss timer')
+    await ipc.invoke('feature-test-window-size', { width: 900, height: 700 })
     await render(
       <div>
         <MathRepairControl

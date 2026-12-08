@@ -151,7 +151,7 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
   useEffect(() => {
     if (scope === 'session') return
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('dialog:modal[data-study-exclusion="sessione"]:not(.session-overlay), .external-study-focus:modal')) return
+      if (e.isComposing || e.repeat || e.altKey || e.shiftKey) return
       const isCtrlOrCmd = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
 

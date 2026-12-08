@@ -24,6 +24,22 @@
   max-width: 640px;
   padding-block: 35px;
 }
+.external-study-window-actions {
+  display: flex;
+  gap: 8px;
+  letter-spacing: normal;
+}
+.external-study-confirm h2 {
+  font-size: 1.15rem;
+}
+.external-study-confirm p {
+  line-height: 1.6;
+}
+.external-study-focus button:disabled,
+.external-study-mini button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .external-study-clock {
   display: block;
   font-size: clamp(48px, 10vw, 128px);

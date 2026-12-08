@@ -235,10 +235,11 @@ export class ArchiveService {
     this.qnaImages = new QnaImageStore(this.rootDirectory, bytes => nativeImage.createFromBuffer(bytes).getSize())
     this.videoImporter = new VideoImporter(this.rootDirectory)
     this.repository = new LibraryRepository(this.rootDirectory)
-    this.externalStudy = new ExternalStudyTimer(path.join(this.rootDirectory, 'external-study.json'), async updates => {
-      if (!updates.length) return
+    this.externalStudy = new ExternalStudyTimer(path.join(this.rootDirectory, 'external-study.json'), async (updates, removed = []) => {
+      if (!updates.length && !removed.length) return
       await this.repository.runExclusive(async () => {
-        const sessions = await this.storage.readStudySessions()
+        const deleted = new Set(removed)
+        const sessions = (await this.storage.readStudySessions()).filter(session => !deleted.has(session.id))
         for (const update of updates) {
           const index = sessions.findIndex(s => s.id === update.id)
           if (index < 0) sessions.push(update)

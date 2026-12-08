@@ -131,8 +131,9 @@ describe('timer su tablet o libro', () => {
       saved = new Map<string, StudySession>()
     let now = Date.parse(at),
       fail = false
-    const write = async (sessions: StudySession[]) => {
+    const write = async (sessions: StudySession[], removed: string[] = []) => {
       if (fail) throw new Error('disk')
+      for (const id of removed) saved.delete(id)
       for (const s of sessions) saved.set(s.id, structuredClone(s))
     }
     const make = () =>
@@ -197,6 +198,65 @@ describe('timer su tablet o libro', () => {
     ])
     f.advance(60000)
     expect(await timer.tick()).toMatchObject({ status: 'paused', seconds: 5 })
+  })
+  it('elimina solo la sessione corrente, anche dopo checkpoint e riavvio', async () => {
+    const f = await fixture(),
+      timer = f.make()
+    await timer.command({ type: 'start', courseCode: 'OLD' })
+    f.advance(5000)
+    await timer.tick()
+    await timer.command({ type: 'stop' })
+    await timer.command({ type: 'start', courseCode: 'GAME' })
+    f.advance(5000)
+    await timer.tick()
+    expect(await timer.command({ type: 'discard' })).toMatchObject({
+      status: 'idle',
+      seconds: 0,
+      courseCode: null
+    })
+    expect(
+      [...f.saved.values()].map((s) => [s.courseCode, s.durationSeconds])
+    ).toEqual([['OLD', 5]])
+    const restarted = f.make()
+    expect(await restarted.state()).toMatchObject({
+      status: 'idle',
+      seconds: 0
+    })
+    await restarted.command({ type: 'start', courseCode: 'NEW' })
+    f.advance(5000)
+    await restarted.tick()
+    expect([...f.saved.values()].map((s) => s.courseCode)).toEqual([
+      'OLD',
+      'NEW'
+    ])
+  })
+  it('riprende la cancellazione se lo storico fallisce senza riaccreditare checkpoint', async () => {
+    const f = await fixture(),
+      timer = f.make()
+    await timer.command({ type: 'start', courseCode: 'GAME' })
+    f.advance(5000)
+    await timer.tick()
+    f.fail(true)
+    await expect(timer.command({ type: 'discard' })).rejects.toThrow('disk')
+    f.fail(false)
+    expect(await f.make().state()).toMatchObject({ status: 'idle', seconds: 0 })
+    expect(f.saved.size).toBe(0)
+  })
+  it('consente No dopo un tentativo di salvataggio finale fallito', async () => {
+    const f = await fixture(),
+      timer = f.make()
+    await timer.command({ type: 'start', courseCode: 'GAME' })
+    f.advance(5000)
+    await timer.tick()
+    f.fail(true)
+    await expect(timer.command({ type: 'stop' })).rejects.toThrow('disk')
+    f.fail(false)
+    expect(await timer.command({ type: 'discard' })).toMatchObject({
+      status: 'idle',
+      seconds: 0
+    })
+    expect(f.saved.size).toBe(0)
+    expect(await f.make().state()).toMatchObject({ status: 'idle', seconds: 0 })
   })
   it('recupera un salvataggio interrotto per ID senza perdere o duplicare lo studio', async () => {
     const f = await fixture(),

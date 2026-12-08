@@ -361,6 +361,27 @@ describe('ArchiveService — Ciclo di vita, CRUD, Batch & Trascrizione Audio', (
     expect(mockGeminiService.extractCourseLogistics).not.toHaveBeenCalled()
   })
 
+  it('elimina dallo storico reale solo i checkpoint del timer tablet corrente', async () => {
+    const segment = {
+      id: 'external-study:current:0:2026-12-08', lectureId: null, courseCode: 'GAME',
+      startTime: '2026-12-08T10:00:00Z', endTime: '2026-12-08T10:00:05Z',
+      durationSeconds: 5, date: '2026-12-08', mode: 'manual', provenance: 'manual', timingQuality: 'declared'
+    }
+    const previous = { ...segment, id: 'external-study:previous:0:2026-12-08', durationSeconds: 20 }
+    const reader = { ...segment, id: 'reader-session', mode: 'reading', lectureId: 'lesson' }
+    await writeFile(join(testArchiveDir, 'study_sessions.json'), JSON.stringify([previous, reader, segment]))
+    await writeFile(join(testArchiveDir, 'external-study.json'), JSON.stringify({
+      version: 1, id: 'current', courseCode: 'GAME', status: 'paused', segments: [segment], part: 0
+    }))
+    await service.externalStudy.command({ type: 'discard' })
+    expect(JSON.parse(await readFile(join(testArchiveDir, 'study_sessions.json'), 'utf8'))).toEqual([previous, reader])
+    const restarted = new ArchiveService(testArchiveDir, mockGeminiService)
+    try {
+      expect(await restarted.externalStudy.state()).toMatchObject({ status: 'idle', seconds: 0 })
+      expect(JSON.parse(await readFile(join(testArchiveDir, 'study_sessions.json'), 'utf8'))).toEqual([previous, reader])
+    } finally { restarted.destroy() }
+  })
+
   it('accredita lettura RIPETERE una volta con richieste concorrenti e ignora sessioni storiche', async () => {
     const info = vi.spyOn(service.repetition, 'studyInfo').mockResolvedValue({ eligible: true, completed: true })
     const id = 'a'.repeat(64)

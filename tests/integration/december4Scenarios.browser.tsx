@@ -2,6 +2,7 @@ import { runDecember6Scenarios } from './december6Scenarios.browser'
 import React, { act } from 'react'
 import type { Root } from 'react-dom/client'
 import App from '../../src/App'
+import { SessionDialog } from '../../src/components/sessione/SessionDialog'
 import { SessionNotes } from '../../src/components/sessione/SessionNotes'
 import { LectureRecovery } from '../../src/components/LectureRecovery'
 import { StudyHistoryOverview } from '../../src/components/StudyHistoryOverview'
@@ -78,6 +79,30 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))); await wait()
     check(nativeSession.open && !document.querySelector('.quick-capture-backdrop'),'Escape must preserve native Sessione')
     nativeSession.close(); nativeSession.show()
+    await render(<><App /><SessionDialog title="Modifica esame" onClose={() => {}}><input aria-label="Nome esame" /></SessionDialog></>); await wait(250)
+    const examDialog = document.querySelector<HTMLDialogElement>('dialog:modal')!
+    examDialog.querySelector('input')!.focus()
+    await act(async()=>document.activeElement!.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
+    const examMemo = document.querySelector<HTMLTextAreaElement>('.quick-capture-deck textarea')
+    check(examMemo && examDialog.contains(examMemo),'Ctrl+M must open editable Memo inside Sessione exam dialog')
+    examMemo!.focus(); check(document.activeElement===examMemo,'Memo focus must remain inside native exam dialog')
+    await type(examMemo!, 'Memo scritto dalla modifica esame'); await wait(350)
+    check(memo.notes==='Memo scritto dalla modifica esame','Memo entered over exam dialog must persist independently')
+    await act(async()=>ipc.invoke('nov27-screenshot-escape')); await wait()
+    check(examDialog.open && !document.querySelector('.quick-capture-backdrop'),'Escape must close only Memo over exam dialog')
+    await render(<App />); await wait(250)
+    await click(document.querySelector('.sidebar-tools summary'))
+    await click(button('Studio su tablet / libro'))
+    const tabletDialog = document.querySelector<HTMLDialogElement>('.external-study-focus:modal')!
+    check(tabletDialog,'Tablet native dialog must open')
+    await act(async()=>tabletDialog.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
+    const tabletMemo = document.querySelector<HTMLTextAreaElement>('.quick-capture-deck textarea')
+    check(tabletMemo && tabletDialog.contains(tabletMemo),'Ctrl+M must open editable Memo inside tablet dialog')
+    tabletMemo!.focus(); check(document.activeElement===tabletMemo,'Memo must accept focus over tablet timer')
+    await ipc.invoke('capture-video-import','dec6-dec8-tablet-memo')
+    await act(async()=>ipc.invoke('nov27-screenshot-escape')); await wait()
+    check(tabletDialog.open && !document.querySelector('.quick-capture-backdrop'),'Escape must preserve tablet timer')
+    await click(button('Riduci'))
     await click(control('Apri Memo')); check(!document.querySelector('.session-overlay[open]'),'Memo must close Sessione')
     await click(control('Apri RAG')); check(!document.querySelector('.memo-page') && document.querySelector('.course-chat-overlay'),'RAG must replace Memo')
     await click(control('Apri registratore USB')); check(!document.querySelector('.course-chat-overlay') && document.querySelector('.recorder-choice'),'Audio must replace RAG')

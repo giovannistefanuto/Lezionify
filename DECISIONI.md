@@ -7383,3 +7383,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile su https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.13.0. Setup 353280175 byte, SHA256 3ac395226364b10a5eda64afc055b1385e436e629dfabc50824408b6894e4155. RAG confezionato, modello corrotto e download pubblico verificati sull ASAR corrente. Archivio personale integro e nessuna installazione sul PC.
 - **Follow-up:** Firma NotSigned e upgrade Windows temporaneo non collaudato. Riparazione automatica delle formule disattivata per default; attivabile esplicitamente nelle Impostazioni. Pubblicare anche questo aggiornamento documentale senza alterare i binari.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/quality/sessione-focus-formule-2026-12-06.md, STRUTTURA_PROGETTO.md, DECISIONI.md
+
+## D-0671 — Chiusura tablet con salva o elimina e Memo nei dialoghi
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** studio-memo
+- **Decisione:** Aggiungere X con conferma Si salva o No elimina la sessione corrente, annullamento esplicito e conservazione di Riduci. Abilitare Ctrl M nei dialoghi secondari Sessione e tablet inserendo Memo nel dialogo nativo attivo. Conservare nel checkpoint gli ID eliminati per replay idempotente, con segmenti vuoti compatibili con le build precedenti.
+- **Motivazione:** Le regressioni riproducono il blocco esplicito della scorciatoia e il portale limitato alla sola Sessione principale. Il tempo tablet viene gia accreditato dai checkpoint: eliminare richiede rimuovere quei soli ID dallo storico e poter riprendere dopo errori di scrittura.
+- **Impatto:** Nessuna dipendenza o chiamata AI. Storico precedente e lettore conservati. Errore mantiene pannello aperto; Si e No disponibili anche in pausa. Nessuna release, installer o incremento di versione come richiesto.
+- **Follow-up:** Verifiche unitarie, React Electron, tipi e lint; rapporto docs/quality/tablet-memo-2026-12-08.md. Distribuzione rinviata a richiesta successiva.
+- **File coinvolti:** electron/main/externalStudy.ts, electron/main/archive.ts, shared/externalStudy.ts, src/components/ExternalStudy.tsx, src/components/externalStudy.css, src/hooks/useQuickCapture.ts, src/App.tsx, tests/unit/december6Features.test.ts, tests/unit/archive.test.ts, tests/integration/december4Scenarios.browser.tsx, tests/integration/december6Scenarios.browser.tsx, STRUTTURA_PROGETTO.md, docs/quality/tablet-memo-2026-12-08.md

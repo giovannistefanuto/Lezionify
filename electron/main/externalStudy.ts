@@ -18,6 +18,7 @@ interface Saved {
   status: ExternalStudyState['status']
   segments: StudySession[]
   part: number
+  removedIds?: string[]
 }
 /** One main-process clock. Checkpoints replay by ID and recover paused, never counting app downtime. */
 export class ExternalStudyTimer {
@@ -37,7 +38,10 @@ export class ExternalStudyTimer {
   private mutex = new AsyncMutex()
   constructor(
     private file: string,
-    private saveSessions: (sessions: StudySession[]) => Promise<void>,
+    private saveSessions: (
+      sessions: StudySession[],
+      removed?: string[]
+    ) => Promise<void>,
     private now = Date.now,
     private zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   ) {}
@@ -54,7 +58,15 @@ export class ExternalStudyTimer {
         typeof value.id !== 'string' ||
         !Number.isSafeInteger(value.part) ||
         value.part < 0 ||
-        value.segments.length > 10000
+        value.segments.length > 10000 ||
+        (value.removedIds !== undefined &&
+          (!Array.isArray(value.removedIds) ||
+            value.removedIds.length > 10000 ||
+            value.removedIds.some(
+              (id) =>
+                typeof id !== 'string' ||
+                !id.startsWith(`external-study:${value.id}:`)
+            )))
       )
         throw new Error('Timer salvato non valido.')
       value.segments.forEach(validateStudySession)
@@ -64,7 +76,7 @@ export class ExternalStudyTimer {
         value.part++
         this.recovered = true
       }
-      await this.saveSessions(value.segments)
+      await this.syncSessions()
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     }
@@ -127,11 +139,16 @@ export class ExternalStudyTimer {
     }
     this.last = end
   }
+  private syncSessions() {
+    // Keep deleted IDs in the checkpoint until the next run: replay removes them
+    // idempotently if the history write was interrupted after the checkpoint.
+    return this.saveSessions(this.saved.segments, this.saved.removedIds)
+  }
   private async persist() {
     await mkdir(dirname(this.file), { recursive: true })
     try {
       await atomicWrite(this.file, JSON.stringify(this.saved))
-      await this.saveSessions(this.saved.segments)
+      await this.syncSessions()
       this.error = undefined
     } catch (error) {
       this.error = 'Tempo non ancora salvato. Riprova prima di chiudere l’app.'
@@ -164,7 +181,7 @@ export class ExternalStudyTimer {
       await this.load()
       if (
         !command ||
-        !['start', 'pause', 'resume', 'stop'].includes(command.type)
+        !['start', 'pause', 'resume', 'stop', 'discard'].includes(command.type)
       )
         throw new Error('Comando timer non valido.')
       this.advance()
@@ -178,7 +195,7 @@ export class ExternalStudyTimer {
         )
           throw new Error('Seleziona un corso.')
         // Commit the previous stopped run before replacing its recovery checkpoint.
-        await this.saveSessions(this.saved.segments)
+        await this.syncSessions()
         this.saved = {
           version: 1,
           id: randomUUID(),
@@ -196,6 +213,16 @@ export class ExternalStudyTimer {
         this.recovered = false
       } else if (command.type === 'stop') {
         this.saved.status = 'idle'
+        this.saved.part++
+      } else if (command.type === 'discard' && this.saved.id) {
+        this.saved.status = 'idle'
+        this.saved.removedIds ??= this.saved.segments.map(
+          (segment) => segment.id
+        )
+        // Empty segments also prevent older builds from replaying deleted time.
+        this.saved.segments = []
+        this.saved.courseCode = ''
+        this.recovered = false
         this.saved.part++
       }
       this.last = this.now()
