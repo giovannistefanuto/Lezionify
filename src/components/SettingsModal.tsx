@@ -4,6 +4,7 @@ import { CopyGuardSettings } from './CopyGuard'
 import { DeviceNoticeSettings } from './DeviceNotices'
 import { AppUpdateSettings } from './AppUpdates'
 import { StudyEstimateSettings } from './StudyEstimateSettings'
+import { IpadExportSettings } from './IpadExportSettings'
 import { MobileCompanionSettings } from './MobileCompanionSettings'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -136,8 +137,9 @@ export function SettingsModal({
     return () => { disposed = true; clearInterval(timer) }
   }, [show, inputApiKeys])
   const [showAdvanced, setShowAdvanced] = useState<boolean>(inputApiKeys.length >= 2)
-  const [section, setSection] = useState<'general' | 'shortcuts' | ToolSettingsSection>(initialSection ?? 'general')
+  const [section, setSection] = useState<'ai' | 'studio' | 'sync' | 'app' | 'shortcuts' | ToolSettingsSection>(initialSection ?? 'ai')
   const [dayBoundary, setDayBoundary] = useState(() => localStorage.getItem('study-day-boundary') || '13:00')
+  const hasManualSave = section === 'ai' || section === 'sync'
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!show) return
@@ -169,21 +171,22 @@ export function SettingsModal({
           Configura Lezionify, il traduttore offline e la musica.
         </p>
         <nav className="tool-settings-nav" aria-label="Sezioni Impostazioni">
-          <button type="button" aria-pressed={section === 'general'} onClick={() => setSection('general')}>Generali</button>
+          <button type="button" aria-pressed={section === 'ai'} onClick={() => setSection('ai')}>AI e Chiavi</button>
+          <button type="button" aria-pressed={section === 'studio'} onClick={() => setSection('studio')}>Studio</button>
+          <button type="button" aria-pressed={section === 'sync'} onClick={() => setSection('sync')}>Dispositivi e sync</button>
+          <button type="button" aria-pressed={section === 'app'} onClick={() => setSection('app')}>Avvisi e App</button>
           <button type="button" aria-pressed={section === 'translation'} onClick={() => setSection('translation')}>Traduttore offline</button>
           <button type="button" aria-pressed={section === 'music'} onClick={() => setSection('music')}>Musica</button>
           <button type="button" aria-pressed={section === 'shortcuts'} onClick={() => setSection('shortcuts')}>Scorciatoie</button>
         </nav>
-        <div className="settings-modal-body" hidden={section !== 'general'}>
-          <AppUpdateSettings onClose={onClose} />
-          <MobileCompanionSettings />
-          <DeviceNoticeSettings />
-          <MathRepairSettings />
-          <section className="publishing-settings"><h4>La mia giornata</h4><label>Orario di separazione tra mattino e pomeriggio <input type="time" value={dayBoundary} onChange={event => { const value = event.target.value; if (!value) return; setDayBoundary(value); localStorage.setItem('study-day-boundary', value); window.dispatchEvent(new Event('study-day-boundary-change')) }} /></label><p>La modifica aggiorna anche le giornate precedenti.</p></section>
-          <StudyEstimateSettings />
-          <CopyGuardSettings />
+
+        {/* Tab: Dispositivi e sync (kept mounted with hidden so publishing status & fields stay accessible) */}
+        <div className="settings-modal-body" hidden={section !== 'sync'}>
           <section className="publishing-settings" aria-labelledby="publishing-settings-title">
-            <h4 id="publishing-settings-title">Pubblicazione automatica su GitHub</h4>
+            <div className="settings-section-head">
+              <h4 id="publishing-settings-title">Pubblicazione automatica su GitHub</h4>
+              <span className="settings-save-badge is-manual">Richiede Salva Impostazioni</span>
+            </div>
             <p>Condividi trascrizioni e dispense dei corsi abilitati nel tuo repository. Al salvataggio,
               a ogni avvio e dopo l’elaborazione, Lezionify controlla GitHub e sincronizza
               lezioni nuove e modifiche. Gli audio restano sul computer.</p>
@@ -219,6 +222,29 @@ export function SettingsModal({
               {publishingStatus?.lastCheckedAt && <small>Ultima verifica: {new Date(publishingStatus.lastCheckedAt).toLocaleString('it-IT')}</small>}
             </div>
           </section>
+          <div className="settings-group-note"><span className="settings-save-badge is-instant">Salva subito / comandi dedicati</span> Telefono Android e schemi iPad salvano direttamente senza premere «Salva Impostazioni».</div>
+          <MobileCompanionSettings />
+          <IpadExportSettings />
+        </div>
+
+        {/* Tab: Studio */}
+        <div className="settings-modal-body" hidden={section !== 'studio'}>
+          <div className="settings-group-note"><span className="settings-save-badge is-instant">Salva subito</span> Tutte le preferenze di studio vengono applicate e salvate immediatamente.</div>
+          <section className="publishing-settings"><h4>La mia giornata</h4><label>Orario di separazione tra mattino e pomeriggio <input type="time" value={dayBoundary} onChange={event => { const value = event.target.value; if (!value) return; setDayBoundary(value); localStorage.setItem('study-day-boundary', value); window.dispatchEvent(new Event('study-day-boundary-change')) }} /></label><p>La modifica aggiorna anche le giornate precedenti.</p></section>
+          <StudyEstimateSettings />
+          <CopyGuardSettings />
+        </div>
+
+        {/* Tab: Avvisi e App */}
+        <div className="settings-modal-body" hidden={section !== 'app'}>
+          <div className="settings-group-note"><span className="settings-save-badge is-instant">Salva subito</span> Le preferenze su avvisi e aggiornamenti hanno effetto immediato.</div>
+          <AppUpdateSettings onClose={onClose} />
+          <DeviceNoticeSettings />
+        </div>
+
+        {/* Tab: AI e Chiavi (default) */}
+        <div className="settings-modal-body" hidden={section !== 'ai'}>
+          <div className="settings-group-note"><span className="settings-save-badge is-manual">Richiede Salva Impostazioni</span> Dopo aver aggiunto/rimosso chiavi, cambiato modello o opzioni avanzate, premi «Salva Impostazioni» in basso.</div>
           {/* Pool Header & List */}
           <div className="settings-field">
             <div className="field-label-row">
@@ -432,22 +458,32 @@ export function SettingsModal({
               </div>
             </div>
           )}
+          <div className="settings-group-note"><span className="settings-save-badge is-instant">Salva subito</span> Le preferenze qui sotto si applicano immediatamente.</div>
+          <MathRepairSettings />
+          <QnaImageLibrary />
         </div>
 
-        {section === 'general' && <QnaImageLibrary />}
-        {section !== 'general' && <div className="settings-modal-body settings-tools-body">
+        {(section === 'shortcuts' || section === 'translation' || section === 'music') && <div className="settings-modal-body settings-tools-body">
           {section === 'shortcuts' && <KeyboardShortcuts />}
           {section === 'translation' && <OfflineTranslationSettings />}
           {section === 'music' && <><SpotifyPanel configuration /><YoutubeLibrary configuration /></>}
         </div>}
-        <div className="modal-actions">
-          {section === 'general' &&
-          <button className="primary-button" onClick={onSave} disabled={isSaving}>
-            {isSaving ? 'Salvataggio…' : 'Salva Impostazioni'}
-          </button>}
-          <button className="secondary-button" onClick={onClose}>
-            Chiudi
-          </button>
+        <div className="modal-actions settings-modal-footer">
+          <span className="settings-footer-note">
+            {hasManualSave
+              ? 'Chiavi AI, modello, opzioni avanzate e sync GitHub si salvano con «Salva Impostazioni».'
+              : 'Le modifiche in questa sezione si salvano automaticamente o con i propri pulsanti.'}
+          </span>
+          <div className="settings-footer-buttons">
+            {hasManualSave && (
+              <button className="primary-button" onClick={onSave} disabled={isSaving}>
+                {isSaving ? 'Salvataggio…' : 'Salva Impostazioni'}
+              </button>
+            )}
+            <button className="secondary-button" onClick={onClose}>
+              Chiudi
+            </button>
+          </div>
         </div>
       </div>
     </div>, document.fullscreenElement ?? document.body

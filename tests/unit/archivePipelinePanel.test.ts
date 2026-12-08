@@ -45,3 +45,31 @@ it('mantiene la ripresa esplicita dopo un problema di quota della traduzione', (
   expect(paused).toContain('▶ Riprendi elaborazione')
   expect(paused).not.toContain('usa “Elabora archivio”')
 })
+
+it('non confonde fallite e bloccate con un conteggio di successo e distingue Interrompi da Svuota coda', () => {
+  const failed = render(snapshot({
+    status: 'completed_with_errors',
+    activeStage: null,
+    tasks: [
+      { lectureId: 'one', title: 'Lezione A', courseCode: null, stage: 'notes', status: 'failed', failureKind: 'input', error: 'Errore.' },
+      { lectureId: 'one', title: 'Lezione A', courseCode: null, stage: 'translation', status: 'blocked', error: 'Bloccata.' }
+    ],
+    stageSummaries: {
+      transcription: { ...empty },
+      notes: { ...empty, total: 1, failed: 1 },
+      translation: { ...empty, total: 1, blocked: 1 }
+    }
+  }))
+  expect(failed).toContain('2 da controllare')
+  expect(failed).not.toContain('2 riuscite')
+  expect(failed).not.toContain('>2/2<')
+  const runningHtml = renderToStaticMarkup(createElement(ArchivePipelinePanel, {
+    status: snapshot({ status: 'running' }),
+    onResume() {},
+    onStop() {},
+    onClear: async () => {}
+  }))
+  expect(runningHtml).toContain('Interrompi dopo l’attività corrente')
+  expect(runningHtml).toContain('Svuota coda')
+  expect(runningHtml).toContain('mette in pausa il resto')
+})

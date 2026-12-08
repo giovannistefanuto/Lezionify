@@ -512,61 +512,59 @@ export function Dashboard({
             </div>
           </div>
 
-          <StudyRecords analytics={analytics} />
-          <StudyDayTimeline courses={courseStats.map(c=>c.courseCode)} refreshToken={timelineRevision} />
-
-          {/* Grafico a Barre 7 Giorni & Breakdown Materie */}
-          <div className="study-charts-grid">
-            <StudyHistoryOverview history={analytics?.dailyHistory} />
-
-            <div>
-            {/* Ripartizione per Materia */}
-            <div className="chart-card breakdown-chart-card">
-              <div className="chart-card-header">
-                <h3>Tempo per Materia</h3>
-                <span className="chart-legend">Ripartizione totale</span>
-              </div>
-
-              <div className="course-breakdown-list">
-                {analytics?.courseBreakdown &&
-                analytics.courseBreakdown.length > 0 ? (
-                  analytics.courseBreakdown.map((item) => (
-                    <div
-                      key={item.courseCode}
-                      className="course-breakdown-item"
-                    >
-                      <div className="breakdown-info-row">
-                        <span className="breakdown-course-name">
-                          {item.courseCode}
-                        </span>
-                        <span className="breakdown-time-val">
-                          {formatHoursMinutes(item.totalSeconds)} (
-                          {item.percentage}%)
-                        </span>
-                      </div>
-                      <div className="breakdown-track">
-                        <div
-                          className="breakdown-bar"
-                          style={{ width: `${Math.max(item.percentage, 5)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="empty-analytics-msg">
-                    Inizia una sessione in Focus Mode per registrare il tempo
-                    dedicato a ciascuna materia!
-                  </p>
+          {/* Distinzione chiara tra tempo registrato in Focus e tempo dichiarato (tablet/manuale) */}
+          {analytics?.sourceBreakdown && (
+            <div className="study-sources-card" aria-label="Origine del tempo di studio">
+              <div className="study-sources-grid">
+                <div className="study-source-item">
+                  <span className="study-source-label">Registrato in Focus</span>
+                  <strong>{formatHoursMinutes(analytics.sourceBreakdown.semester.focusObserved)}</strong>
+                  <small>Oggi: {formatHoursMinutes(analytics.sourceBreakdown.today.focusObserved)}</small>
+                </div>
+                <div className="study-source-item">
+                  <span className="study-source-label">Dichiarato · Tablet / libro</span>
+                  <strong>{formatHoursMinutes(analytics.sourceBreakdown.semester.externalDeclared)}</strong>
+                  <small>Oggi: {formatHoursMinutes(analytics.sourceBreakdown.today.externalDeclared)}</small>
+                </div>
+                <div className="study-source-item">
+                  <span className="study-source-label">Dichiarato · Manuale</span>
+                  <strong>{formatHoursMinutes(analytics.sourceBreakdown.semester.manualDeclared)}</strong>
+                  <small>Oggi: {formatHoursMinutes(analytics.sourceBreakdown.today.manualDeclared)}</small>
+                </div>
+                {(analytics.sourceBreakdown.semester.repetitionAudio + analytics.sourceBreakdown.semester.repetitionEstimated) > 0 && (
+                  <div className="study-source-item">
+                    <span className="study-source-label">Ripasso (RIPETERE)</span>
+                    <strong>
+                      {formatHoursMinutes(
+                        analytics.sourceBreakdown.semester.repetitionAudio +
+                        analytics.sourceBreakdown.semester.repetitionEstimated
+                      )}
+                    </strong>
+                    <small>
+                      Oggi:{' '}
+                      {formatHoursMinutes(
+                        analytics.sourceBreakdown.today.repetitionAudio +
+                        analytics.sourceBreakdown.today.repetitionEstimated
+                      )}
+                    </small>
+                  </div>
+                )}
+                {analytics.sourceBreakdown.semester.legacyUnlocated > 0 && (
+                  <div className="study-source-item">
+                    <span className="study-source-label">Storico senza dettaglio</span>
+                    <strong>{formatHoursMinutes(analytics.sourceBreakdown.semester.legacyUnlocated)}</strong>
+                    <small>Sessioni precedenti</small>
+                  </div>
                 )}
               </div>
+              <p className="study-sources-note">
+                I totali uniscono tempo osservato in Focus e tempo dichiarato; medie per lezione e record di concentrazione usano solo il tempo osservato.
+              </p>
             </div>
-            <div style={{ marginTop: 16 }}><StudyHistoryOverview history={analytics?.dailyHistory} view="summary" /></div>
-            </div>
-          </div>
-          <div style={{ marginTop: 16 }}><StudyHistoryOverview history={analytics?.dailyHistory} view="averages" /></div>
+          )}
         </div>
 
-        {/* --- SEZIONE AVANZAMENTO LEZIONI & CORSI --- */}
+        {/* --- LIVELLO 2: AVANZAMENTO CORSI & DISPENSE (decisione prima degli approfondimenti) --- */}
         <div
           className="study-analytics-header"
           style={{
@@ -819,6 +817,65 @@ export function Dashboard({
               </div>
             )
           })}
+        </div>
+
+        {/* --- LIVELLO 3: APPROFONDIMENTI, GRAFICI E STORICO --- */}
+        <div className="study-analytics-container dashboard-deep-dive">
+          <div className="study-analytics-header">
+            <div className="study-analytics-title">
+              <h2>📈 Approfondimenti, Grafici e Storico</h2>
+            </div>
+          </div>
+
+          <div className="study-charts-grid">
+            <StudyHistoryOverview history={analytics?.dailyHistory} />
+
+            <div>
+              <div className="chart-card breakdown-chart-card">
+                <div className="chart-card-header">
+                  <h3>Tempo per Materia</h3>
+                  <span className="chart-legend">Ripartizione totale</span>
+                </div>
+
+                <div className="course-breakdown-list">
+                  {analytics?.courseBreakdown &&
+                  analytics.courseBreakdown.length > 0 ? (
+                    analytics.courseBreakdown.map((item) => (
+                      <div
+                        key={item.courseCode}
+                        className="course-breakdown-item"
+                      >
+                        <div className="breakdown-info-row">
+                          <span className="breakdown-course-name">
+                            {item.courseCode}
+                          </span>
+                          <span className="breakdown-time-val">
+                            {formatHoursMinutes(item.totalSeconds)} (
+                            {item.percentage}%)
+                          </span>
+                        </div>
+                        <div className="breakdown-track">
+                          <div
+                            className="breakdown-bar"
+                            style={{ width: `${Math.max(item.percentage, 5)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="empty-analytics-msg">
+                      Inizia una sessione in Focus Mode per registrare il tempo
+                      dedicato a ciascuna materia!
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div style={{ marginTop: 16 }}><StudyHistoryOverview history={analytics?.dailyHistory} view="summary" /></div>
+            </div>
+          </div>
+          <div style={{ marginTop: 16 }}><StudyHistoryOverview history={analytics?.dailyHistory} view="averages" /></div>
+          <StudyRecords analytics={analytics} />
+          <StudyDayTimeline courses={courseStats.map(c=>c.courseCode)} refreshToken={timelineRevision} />
         </div>
 
       </section>

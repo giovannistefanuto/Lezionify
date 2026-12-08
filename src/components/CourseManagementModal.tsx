@@ -359,7 +359,7 @@ export function CourseManagementModal({
       <div
         className="modal-content course-management-modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '850px', maxHeight: '90vh', overflowY: 'auto' }}
+        style={{ maxWidth: '850px', maxHeight: 'min(90vh, calc(100vh - 32px))', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
       >
         <div className="modal-header">
           <h2>🏛️ Gestione Corsi, CFU & Orario Lezioni</h2>
@@ -538,11 +538,7 @@ export function CourseManagementModal({
 
         {activeTab === 'edit' && (
           <form onSubmit={handleSaveCourse} className="course-edit-form">
-            {formError && (
-              <div className="error-banner" style={{ background: '#fee2e2', color: '#b91c1c', padding: '10px', borderRadius: '6px', marginBottom: '14px' }}>
-                ⚠️ {formError}
-              </div>
-            )}
+            <div className="course-edit-scroll">
 
             <fieldset className="course-publication-choice">
               <legend>Vuoi che queste lezioni vadano su GitHub?</legend>
@@ -808,18 +804,29 @@ export function CourseManagementModal({
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => setActiveTab('list')}
-                disabled={isLoading}
-              >
-                Annulla
-              </button>
-              <button type="submit" className="primary-button" disabled={isLoading}>
-                {isLoading ? 'Salvataggio in corso…' : '💾 Salva Corso & Orari'}
-              </button>
+            </div>
+
+            <div className="course-edit-footer">
+              <div className="course-edit-footer-status">
+                {formError ? (
+                  <span role="alert" style={{ color: '#b91c1c', fontWeight: 600 }}>⚠️ {formError}</span>
+                ) : (
+                  <span>{formCode ? `${formCode} · ${formCfu} CFU · ${formSchedule.length} slot` : 'Compila codice e nome per salvare il corso'}</span>
+                )}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => setActiveTab('list')}
+                  disabled={isLoading}
+                >
+                  Annulla
+                </button>
+                <button type="submit" className="primary-button" disabled={isLoading}>
+                  {isLoading ? 'Salvataggio in corso…' : '💾 Salva Corso & Orari'}
+                </button>
+              </div>
             </div>
           </form>
         )}

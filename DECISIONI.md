@@ -7438,3 +7438,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile su https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.14.0. Setup 353280913 byte, SHA256 f4eb8ced72b0dc987e6c1a9d08e5a5da664255d51ed620f4468d77ccfc83386e. Archivio personale integro e nessuna installazione automatica sul PC.
 - **Follow-up:** Firma NotSigned e upgrade su Windows temporaneo non collaudati. Priorita 6-10 restano aperte in docs/quality/priorita-ux-ui-2026-12-08.md.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, DECISIONI.md
+
+## D-0676 — Implementazione priorita UI UX 6-10 e preparazione Windows 0.15.0
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** ui-ux-release
+- **Decisione:** Implementate le cinque priorita UI UX residue (pipeline archivio action-first con esiti disambiguati e recuperi diretti, materiali del corso riorganizzati con sezione da controllare e sezione avanzata collassabile, Impostazioni suddivise in AI e Chiavi / Studio / Dispositivi e sync / Avvisi e App con indicatori di salvataggio, Statistiche con gerarchia decisionale e distinzione Focus vs dichiarato, footer d azione stabile nei moduli lunghi) e adottata la versione 0.15.0 MINOR per la release Windows.
+- **Motivazione:** Completamento della lista completa delle dieci priorita UI UX dell 8 dicembre su mandato dell utente, senza modifiche distruttive a dati, stime o dipendenze.
+- **Impatto:** Nuovo campo opzionale StudyAnalytics.sourceBreakdown calcolato a lettura da sessioni esistenti; nessuna migrazione su disco. Aggiornate note 0.15.0, documentazione e test.
+- **Follow-up:** Completare release:local, commit/push sorgenti, bozza e pubblicazione verificata v0.15.0 su GitHub.
+- **File coinvolti:** src/utils/archivePipelineSummary.ts, src/components/ArchivePipelinePanel.tsx, src/components/LectureList.tsx, src/components/CourseChat.tsx, src/components/SettingsModal.tsx, src/components/StudyEstimateSettings.tsx, shared/archive.ts, electron/main/archive.ts, src/components/Dashboard.tsx, src/components/VideoImportModal.tsx, src/components/AudioImportModal.tsx, src/components/PdfExportDialog.tsx, src/components/pdfExportDialog.css, src/components/CourseManagementModal.tsx, src/styles.css, tests/unit/archivePipelinePanel.test.ts, package.json, package-lock.json, electron-builder.yml, docs/releases/0.15.0.md, docs/quality/priorita-ux-ui-2026-12-08.md, STRUTTURA_PROGETTO.md

@@ -313,6 +313,9 @@ export function LectureList({
           onResume={onResumePipeline}
           onStop={onStopPipeline}
           onClear={onClearPipeline}
+          onStart={onStartPipeline}
+          onSelectLecture={onSelectLecture}
+          onOpenSettings={onOpenSettings}
         />
       )}
 

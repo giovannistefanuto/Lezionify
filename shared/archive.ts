@@ -479,8 +479,21 @@ export interface CourseStudyBreakdown {
   percentage: number
 }
 
+export interface StudySourceTotals {
+  focusObserved: number
+  externalDeclared: number
+  manualDeclared: number
+  repetitionAudio: number
+  repetitionEstimated: number
+  legacyUnlocated: number
+}
+
 export interface StudyAnalytics {
   records?: import('./studyRecords').StudyRecords
+  sourceBreakdown?: {
+    today: StudySourceTotals
+    semester: StudySourceTotals
+  }
   courseLectureAverages: Array<{
     courseCode: string
     timedCompletedLectures: number

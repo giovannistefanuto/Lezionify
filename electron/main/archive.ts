@@ -9,7 +9,7 @@ import { StudyHistory } from './studyHistory'
 import { CollectionsService } from './collections/service'
 import { collectionAdapters } from './collections/adapters'
 import { contentFingerprint } from '../../shared/contentFingerprint'
-import { splitStudyInterval, type StudyBatch, type StudyPredictionRequest, type StudyDayFilter } from '../../shared/studyHistory'
+import { splitStudyInterval, studyCredit, type StudyBatch, type StudyPredictionRequest, type StudyDayFilter } from '../../shared/studyHistory'
 import { repetitionRecordingCredits } from '../../shared/repetitionStudy'
 import { relatedQnaContext } from '../../shared/qnaContext'
 import { SectionRevisionService } from './sectionRevision'
@@ -2937,6 +2937,27 @@ export class ArchiveService {
     const coursesByDate = new Map<string, Record<string, number>>()
     const courseTotals: Record<string, number> = {}
     let totalSemesterSeconds = 0
+    const emptySources = () => ({
+      focusObserved: 0,
+      externalDeclared: 0,
+      manualDeclared: 0,
+      repetitionAudio: 0,
+      repetitionEstimated: 0,
+      legacyUnlocated: 0
+    })
+    const todaySources = emptySources()
+    const semesterSources = emptySources()
+    const addSourceSeconds = (bucket: ReturnType<typeof emptySources>, session: StudySession, seconds: number) => {
+      if (seconds <= 0) return
+      const credit = studyCredit(session)
+      if (credit.provenance === 'focus-observed') bucket.focusObserved += seconds
+      else if (credit.provenance === 'manual') {
+        if (session.id.startsWith('external-study:')) bucket.externalDeclared += seconds
+        else bucket.manualDeclared += seconds
+      } else if (credit.provenance === 'repetition-audio') bucket.repetitionAudio += seconds
+      else if (credit.provenance === 'repetition-reading-estimated') bucket.repetitionEstimated += seconds
+      else bucket.legacyUnlocated += seconds
+    }
     for (const original of sessions) {
       const s = { ...original, durationSeconds: effectiveStudySeconds(original) }
       const lecture = s.lectureId ? lectures.get(s.lectureId) : undefined
@@ -2947,6 +2968,8 @@ export class ArchiveService {
         lectureSeconds.set(lecture.id, (lectureSeconds.get(lecture.id) || 0) + s.durationSeconds)
       }
       totalSemesterSeconds += s.durationSeconds
+      addSourceSeconds(semesterSources, original, s.durationSeconds)
+      if (s.date === todayStr) addSourceSeconds(todaySources, original, s.durationSeconds)
       totalsByDate.set(s.date, (totalsByDate.get(s.date) || 0) + s.durationSeconds)
       const dayCourses = coursesByDate.get(s.date) || {}
       dayCourses[course] = (dayCourses[course] || 0) + s.durationSeconds
@@ -3019,6 +3042,10 @@ export class ArchiveService {
 
     return {
       courseLectureAverages,
+      sourceBreakdown: {
+        today: todaySources,
+        semester: semesterSources
+      },
       todaySeconds,
       todayByCourse,
       weekDays,

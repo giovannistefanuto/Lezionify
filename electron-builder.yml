@@ -7,7 +7,7 @@ publish:
   repo: Lezionify
   releaseType: draft
 releaseInfo:
-  releaseNotesFile: docs/releases/0.14.0.md
+  releaseNotesFile: docs/releases/0.15.0.md
 
 directories:
   output: dist

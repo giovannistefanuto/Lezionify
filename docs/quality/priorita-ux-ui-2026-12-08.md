@@ -53,7 +53,7 @@ Le modifiche ai sorgenti restano distinte dall'app installata, senza nuova relea
    raggiungibile come modalità di studio. Questi nomi sono proposte da
    validare, non rinomine già approvate o implementate.
 
-6. [ ] **Mostrare nella pipeline soprattutto cosa serve fare adesso.**
+6. [x] **Mostrare nella pipeline soprattutto cosa serve fare adesso.**
    Prima lezioni pronte, incomplete o bloccate; poi dettagli tecnici.
    Rendere inequivocabile il significato dei conteggi e la differenza tra
    interrompere dopo l'attività corrente e svuotare la coda, collegando
@@ -61,26 +61,26 @@ Le modifiche ai sorgenti restano distinte dall'app installata, senza nuova relea
    comprende anche attività fallite, bloccate e saltate: non confonderlo
    con un tasso di successo.
 
-7. [ ] **Semplificare il pannello dei materiali del corso.**
+7. [x] **Semplificare il pannello dei materiali del corso.**
    La Sala di consultazione è già migliorata e va conservata. Nella gestione
    fonti, separare «Aggiungi materiale» e «Materiali da controllare» da indice,
    derivazioni, spazio e numerazione avanzata. Conservare il compositore
    separato dallo storico e le informazioni su copertura e invio esplicito AI.
 
-8. [ ] **Suddividere le Impostazioni generali e chiarire quando salvano.**
+8. [x] **Suddividere le Impostazioni generali e chiarire quando salvano.**
    Oggi raccolgono molte funzioni diverse: studio, AI, telefono, aggiornamenti,
    pubblicazione e notifiche. Servono gruppi più mirati e una distinzione
    evidente tra preferenze salvate subito e modifiche che richiedono
    «Salva impostazioni».
 
-9. [ ] **Dare alle Statistiche una gerarchia più utile alle decisioni.**
+9. [x] **Dare alle Statistiche una gerarchia più utile alle decisioni.**
    Prima ciò che aiuta a organizzare oggi e i prossimi esami, poi
    approfondimenti. Distinguere chiaramente tempo registrato in Focus,
    tempo dichiarato tablet/manuale, avanzamento e previsione, mantenendo
    i grafici settimanali e la scala storica già corretti. Non modificare
    pesi o stime senza dati adeguati.
 
-10. [ ] **Tenere visibili conferma e stato del salvataggio nei moduli lunghi.**
+10. [x] **Tenere visibili conferma e stato del salvataggio nei moduli lunghi.**
     Nell'importazione video, per esempio, il pulsante finale richiede di
     scorrere. Una zona d'azione stabile con conferma, annullamento e riepilogo
     renderebbe il percorso più chiaro, conservando la distinzione tra

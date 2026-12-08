@@ -177,6 +177,7 @@ export function VideoImportModal({
             ✕
           </button>
         </div>
+        <div className="video-import-body">
         {phase === 'order' && (
           <>
             <p>
@@ -365,44 +366,74 @@ export function VideoImportModal({
             </p>
           </>
         )}
-        {error && (
-          <p className="video-import-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="modal-actions">
-          <button
-            className="secondary-button small"
-            disabled={phase === 'saving' || closing}
-            onClick={() => void close()}
-          >
-            {closing ? 'Annullamento…' : 'Annulla'}
-          </button>
-          {phase === 'order' && (
-            <button
-              className="primary-button small"
-              disabled={busy}
-              onClick={() => void convert()}
-            >
-              Converti {files.length === 1 ? 'video' : `${files.length} video`}
-            </button>
+        </div>
+        <div className="video-import-footer">
+          {error && (
+            <p className="video-import-error" role="alert">
+              {error}
+            </p>
           )}
-          {(phase === 'destination' || phase === 'saving') && (
-            <button
-              className="primary-button small"
-              disabled={
-                busy ||
-                !courseCode ||
-                !date ||
-                !startTime ||
-                !endTime ||
-                endTime <= startTime
-              }
-              onClick={() => void save()}
-            >
-              {phase === 'saving' ? 'Salvataggio…' : 'Salva nell’archivio'}
-            </button>
-          )}
+          <div className="video-import-footer-row">
+            <div className="video-import-summary" role="status" aria-live="polite">
+              {phase === 'order' && (
+                <span>
+                  {files.length} {files.length === 1 ? 'video' : 'video'} · Conversione solo locale (nessun invio AI)
+                </span>
+              )}
+              {phase === 'converting' && (
+                <span>Conversione audio locale in corso…</span>
+              )}
+              {(phase === 'destination' || phase === 'saving') && (
+                <span>
+                  {phase === 'saving'
+                    ? 'Salvataggio nell’archivio locale…'
+                    : !courseCode
+                      ? 'Scegli un corso per abilitare il salvataggio'
+                      : !date || !startTime || !endTime || endTime <= startTime
+                        ? 'Controlla data e orario della lezione'
+                        : `${courseCode} · ${date} (${startTime}–${endTime})`}
+                  {' · '}
+                  <strong>
+                    {queueAfterImport ? 'Archivio locale + coda AI (Gemini)' : 'Solo archivio locale'}
+                  </strong>
+                </span>
+              )}
+            </div>
+            <div className="modal-actions">
+              <button
+                className="secondary-button small"
+                disabled={phase === 'saving' || closing}
+                onClick={() => void close()}
+              >
+                {closing ? 'Annullamento…' : 'Annulla'}
+              </button>
+              {phase === 'order' && (
+                <button
+                  className="primary-button small"
+                  disabled={busy}
+                  onClick={() => void convert()}
+                >
+                  Converti {files.length === 1 ? 'video' : `${files.length} video`}
+                </button>
+              )}
+              {(phase === 'destination' || phase === 'saving') && (
+                <button
+                  className="primary-button small"
+                  disabled={
+                    busy ||
+                    !courseCode ||
+                    !date ||
+                    !startTime ||
+                    !endTime ||
+                    endTime <= startTime
+                  }
+                  onClick={() => void save()}
+                >
+                  {phase === 'saving' ? 'Salvataggio…' : 'Salva nell’archivio'}
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
     </div>

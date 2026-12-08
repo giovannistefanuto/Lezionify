@@ -418,8 +418,103 @@ export function CourseChat({
         <p role="status" className="course-request-status">
           {busy || (showSources && (semanticBusy || data?.syncing)) ? status || 'Aggiornamento delle fonti…' : !data && course && !error ? 'Caricamento del corso…' : ''}
         </p>
-        {showSources && (
+        {showSources && (() => {
+          const nonExamSources = data?.sources.filter(source => source.collection !== 'exams') ?? []
+          const attentionSources = nonExamSources.filter(
+            source => source.status !== 'ready' || Boolean(source.issue) || Boolean(source.unreadablePages?.length)
+          )
+          const readySources = nonExamSources.filter(
+            source => source.status === 'ready' && !source.issue && !source.unreadablePages?.length
+          )
+          const hasAttention =
+            attentionSources.length > 0 ||
+            Boolean(data?.issue) ||
+            Boolean(data?.semantic?.issue) ||
+            (data?.missingTranscripts ?? 0) > 0 ||
+            data?.indexing?.status === 'error' ||
+            data?.indexing?.status === 'stale'
+
+          const renderSourceRow = (source: (typeof nonExamSources)[number]) => (
+            <li key={source.id}>
+              <strong>{source.title}</strong>{' '}
+              {source.provenance === 'ai-derived' || source.kind === 'notes' ? '· Derivazione AI' : ''} ·{' '}
+              {source.status === 'ready'
+                ? 'Testo indicizzato; figure e annotazioni da consultare visivamente'
+                : source.status === 'partial'
+                  ? 'Copertura parziale'
+                  : source.status === 'missing'
+                    ? 'Non più disponibile'
+                    : 'Non leggibile'}
+              {source.unreadablePages?.length ? (
+                <span>
+                  {' '}
+                  · Pagine con poco testo:{' '}
+                  {source.unreadablePages.slice(0, 30).join(', ')}
+                  {source.unreadablePages.length > 30 ? '…' : ''}
+                </span>
+              ) : null}
+              {source.kind === 'pdf' && source.status !== 'missing' && (
+                <button onClick={() => void openPdf(source.id)}>
+                  Apri / scegli pagine per Gemini
+                </button>
+              )}
+            </li>
+          )
+
+          return (
           <section id="course-materials" className="course-chat-sources" aria-label="Fonti del corso">
+            <div className="course-materials-group">
+              <h3>Aggiungi materiale</h3>
+              <p>
+                Aggiungi PDF o collega la cartella del corso: autorizzi download e
+                indicizzazione dei PDF presenti e futuri mentre l’app è aperta. La
+                ricerca locale non invia documenti all’AI.
+              </p>
+              <div className="course-chat-actions">
+                <button
+                  disabled={!course}
+                  onClick={() =>
+                    void perform(() => window.archive.addCourseDocuments(course))
+                  }
+                >
+                  Aggiungi PDF o testo
+                </button>
+                <button
+                  disabled={!course}
+                  onClick={() =>
+                    void perform(() => window.archive.linkCourseFolder(course))
+                  }
+                >
+                  Collega cartella Notability
+                </button>
+                {data?.folderName && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={data.enabled}
+                      onChange={(event) =>
+                        void perform(() =>
+                          window.archive.setCourseFolderEnabled(
+                            course,
+                            event.target.checked
+                          )
+                        )
+                      }
+                    />{' '}
+                    Sincronizza {data.folderName}
+                  </label>
+                )}
+                <button
+                  disabled={!course || data?.syncing}
+                  onClick={() =>
+                    void perform(() => window.archive.syncCourseRag(course))
+                  }
+                >
+                  Aggiorna indice
+                </button>
+              </div>
+            </div>
+
             <section className="course-exam-box" aria-label="Scatola esami">
               <div className="course-exam-box-heading"><div><h3>Scatola esami</h3><p>Le prove del docente, insieme alle altre fonti delle tue domande.</p></div>
                 <button type="button" className="button primary" disabled={busy || data?.syncing || !course} onClick={() => void perform(() => window.archive.addCourseExams(course))}>Aggiungi PDF degli esami</button>
@@ -428,118 +523,79 @@ export function CourseChat({
               {!data?.sources.some(source => source.collection === 'exams') && <p>Nessuna prova aggiunta. Potrai chiedere, per esempio: «Il prof ha mai chiesto l’equilibrio di Nash? Mostrami la prova e la pagina».</p>}
               <ul>{data?.sources.filter(source => source.collection === 'exams').map(source => <li key={source.id}><div><strong>{source.title.replace(/^Esame · /, '')}</strong><small>{source.status === 'ready' ? `${source.pages ?? 0} pagine · testo indicizzato` : source.status === 'partial' ? 'Copertura parziale: alcune pagine richiedono lettura visiva' : source.issue ?? 'Indicizzazione da controllare'}</small></div><div className="course-exam-actions"><button type="button" disabled={busy || source.status === 'missing'} onClick={() => void openPdf(source.id)}>Apri PDF</button><button type="button" disabled={busy || data?.syncing} onClick={() => { if (window.confirm('Rimuovere questo esame dalle fonti del corso? Il PDF originale resta conservato.')) void perform(() => window.archive.removeCourseExam(course, source.id)) }}>Rimuovi</button></div></li>)}</ul>
             </section>
-            <p>
-              Collega la cartella di questo corso: autorizzi download e
-              indicizzazione dei PDF presenti e futuri mentre l’app è aperta. La
-              ricerca locale non invia documenti all’AI.
-            </p>
-            <div className="course-chat-actions">
-              <button
-                disabled={!course}
-                onClick={() =>
-                  void perform(() => window.archive.linkCourseFolder(course))
-                }
-              >
-                Collega cartella Notability
-              </button>
-              {data?.folderName && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={data.enabled}
-                    onChange={(event) =>
-                      void perform(() =>
-                        window.archive.setCourseFolderEnabled(
-                          course,
-                          event.target.checked
-                        )
-                      )
-                    }
-                  />{' '}
-                  Sincronizza {data.folderName}
-                </label>
-              )}
-              <button
-                disabled={!course}
-                onClick={() =>
-                  void perform(() => window.archive.addCourseDocuments(course))
-                }
-              >
-                Aggiungi PDF o testo
-              </button>
-              <button
-                disabled={!course || data?.syncing}
-                onClick={() =>
-                  void perform(() => window.archive.syncCourseRag(course))
-                }
-              >
-                Aggiorna indice
-              </button>
-            </div>
-            <p>
-              {data?.semantic?.status === 'ready' ? 'Ricerca ibrida locale disponibile. Prepara l’indice prima delle domande per ridurre l’attesa; i passaggi già pronti vengono riusati.' : 'Ricerca testuale attiva. Puoi aggiungere un modello multilingue per cercare anche parafrasi e concetti affini.'}
-            </p>
-            {data?.semantic?.status !== 'ready' && <button type="button" disabled={semanticBusy || busy || !course} onClick={() => {
-              setSemanticBusy(true)
-              void perform(() => window.archive.prepareCourseSemantic(course)).finally(() => setSemanticBusy(false))
-            }}>{semanticBusy ? 'Preparazione modello locale…' : 'Scarica modello semantico locale (circa 140 MB)'}</button>}
-            <small>Il download contatta Hugging Face per i pesi pubblici. Testi e vettori restano sul computer; domanda ed estratti vengono inviati a Gemini solo con il comando esplicito di consultazione.</small>
-            {data?.semantic?.status === 'ready' && <div className="course-chat-actions">
-              <button type="button" disabled={busy || data.indexing?.status === 'running'} onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'start'))}>Prepara / riprendi indice locale</button>
-              {data.indexing?.status === 'running' && <button type="button" onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'cancel'))}>Interrompi preparazione</button>}
-            </div>}
-            {data?.indexing && <div aria-label="Preparazione indice locale" role="status">
-              <p>{({ running: 'Preparazione in corso', paused: 'In pausa: puoi riprendere', cancelled: 'Preparazione interrotta', complete: 'Indice preparato', error: 'Preparazione da riprendere', stale: 'Fonti cambiate: aggiorna l’indice' })[data.indexing.status]} · {data.indexing.completed}/{data.indexing.total} passaggi</p>
-              <progress max={Math.max(1, data.indexing.total)} value={data.indexing.completed} aria-label="Passaggi preparati" />
-              {data.indexing.issue && <p>{data.indexing.issue}</p>}
-              <details><summary>Copertura per fonte</summary><ul>{data.indexing.sources.map(source => <li key={source.sourceId}>{data.sources.find(item => item.id === source.sourceId)?.title ?? 'Fonte non più disponibile'}: {source.completed}/{source.total}</li>)}</ul></details>
-            </div>}
-            <details><summary>Spazio e derivazioni locali</summary>
-              <p>Il modello e i vettori sono condivisi tra i corsi. La pulizia delle revisioni conserva quelle usate dai metadati attuali e dal backup; le citazioni storiche conservano i propri estratti.</p>
-              <button type="button" onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'storage'))}>Misura spazio locale</button>
-              {data?.storage && <p>Modello {(data.storage.modelBytes / 1048576).toFixed(1)} MB · Vettori {(data.storage.vectorBytes / 1048576).toFixed(1)} MB · Revisioni del corso {data.storage.revisions} ({(data.storage.corpusBytes / 1048576).toFixed(1)} MB)</p>}
-              <button type="button" disabled={busy || data?.indexing?.status === 'running'} onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'clear-vectors'))}>Svuota vettori ricostruibili di tutti i corsi</button>
-              <button type="button" disabled={busy || data?.syncing || data?.indexing?.status === 'running'} onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'clean-revisions'))}>Pulisci revisioni non utilizzate del corso</button>
+
+            {hasAttention && (
+              <section className="course-materials-attention" aria-label="Materiali da controllare">
+                <h3>Materiali da controllare</h3>
+                {data?.semantic?.issue && <p role="alert">{data.semantic.issue}</p>}
+                {data?.issue && <p role="alert">{data.issue}</p>}
+                {(data?.missingTranscripts ?? 0) > 0 && (
+                  <p>{data!.missingTranscripts} trascrizioni mancanti: le relative lezioni non sono ancora ricercabili nel testo.</p>
+                )}
+                {(data?.indexing?.status === 'error' || data?.indexing?.status === 'stale') && (
+                  <p>
+                    {data.indexing.status === 'stale'
+                      ? 'Fonti cambiate: aggiorna l’indice nella sezione avanzata qui sotto.'
+                      : 'Preparazione indice interrotta da riprendere nella sezione avanzata qui sotto.'}
+                  </p>
+                )}
+                {attentionSources.length > 0 && (
+                  <ul>{attentionSources.map(renderSourceRow)}</ul>
+                )}
+              </section>
+            )}
+
+            {readySources.length > 0 && (
+              <div className="course-materials-group">
+                <h3>Materiali pronti ({readySources.length})</h3>
+                <ul>{readySources.map(renderSourceRow)}</ul>
+              </div>
+            )}
+
+            <details className="course-materials-advanced">
+              <summary>
+                Indice, derivazioni, spazio e numerazione avanzata
+                {data?.indexing?.status === 'running' ? ` · Preparazione in corso (${data.indexing.completed}/${data.indexing.total})` : ''}
+              </summary>
+              <div className="course-materials-advanced-body">
+                <p>
+                  {data?.semantic?.status === 'ready' ? 'Ricerca ibrida locale disponibile. Prepara l’indice prima delle domande per ridurre l’attesa; i passaggi già pronti vengono riusati.' : 'Ricerca testuale attiva. Puoi aggiungere un modello multilingue per cercare anche parafrasi e concetti affini.'}
+                </p>
+                {data?.semantic?.status !== 'ready' && <button type="button" disabled={semanticBusy || busy || !course} onClick={() => {
+                  setSemanticBusy(true)
+                  void perform(() => window.archive.prepareCourseSemantic(course)).finally(() => setSemanticBusy(false))
+                }}>{semanticBusy ? 'Preparazione modello locale…' : 'Scarica modello semantico locale (circa 140 MB)'}</button>}
+                <small>Il download contatta Hugging Face per i pesi pubblici. Testi e vettori restano sul computer; domanda ed estratti vengono inviati a Gemini solo con il comando esplicito di consultazione.</small>
+                {data?.semantic?.status === 'ready' && <div className="course-chat-actions">
+                  <button type="button" disabled={busy || data.indexing?.status === 'running'} onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'start'))}>Prepara / riprendi indice locale</button>
+                  {data.indexing?.status === 'running' && <button type="button" onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'cancel'))}>Interrompi preparazione</button>}
+                </div>}
+                {data?.indexing && <div aria-label="Preparazione indice locale" role="status">
+                  <p>{({ running: 'Preparazione in corso', paused: 'In pausa: puoi riprendere', cancelled: 'Preparazione interrotta', complete: 'Indice preparato', error: 'Preparazione da riprendere', stale: 'Fonti cambiate: aggiorna l’indice' })[data.indexing.status]} · {data.indexing.completed}/{data.indexing.total} passaggi</p>
+                  <progress max={Math.max(1, data.indexing.total)} value={data.indexing.completed} aria-label="Passaggi preparati" />
+                  {data.indexing.issue && <p>{data.indexing.issue}</p>}
+                  <details><summary>Copertura per fonte</summary><ul>{data.indexing.sources.map(source => <li key={source.sourceId}>{data.sources.find(item => item.id === source.sourceId)?.title ?? 'Fonte non più disponibile'}: {source.completed}/{source.total}</li>)}</ul></details>
+                </div>}
+                <details><summary>Spazio e derivazioni locali</summary>
+                  <p>Il modello e i vettori sono condivisi tra i corsi. La pulizia delle revisioni conserva quelle usate dai metadati attuali e dal backup; le citazioni storiche conservano i propri estratti.</p>
+                  <button type="button" onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'storage'))}>Misura spazio locale</button>
+                  {data?.storage && <p>Modello {(data.storage.modelBytes / 1048576).toFixed(1)} MB · Vettori {(data.storage.vectorBytes / 1048576).toFixed(1)} MB · Revisioni del corso {data.storage.revisions} ({(data.storage.corpusBytes / 1048576).toFixed(1)} MB)</p>}
+                  <button type="button" disabled={busy || data?.indexing?.status === 'running'} onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'clear-vectors'))}>Svuota vettori ricostruibili di tutti i corsi</button>
+                  <button type="button" disabled={busy || data?.syncing || data?.indexing?.status === 'running'} onClick={() => void perform(() => window.archive.manageCourseIndex(course, 'clean-revisions'))}>Pulisci revisioni non utilizzate del corso</button>
+                </details>
+                <details><summary>Numeri delle lezioni</summary>
+                  <p>I numeri assegnati restano legati alla lezione anche se cambia la data. Puoi impostare un numero ufficiale libero; i laboratori restano esclusi. Le citazioni precedenti conservano la numerazione originale.</p>
+                  {data?.sources.filter((source, index, all) => source.lectureId && source.lectureOrdinal && all.findIndex(item => item.lectureId === source.lectureId) === index).map(source => <form key={source.id} onSubmit={event => {
+                    event.preventDefault()
+                    const number = Number(new FormData(event.currentTarget).get('number'))
+                    void perform(() => window.archive.setCourseLectureNumber(course, source.lectureId!, number))
+                  }}><label>{source.title} · {source.numbering === 'official' ? 'ufficiale' : 'riferimento stabile'} {source.lectureOrdinal} · ordine cronologico {source.chronologicalOrdinal ?? source.lectureOrdinal}<input name="number" type="number" min={1} max={1000} defaultValue={source.lectureOrdinal} aria-label={`Numero ufficiale: ${source.title}`} /></label><button disabled={busy || data.indexing?.status === 'running'}>Imposta numero</button></form>)}
+                </details>
+              </div>
             </details>
-            <details><summary>Numeri delle lezioni</summary>
-              <p>I numeri assegnati restano legati alla lezione anche se cambia la data. Puoi impostare un numero ufficiale libero; i laboratori restano esclusi. Le citazioni precedenti conservano la numerazione originale.</p>
-              {data?.sources.filter((source, index, all) => source.lectureId && source.lectureOrdinal && all.findIndex(item => item.lectureId === source.lectureId) === index).map(source => <form key={source.id} onSubmit={event => {
-                event.preventDefault()
-                const number = Number(new FormData(event.currentTarget).get('number'))
-                void perform(() => window.archive.setCourseLectureNumber(course, source.lectureId!, number))
-              }}><label>{source.title} · {source.numbering === 'official' ? 'ufficiale' : 'riferimento stabile'} {source.lectureOrdinal} · ordine cronologico {source.chronologicalOrdinal ?? source.lectureOrdinal}<input name="number" type="number" min={1} max={1000} defaultValue={source.lectureOrdinal} aria-label={`Numero ufficiale: ${source.title}`} /></label><button disabled={busy || data.indexing?.status === 'running'}>Imposta numero</button></form>)}
-            </details>
-            {data?.semantic?.issue && <p role="alert">{data.semantic.issue}</p>}
-            {data?.issue && <p role="alert">{data.issue}</p>}
-            <ul>
-              {data?.sources.filter(source => source.collection !== 'exams').map((source) => (
-                <li key={source.id}>
-                  <strong>{source.title}</strong> {source.provenance === 'ai-derived' || source.kind === 'notes' ? '· Derivazione AI' : ''} ·{' '}
-                  {source.status === 'ready'
-                    ? 'Testo indicizzato; figure e annotazioni da consultare visivamente'
-                    : source.status === 'partial'
-                      ? 'Copertura parziale'
-                      : source.status === 'missing'
-                        ? 'Non più disponibile'
-                        : 'Non leggibile'}
-                  {source.unreadablePages?.length ? (
-                    <span>
-                      {' '}
-                      · Pagine con poco testo:{' '}
-                      {source.unreadablePages.slice(0, 30).join(', ')}
-                      {source.unreadablePages.length > 30 ? '…' : ''}
-                    </span>
-                  ) : null}
-                  {source.kind === 'pdf' && source.status !== 'missing' && (
-                    <button onClick={() => void openPdf(source.id)}>
-                      Apri / scegli pagine per Gemini
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
           </section>
-        )}
+          )
+        })()}
         <div hidden={isStart && showSources} className={`course-chat-layout${isStart && showHistory ? ' with-history' : ''}`}>
           <aside id="course-history" aria-label="Conversazioni del corso" hidden={isStart && !showHistory}>
             <button
