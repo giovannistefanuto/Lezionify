@@ -7427,3 +7427,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Solo renderer e preferenze locali localStorage per la cronologia di ripresa; retrocompatibilita completa con archivi Sessione, RIPETERE e posizioni di lettura. Aggiornati test unitari, Electron e note 0.14.0.
 - **Follow-up:** Completare release:local, commit/push sorgenti, bozza e pubblicazione verificata v0.14.0 su GitHub.
 - **File coinvolti:** src/utils/lectureRowStatus.ts, src/utils/lastStudy.ts, src/components/ResumeStudyCard.tsx, src/components/LectureList.tsx, src/components/FocusSecondaryMenu.tsx, src/components/FocusWorkspace.tsx, src/components/FocusPdfViewer.tsx, src/components/QnaSidebar.tsx, src/components/LectureDrawer.tsx, src/components/SectionRegenerator.tsx, src/components/MathRepair.tsx, src/hooks/useFocusModeController.ts, src/components/Sidebar.tsx, src/components/RecorderEntry.tsx, src/components/sessione/editSessionDraft.ts, src/components/sessione/SessionCourseEditor.tsx, src/components/sessione/SessionWorkspace.tsx, src/components/sessione/SessionSettingsForm.tsx, src/App.tsx, src/styles.css, package.json, package-lock.json, electron-builder.yml, docs/releases/0.14.0.md, docs/quality/priorita-ux-ui-2026-12-08.md, STRUTTURA_PROGETTO.md
+
+## D-0675 — Pubblicazione verificata Windows 0.14.0
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata e verificata la release stabile v0.14.0 dal commit 439846745e53029588a38924901b106c135207ac presente su origin/main. Setup, blockmap e latest.yml della build unica sono uploaded e verificati con nomi, dimensioni, digest API identici ai locali e manifesto pubblico anonimo identico byte per byte.
+- **Motivazione:** Tutte e cinque le priorita UI UX implementate e verificate. Preparazione completa release-20261208-162612 verde su tutti i cinque passaggi con 1083 unitari in 104 file, typecheck, lint senza warning, suite Electron con riavvio, Sessione compilata con riavvio, raccolte, updater e PDF reali.
+- **Impatto:** Aggiornamento disponibile su https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.14.0. Setup 353280913 byte, SHA256 f4eb8ced72b0dc987e6c1a9d08e5a5da664255d51ed620f4468d77ccfc83386e. Archivio personale integro e nessuna installazione automatica sul PC.
+- **Follow-up:** Firma NotSigned e upgrade su Windows temporaneo non collaudati. Priorita 6-10 restano aperte in docs/quality/priorita-ux-ui-2026-12-08.md.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, DECISIONI.md

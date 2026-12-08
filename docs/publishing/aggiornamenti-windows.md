@@ -1,5 +1,41 @@
 # Aggiornamenti Windows
 
+## Windows 0.14.0 — 8 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.14.0),
+commit dei binari `439846745e53029588a38924901b106c135207ac` presente su `origin/main`.
+Implementate le prime cinque priorità UI/UX dell’8 dicembre (Sessione semplificata
+con `+ Aggiungi esame`, selezione automatica, `Salva e conferma` e «Non sostenere
+in questa sessione»; «Riprendi lo studio» in Home con persistenza locale LRU;
+distinzione visiva tra materiale pronto e stato di studio in elenco; barre Focus
+alleggerite con menu `Altro ▾` e tre zoom etichettati `Slide`, `Dispensa`,
+`Zoom Q&A`; navigazione per attività con `Tablet / libro`, `Ripasso` e
+`Consulta il corso`) insieme a chiusura tablet salva/elimina e `Ctrl+M` nei
+dialoghi secondari. [Note](../releases/0.14.0.md),
+[priorità UI/UX](../quality/priorita-ux-ui-2026-12-08.md), D-0671, D-0674–D-0675.
+
+Preparazione completa `release-20261208-162612`: cinque passaggi verdi,
+impronta dei sorgenti invariata
+`77a9efd817a459f472ba23801939c4464e2e4eea775606a730871d0cd3c43ba9`.
+1.083 unitari in 104 file, inventario, typecheck, lint senza warning, Android,
+avvisi nativi, retrieval RAG, Python, Node, updater, suite Electron `test:hooks`
+con riavvio, raccolte, Sessione compilata con riavvio e PDF reali superati.
+Build unica e compressione invariata; backup
+`local-artifacts/installer-backups/20261208-162612`, payload NSIS e
+`verify_installer.cjs --app-update` verificati.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.14.0.exe` | 353280913 | `f4eb8ced72b0dc987e6c1a9d08e5a5da664255d51ed620f4468d77ccfc83386e` |
+| `Lezionify-Setup-0.14.0.exe.blockmap` | 361802 | `e6ed0c8e130bda84ec9b1764f724eb1381c6db8c5bf36980dd0691fbc5c81d78` |
+| `latest.yml` | 3746 | `89be7c3923bb6bc4c744c59a493a77af0d75b8640537e7823ca34616cee0176` |
+
+Tre asset uploaded verificati tramite API GitHub, tag `v0.14.0` sul commit dei
+binari e manifesto pubblico anonimo identico byte per byte. Firma effettiva
+`NotSigned`; upgrade su Windows temporaneo, UAC e SmartScreen non collaudati.
+Nessuna installazione personale automatica; audio, trascrizioni e note restano
+nella libreria locale.
+
 ## Windows 0.13.0 — 6 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.13.0),

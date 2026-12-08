@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Interventi UI/UX dell'8 dicembre preparati per Windows 0.14.0 (prime cinque
+Windows 0.14.0 pubblicata e verificata l'8 dicembre, commit dei binari
+`439846745e53029588a38924901b106c135207ac` (prime cinque
 priorità di [priorita-ux-ui-2026-12-08.md](docs/quality/priorita-ux-ui-2026-12-08.md)):
 `src/utils/lectureRowStatus.ts` e `LectureList.tsx` separano materialmente
 completezza dispensa (`IT/ENG`, `IT` + `ENG mancante`, `TXT`, `Audio`) dallo
