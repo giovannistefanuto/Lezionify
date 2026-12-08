@@ -77,6 +77,7 @@ soltanto dopo implementazione e verifiche pertinenti.
 | 119. [x] | Pulsante pausa Home più piccolo e discreto | 172 | Conservare accessibilità e durate. |
 | 120. [x] | Widget Android: periodi correnti anche da cache offline | 173 | Cambio giorno, lunedì, mese e anno; lezioni rimanenti invariate. |
 | 121. [ ] | Verificare che tutti i test utili siano ancora attivi ed eseguiti | 174 | Da fare prima o poi: confrontare inventario, storico e runner; recuperare test disattivati utili e diagnosticare eventuali fallimenti. |
+| 122. [ ] | Cambiare, aumentare e diversificare le frasi di attrito del pulsante copia Memo | 175 | Bassa: rivedere, aumentare e diversificare `COPY_PHRASES` in `src/utils/copyGuard.ts` (attualmente 4 frasi) e relativa scelta in `CopyGuard`. |
 
 **Richieste del 23 novembre:** l'utente autorizza unicamente 169–173,
 con chiarimenti confermati, collaudi e nuova release. Non è LISTA_ORDINE.
@@ -864,7 +865,7 @@ dell'alimentazione. Implementata e collaudata per la 0.4.0 (D-0588).
 
 - [x] Calcolare oggi, settimana da lunedì e mese sulla data corrente anche senza nuovi dati. Conservare quanto noto nel periodo corrente e i conteggi delle lezioni rimanenti; mantenere la data dell'ultimo snapshot.
 
-## Richiesta dell'8 dicembre 2026 — da fare prima o poi
+## Richieste dell'8 dicembre 2026 — da fare prima o poi
 
 ### 174. Controllare che tutti i test utili siano ancora attivi ed eseguiti
 
@@ -886,6 +887,19 @@ Comando originale dell'utente:
 Riutilizzare `tools/audit_test_inventory.cjs` e `npm run test:inventory` come
 punto di partenza, verificandone anche i limiti rispetto allo storico Git.
 La registrazione di questa voce non costituisce esecuzione del controllo.
+
+### 175. Cambiare, aumentare e diversificare le frasi di attrito del pulsante copia Memo
+
+**Stato:** da fare in futuro, senza avvio immediato. Aggiunta in fondo alla
+coda, mantenendo invariato l'ordine delle attività precedenti.
+
+Richiesta originale dell'utente:
+
+> cambiare/aumentare di numero/diversificare frasi di attrito pulsante copia memo.
+
+- [ ] Sostituire o rivedere le 4 frasi attuali di `COPY_PHRASES` in `src/utils/copyGuard.ts`.
+- [ ] Aumentare sensibilmente il numero di frasi disponibili e diversificarne tono, struttura e formulazione per evitare l'assuefazione durante la copia in Memo (`src/components/CopyGuard.tsx`).
+- [ ] Verificare eventuale selezione casuale/non ripetitiva e aggiornare i relativi test unitari senza indebolire il controllo di attrito.
 
 ## Descrizioni delle attività sospese
 

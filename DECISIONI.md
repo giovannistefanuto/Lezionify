@@ -7449,3 +7449,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nuovo campo opzionale StudyAnalytics.sourceBreakdown calcolato a lettura da sessioni esistenti; nessuna migrazione su disco. Aggiornate note 0.15.0, documentazione e test.
 - **Follow-up:** Completare release:local, commit/push sorgenti, bozza e pubblicazione verificata v0.15.0 su GitHub.
 - **File coinvolti:** src/utils/archivePipelineSummary.ts, src/components/ArchivePipelinePanel.tsx, src/components/LectureList.tsx, src/components/CourseChat.tsx, src/components/SettingsModal.tsx, src/components/StudyEstimateSettings.tsx, shared/archive.ts, electron/main/archive.ts, src/components/Dashboard.tsx, src/components/VideoImportModal.tsx, src/components/AudioImportModal.tsx, src/components/PdfExportDialog.tsx, src/components/pdfExportDialog.css, src/components/CourseManagementModal.tsx, src/styles.css, tests/unit/archivePipelinePanel.test.ts, package.json, package-lock.json, electron-builder.yml, docs/releases/0.15.0.md, docs/quality/priorita-ux-ui-2026-12-08.md, STRUTTURA_PROGETTO.md
+
+## D-0677 — Frasi di attrito pulsante copia Memo
+
+- **Data:** 2026-12-08
+- **Stato:** accettata
+- **Area:** backlog
+- **Decisione:** Registrare la voce 175 in fondo alla coda LISTA_ORDINE, posizione 122, per cambiare, aumentare di numero e diversificare le frasi di attrito del pulsante copia in Memo (COPY_PHRASES in src/utils/copyGuard.ts). Esecuzione rinviata, senza iniziare ora.
+- **Motivazione:** L utente chiede di aggiungere l attivita alle cose da fare senza avviarne l implementazione immediata.
+- **Impatto:** Sola documentazione. Ordine precedente preservato, nessuna modifica a codice, test o binari e nessuna release.
+- **Follow-up:** Quando verra presa in carico la voce 175, rivedere ed estendere COPY_PHRASES in src/utils/copyGuard.ts, verificare la selezione in src/components/CopyGuard.tsx e aggiornare i test pertinenti.
+- **File coinvolti:** docs/product/idee-future-2026-10-13.md, DECISIONI.md
