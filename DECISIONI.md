@@ -7581,3 +7581,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza o migrazione dati; il modal aggiornamenti non si apre piu automaticamente su available ma resta accessibile da Leggi di piu e Impostazioni (e si apre solo per le note post-aggiornamento). Inclusa nella preparazione release Windows 0.17.0 insieme a D-0687.
 - **Follow-up:** Eseguire gate completo, build, verifica installer e pubblicazione release v0.17.0.
 - **File coinvolti:** src/components/ArchivePipelinePanel.tsx, src/components/ResumeStudyCard.tsx, src/components/PdfExportDialog.tsx, src/components/pdfExportDialog.css, shared/pdfExport.ts, shared/archive.ts, electron/main/pdfExport.ts, electron/main/index.ts, electron/preload/index.ts, electron/main/appUpdater.ts, src/utils/updateSnooze.ts, src/components/AppUpdates.tsx, src/components/appUpdates.css, src/App.tsx, src/styles.css, docs/releases/0.17.0.md, electron-builder.yml
+
+## D-0689 — Windows 0.17.0 pubblicata e verificata
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.17.0 sul commit e18be612d9a0f4150a40dcf7589348f071ceb9d9, con installer, blockmap e latest.yml verificati tramite API GitHub e manifesto pubblico anonimo identico.
+- **Motivazione:** Completate e verificate tutte le richieste operative della 0.17.0 insieme a D-0687; preparazione completa release-20261209-180344 superata su tutti e cinque i passaggi con 107 file unitari, gate completo, payload NSIS e verify_installer --app-update verdi.
+- **Impatto:** Setup 353345401 byte SHA256 f4dbac6e98fb38fbbe5d225fac62174cd260e42b580930c75f4259dec07619a6; tag v0.17.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.17.0.md, DECISIONI.md

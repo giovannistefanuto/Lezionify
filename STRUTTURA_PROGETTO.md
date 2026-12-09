@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Windows 0.17.0 in preparazione il 9 dicembre (D-0687–D-0688): Sidebar attività
+Windows 0.17.0 pubblicata e verificata il 9 dicembre (D-0687–D-0689), commit dei
+binari `e18be612d9a0f4150a40dcf7589348f071ceb9d9`: Sidebar attività
 compatta 2×2 (`Audio`, `Offline`, `Chiedi`) con icone SVG uniformi; `ArchivePipelinePanel`
 riorganizzato senza duplicazioni del file in corso, doppio conteggio o avvisi incoerenti;
 `ResumeStudyCard` semplificato al solo pulsante `Ritorna in focus` e metadati essenziali;

@@ -1,5 +1,35 @@
 # Aggiornamenti Windows
 
+## Windows 0.17.0 — 9 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.17.0),
+commit dei binari `e18be612d9a0f4150a40dcf7589348f071ceb9d9` presente su `origin/main`.
+Riorganizzazione della card «Elaborazione archivio» (rimosse duplicazioni e avvisi incoerenti),
+semplificazione di «Riprendi lo studio» al solo pulsante `Ritorna in focus`, avanzamento in tempo
+reale per l’esportazione PDF (`archive:pdf-export-progress` + barra animata), controllo silenzioso
+degli aggiornamenti GitHub ogni minuto con banner compatto solo sulla Home (`Leggi di più`, `Scarica`,
+`Sto scaricando`, `Installa ora`, `Dopo` con silenziamento giornaliero) e Sidebar attività 2×2
+ridisegnata (D-0687–D-0689). [Note](../releases/0.17.0.md).
+
+Preparazione completa `release-20261209-180344`: cinque passaggi verdi, impronta dei sorgenti
+`070a89bd66ee584b9777f296bb3b67cd3593e83275c72403ce2551d72f4e2da9`. 107 file unitari,
+inventario, typecheck, lint senza warning, Android, avvisi nativi, retrieval RAG, Python,
+Node, updater reale e UI, suite React/Electron con riavvio, raccolte, Sessione compilata con
+riavvio e PDF reali superati. Build unica, compressione invariata, backup
+`local-artifacts/installer-backups/20261209-180344` integro, validazione asset, payload NSIS
+e `verify_installer.cjs --app-update` superati.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.17.0.exe` | 353345401 | `f4dbac6e98fb38fbbe5d225fac62174cd260e42b580930c75f4259dec07619a6` |
+| `Lezionify-Setup-0.17.0.exe.blockmap` | 361675 | `962ddee36988d6f14da4b01baac10d4c3fb5f9f034610576d881344df12ae671` |
+| `latest.yml` | 2627 | `75aaea09bca46d7d50dca08059c085b39bb6ed0cea319843908f02aaf40be576` |
+
+Tre asset uploaded verificati tramite API GitHub, tag `v0.17.0` ancorato al commit dei binari,
+release stabile latest e manifesto pubblico anonimo identico byte per byte. Firma effettiva
+`NotSigned`; upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA non
+collaudati. Nessuna installazione personale automatica; archivio e fonti originali restano locali.
+
 ## Windows 0.16.0 — 9 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.16.0),
