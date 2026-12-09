@@ -33,7 +33,7 @@ export interface RepetitionApi {
   creditRepetitionReading: (id: string, courseCode: string | null) => Promise<void>
   answerRepetition: (id: string, answer: string) => Promise<RepetitionMessage[]>
   repetitionState: () => Promise<RepetitionState>
-  selectRepetitionReference: () => Promise<boolean>
+  selectRepetitionReference: (lectureId?: string, language?: 'it' | 'en') => Promise<boolean>
   startRepetition: () => Promise<string>
   resumeRepetition: (id: string) => Promise<string>
   stopRepetition: () => Promise<void>

@@ -2,6 +2,19 @@
 
 ## Stato attuale
 
+Windows 0.16.0 in preparazione (D-0679–D-0681): attuazione delle raccomandazioni
+C01–C13 della review prodotto Antigravity post 0.14.0/0.15.0, con ripresa per
+corso, consenso audio esplicito, pipeline per corso, riferimento dispense in
+Ripasso e correzioni di Sessione, Memo, Escape, Q&A e Impostazioni.
+Comportamenti, prove e limiti: [audit prodotto](docs/quality/audit-prodotto-2026-12-09.md).
+`tests/integration/productAuditScenarios.browser.tsx` aggiunge regressioni React
+reali incluse nel runner completo e richiamabili con `--product-audit-only`.
+
+
+`sessionCalendarSummary.ts` deriva segmenti continui degli impegni per settimana
+ed i giorni utili dopo l’appello precedente; `SessionCalendar` e `Sidebar`
+recepiscono le tre aggiunte richieste prima della pubblicazione.
+
 Windows 0.15.0 pubblicata e verificata l'8 dicembre, commit dei binari
 `a3af57ab296f6afa2933aa130ede2d46a1126b72` (priorità 6–10
 di [priorita-ux-ui-2026-12-08.md](docs/quality/priorita-ux-ui-2026-12-08.md),

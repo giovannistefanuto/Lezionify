@@ -41,8 +41,8 @@ try {
             assert(read.transcript.includes('esperienza concreta'),'Imported text missing');
             assert(!read.generations.length,'Text-only processing must not invoke AI');
             assert(!(await window.archive.listLectures()).length,'Collections leaked into course archive');
-            const toggle=document.querySelector('button[aria-label="Altro"]');
-            assert(toggle && toggle.getAttribute('aria-expanded')==='false','Altro not initially collapsed');
+            const toggle=document.querySelector('button[aria-label="Raccolte"]');
+            assert(toggle && toggle.getAttribute('aria-expanded')==='false','Raccolte not initially collapsed');
             toggle.click();await pause(300);
             const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Raccolta smoke');
             assert(button,'Collection navigation missing');button.click();
@@ -70,7 +70,7 @@ try {
   delete env.ELECTRON_RENDERER_URL
   const result = spawnSync(require('electron'), [join(directory, 'main.cjs')], { env, encoding: 'utf8', windowsHide: true, timeout: 55000 })
   // The app may emit local hardware diagnostics; report only test outcome lines.
-  const outcomes = (result.stdout || '').split(/\r?\n/).filter(line => /^(PASS|FAIL):/.test(line))
+  const outcomes = [result.stdout, result.stderr].filter(Boolean).join('\n').split(/\r?\n/).filter(line => /^(PASS|FAIL):/.test(line))
   process.stdout.write(outcomes.join('\n') + '\n')
   if (result.error) process.stderr.write('FAIL: unable to launch compiled app smoke\n')
   process.exitCode = result.status ?? 1

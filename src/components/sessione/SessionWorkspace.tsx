@@ -380,6 +380,7 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
   return <>
     <SessionCalendar key={draft.id} today={today} initialMonth={initialMonth} exams={exams} unavailable={draft.unavailable}
       onDayOff={date => setPanel({ kind: 'daysOff', date })}
+      onUnavailable={() => setPanel({ kind: 'setup' })}
       onExam={id => setPanel({ kind: 'exam', id })}
       onMove={(from, to) => {
         const previous = exams.find(exam => exam.id === from)

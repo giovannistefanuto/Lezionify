@@ -70,11 +70,11 @@ export function useArchivePipeline({
     [onNotice]
   )
 
-  const startPipeline = useCallback(async (): Promise<void> => {
+  const startPipeline = useCallback(async (courseCode?: string): Promise<void> => {
     if (!window.archive) return
     const revision = progressRevision.current
     try {
-      applyResult(await window.archive.startArchivePipeline(), revision)
+      applyResult(await window.archive.startArchivePipeline(courseCode), revision)
     } catch (error) {
       onNotice(
         `❌ Impossibile avviare l’elaborazione: ${

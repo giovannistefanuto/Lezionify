@@ -5,6 +5,7 @@ import { MENU_NAVIGATION } from '../utils/menuNavigation'
 
 interface FocusSecondaryMenuProps {
   exportRequest?: PdfExportRequest
+  actions?: { label: string; onClick: () => void; disabled?: boolean }[]
   canRegenerateSection: boolean
   regenerateSectionTitle: string
   onRegenerateSection: () => void
@@ -18,6 +19,7 @@ interface FocusSecondaryMenuProps {
 
 export const FocusSecondaryMenu: React.FC<FocusSecondaryMenuProps> = ({
   exportRequest,
+  actions = [],
   canRegenerateSection,
   regenerateSectionTitle,
   onRegenerateSection,
@@ -51,7 +53,8 @@ export const FocusSecondaryMenu: React.FC<FocusSecondaryMenuProps> = ({
       if (!rect) return
       const width = 248
       const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))
-      const top = Math.min(rect.bottom + 6, window.innerHeight - 220)
+      const height = menuRef.current?.getBoundingClientRect().height || 220
+      const top = Math.min(rect.bottom + 6, window.innerHeight - height - 8)
       setPos({ top: Math.max(8, top), left })
     }
     updatePosition()
@@ -157,6 +160,7 @@ export const FocusSecondaryMenu: React.FC<FocusSecondaryMenuProps> = ({
           aria-label="Altre azioni della dispensa"
           style={{ top: pos.top, left: pos.left }}
         >
+          {actions.map(action => <button key={action.label} role="menuitem" disabled={action.disabled} onClick={() => { setOpen(false); action.onClick() }}>{action.label}</button>)}
           {exportRequest && (
             <button
               type="button"
@@ -200,7 +204,7 @@ export const FocusSecondaryMenu: React.FC<FocusSecondaryMenuProps> = ({
                 onUpdateEng()
               }}
             >
-              Aggiorna ENG con Gemini
+              Completa / aggiorna ENG con Gemini
             </button>
           )}
         </div>,

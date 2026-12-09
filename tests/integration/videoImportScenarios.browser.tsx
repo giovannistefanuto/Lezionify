@@ -38,7 +38,7 @@ export async function runVideoImportScenarios(root: Root, api: any) {
     totalHours: 150,
     startDate: '2026-09-01',
     endDate: '2027-01-31',
-    schedule: []
+    schedule: [{ id: 'monday', dayOfWeek: 1 as const, startTime: '16:30', endTime: '18:00', room: '' }]
   }
   let progress: (value: any) => void = () => {}
   let subscriptionCount = 0

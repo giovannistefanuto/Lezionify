@@ -7,8 +7,6 @@ import type {
 } from '../../shared/archive'
 import { formatLocalCalendarDate } from '../../shared/calendarDate'
 import {
-  gameTheoryCourse,
-  nearestMonday,
   reorderVideoFiles
 } from '../utils/videoImport'
 import { formatCourseDisplayName } from '../utils/courseFormat'
@@ -40,11 +38,11 @@ export function VideoImportModal({
   const closingRef = useRef(false)
   const modalRef = useRef<HTMLDivElement>(null)
   const draggedId = useRef<string | null>(null)
-  const shortcutCourse = gameTheoryCourse(courses)
+  const shortcuts = courses.flatMap(course => (course.schedule ?? []).map(slot => ({ course, slot })))
   const [courseCode, setCourseCode] = useState('')
   const [date, setDate] = useState(formatLocalCalendarDate())
-  const [startTime, setStartTime] = useState('16:30')
-  const [endTime, setEndTime] = useState('18:00')
+  const [startTime, setStartTime] = useState('09:00')
+  const [endTime, setEndTime] = useState('10:30')
   const [title, setTitle] = useState('')
   const [queueAfterImport, setQueueAfterImport] = useState(false)
 
@@ -279,23 +277,16 @@ export function VideoImportModal({
               Audio pronto: {Math.round((ready?.durationSeconds ?? 0) / 60)}{' '}
               minuti · {((ready?.byteSize ?? 0) / 1024 / 1024).toFixed(1)} MB
             </p>
-            <button
-              className="secondary-button video-import-shortcut"
-              disabled={!shortcutCourse || busy}
-              onClick={() => {
-                setCourseCode(shortcutCourse!.code)
-                setDate(nearestMonday(date))
-                setStartTime('16:30')
-                setEndTime('18:00')
-              }}
-            >
-              ⚡ Game Theory · lunedì 16:30–18:00
-            </button>
-            <p className="modal-description">
-              {shortcutCourse
-                ? 'La scorciatoia seleziona il lunedì più vicino alla data indicata: da venerdì a domenica sceglie quello successivo. Controlla la data della lezione prima di salvare.'
-                : 'Configura un corso chiamato Game Theory (o con sigla GT) per usare la scorciatoia.'}
-            </p>
+            <div className="video-schedule-shortcuts" role="group" aria-label="Orari dei corsi">
+              {shortcuts.map(({ course, slot }) => <button key={`${course.code}-${slot.id}`} type="button" className="secondary-button small" disabled={busy} onClick={() => {
+                setCourseCode(course.code)
+                const next = new Date(`${date}T12:00:00`)
+                const delta = (slot.dayOfWeek - next.getDay() + 7) % 7
+                next.setDate(next.getDate() + (delta > 3 ? delta - 7 : delta))
+                setDate(formatLocalCalendarDate(next)); setStartTime(slot.startTime); setEndTime(slot.endTime)
+              }}>{course.name || course.code} · {['dom','lun','mar','mer','gio','ven','sab'][slot.dayOfWeek]} {slot.startTime}–{slot.endTime}</button>)}
+            </div>
+            <p className="modal-description">Gli orari dei corsi selezionano la data più vicina: controllala prima di importare.</p>
             <fieldset disabled={busy} className="video-import-destination">
               <legend>Dove salvare la lezione</legend>
               <label>

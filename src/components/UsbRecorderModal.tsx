@@ -7,6 +7,7 @@ import type {
 } from '../../shared/archive'
 
 interface UsbRecorderModalProps {
+  onOpenRepetition?: () => void
   isOpen: boolean
   onClose: () => void
   onRefreshLibrary: () => Promise<unknown>
@@ -66,6 +67,7 @@ function formatDateTime(isoOrDate: string | null): string {
 
 export function UsbRecorderModal({
   isOpen,
+  onOpenRepetition,
   onClose,
   onRefreshLibrary,
   onNotice,
@@ -323,7 +325,8 @@ export function UsbRecorderModal({
           <div className="usb-header-info">
             <div className="usb-icon-badge">🎙️</div>
             <div>
-              <h2 className="usb-title">Acquisizione Registratore USB</h2>
+              <h2 className="usb-title">Registratore USB</h2>
+              {onOpenRepetition && <button type="button" className="text-button" onClick={onOpenRepetition}>Usa invece l’ultimo audio per Ripasso</button>}
               <p className="usb-subtitle">
                 {recorderInfo?.detected ? (
                   <>

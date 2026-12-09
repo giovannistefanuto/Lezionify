@@ -29,6 +29,7 @@ interface QnaSidebarProps {
   onRemoveImage?: (threadId: string, id: string) => void
   onCompositionChange?: (active: boolean) => void
   onSelectSlides?: () => void
+  onNewQuestion?: () => void
 }
 
 function AnchorContext({ thread }: { thread: QnaThread }) {
@@ -84,7 +85,8 @@ export function QnaSidebar({
   onClose,
   onRemoveImage,
   onCompositionChange,
-  onSelectSlides
+  onSelectSlides,
+  onNewQuestion
 }: QnaSidebarProps) {
   const [inputText, setInputText] = React.useState('')
   const [useFullContext, setUseFullContext] = React.useState(true)
@@ -197,13 +199,15 @@ export function QnaSidebar({
   }, [textZoom, rememberPosition])
 
   if (!activeThreadId) {
-    if (threads.length === 0) return <div className="qna-sidebar collapsed"><div className="qna-sidebar-header"><h3>Domande sulla lezione</h3><button className="qna-close-btn" onClick={onClose} aria-label="Chiudi Q&A">✕</button></div><p className="qna-empty-state">Nessuna discussione. Seleziona un passaggio della lezione per fare una domanda.</p></div>
+    if (threads.length === 0 && !onNewQuestion) return <div className="qna-sidebar collapsed"><div className="qna-sidebar-header"><h3>Domande sulla lezione</h3><button className="qna-close-btn" onClick={onClose} aria-label="Chiudi Q&A">✕</button></div><p className="qna-empty-state">Nessuna discussione. Seleziona un passaggio della lezione per fare una domanda.</p></div>
     return (
       <div className="qna-sidebar collapsed">
         <div className="qna-sidebar-header">
           <h3>Domande sulla lezione ({threads.length})</h3>
           <button className="qna-close-btn" aria-label="Chiudi Q&A" onClick={onClose}>✕</button>
         </div>
+        {onNewQuestion && <button className="primary-button small" disabled={isGenerating} onClick={onNewQuestion}>+ Nuova domanda sulla lezione</button>}
+        {threads.length === 0 && <p className="qna-empty-state">Fai una domanda sulla lezione o seleziona un passaggio nel testo.</p>}
         <div className="qna-thread-list" ref={listRef}>
           {threads.map(t => (
             <button type="button" key={t.id} data-thread-id={t.id} aria-current={lastThreadId.current === t.id ? 'true' : undefined} aria-label={`Apri discussione: ${t.quote.substring(0, 80)}`} className="qna-thread-summary" onClick={() => setActiveThreadId(t.id)}>

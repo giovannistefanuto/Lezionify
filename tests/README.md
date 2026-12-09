@@ -370,3 +370,13 @@ Benchmark ibrido: `node tools/benchmark_course_rag.mjs --semantic`.
 `node tools/run_course_rag_private_local.mjs` legge le fonti personali: eseguirlo
 solo con autorizzazione dell'utente; risultati ed estratti restano in local-artifacts.
 Piano, revisioni, metriche e limiti in docs/product/rag-implementazione-2026-10-22.md.
+
+
+## Audit prodotto del 9 dicembre
+
+`node tools/run_hook_regressions.cjs --product-audit-only` verifica revisioni
+consecutive e conflitti Sessione, submit e corso iniziale, dirty trasversale e
+chiave in attesa nelle Impostazioni, nuova domanda Q&A, Escape sugli overlay,
+footer/deep-link a 900×640 e import audio locale. Incluso anche nel runner
+completo. I test unitari di import e Ripasso verificano consenso AI, ambito del
+corso e snapshot locali; dettagli in docs/quality/audit-prodotto-2026-12-09.md.

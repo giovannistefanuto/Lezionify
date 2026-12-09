@@ -56,17 +56,18 @@ export function SectionRegenerator({
   return <>
     {!hideTrigger && <button type="button" disabled={disabled || english || !sections.length} title={english ? 'Passa alla versione italiana per rigenerare una sezione.' : 'Rigenera una sezione dalla trascrizione'} onClick={() => { setStart(sections.find(section => section.level > 1)?.start ?? sections[0].start); setPreview(null); setError(''); setOpen(true) }}>Rigenera sezione</button>}
     {open && createPortal(<div className="modal-overlay section-revision-backdrop"><section ref={dialog} tabIndex={-1} className="modal-content section-revision-dialog" role="dialog" aria-modal="true" aria-label="Rigenera sezione">
-      <h2>Rigenera una sezione italiana</h2>
+      <div className="section-revision-body"><h2>Rigenera una sezione italiana</h2>
       <p>Invierai a Gemini la trascrizione completa, la sezione e le istruzioni. Il collegamento con il tratto originale non è certo: il modello riceve tutta la fonte, entro 1 MB. Audio e trascrizione restano invariati.</p>
       <label>Sezione <select disabled={busy || Boolean(preview)} value={start} onChange={event => setStart(Number(event.target.value))}>{sections.map(section => <option key={section.start} value={section.start}>{section.title}</option>)}</select></label>
       <label>Istruzioni <textarea aria-label="Istruzioni di rigenerazione" disabled={busy || Boolean(preview)} value={instructions} maxLength={4000} onChange={event => setInstructions(event.target.value)} /></label>
-      {!preview && <button type="button" disabled={busy || !instructions.trim()} onClick={() => void run(async () => setPreview(await window.archive.previewSectionRevision(lectureId, markdown, start, instructions)))}>Genera anteprima con Gemini</button>}
-      {preview && <><h3>Versione precedente</h3><MarkdownViewer content={preview.before} /><h3>Anteprima proposta</h3><MarkdownViewer content={preview.after} /><p>La versione precedente verrà conservata e potrai ripristinarla. La versione inglese resta disponibile, segnalata da aggiornare. Dopo la modifica controlla le annotazioni: sono legate alla posizione del testo.</p>
-        <button type="button" disabled={busy} onClick={() => void run(async () => changed(await window.archive.applySectionRevision(lectureId, preview.token)))}>Conferma sostituzione</button>
-        <button type="button" disabled={busy} onClick={() => setPreview(null)}>Scarta anteprima</button></>}
-      <button type="button" disabled={busy} onClick={() => void run(async () => changed(await window.archive.restoreSectionRevision(lectureId)))}>Ripristina versione precedente</button>
-      <button type="button" disabled={busy} onClick={() => setOpen(false)}>Chiudi</button>
-      {busy && <p role="status">Operazione in corso…</p>}{error && <p role="alert">{error}</p>}
+      {preview && <><h3>Versione precedente</h3><MarkdownViewer content={preview.before} /><h3>Anteprima proposta</h3><MarkdownViewer content={preview.after} /><p>La versione precedente è ripristinabile. Controlla le annotazioni dopo la modifica; la versione inglese viene segnalata da aggiornare.</p></>}
+      </div>
+      <footer className="section-revision-footer">
+        {busy && <p role="status">Operazione in corso…</p>}{error && <p role="alert">{error}</p>}
+        <button type="button" disabled={busy} onClick={() => setOpen(false)}>Annulla</button>
+        <button type="button" disabled={busy} onClick={() => void run(async () => changed(await window.archive.restoreSectionRevision(lectureId)))}>Ripristina versione precedente</button>
+        {preview ? <><button type="button" disabled={busy} onClick={() => setPreview(null)}>Scarta anteprima</button><button type="button" className="primary-button" disabled={busy} onClick={() => void run(async () => changed(await window.archive.applySectionRevision(lectureId, preview.token)))}>Conferma sostituzione</button></> : <button type="button" className="primary-button" disabled={busy || !instructions.trim()} onClick={() => void run(async () => setPreview(await window.archive.previewSectionRevision(lectureId, markdown, start, instructions)))}>Genera anteprima con Gemini</button>}
+      </footer>
     </section></div>, document.fullscreenElement ?? document.body)}
   </>
 }

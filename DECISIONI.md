@@ -7471,3 +7471,69 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile su https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.15.0. Setup 353342661 byte, SHA256 ab3dfb5d048c2f8ed162641253b9c1692932ba5608e0a3d69d37dfe538e1a03c. Archivio personale integro e nessuna installazione automatica sul PC.
 - **Follow-up:** Firma NotSigned e upgrade su Windows temporaneo non collaudati. Tutte le dieci priorita in docs/quality/priorita-ux-ui-2026-12-08.md risultano completate.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, DECISIONI.md
+
+## D-0679 — Attuazione audit prodotto Antigravity e preparazione Windows 0.16.0
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** ui-ux-release
+- **Decisione:** Attuare le raccomandazioni C01-C13 della review Antigravity post 0.14.0 e 0.15.0: revisioni Sessione aggiornate fra salvataggio e conferma, Invio coerente, protezione parziali, deep-link corso e date in Sessione; Memo unico overlay e Escape strutturale; impostazioni dirty trasversali e chiave in attesa inclusa al salvataggio; Q&A generale e selezione da tastiera; Drawer con menu Altro, sottolineatura, dizionario visibile e recupero ENG compatto; ripresa limitata al reader caricato con permanenza di cinque secondi e filtro corso; USB diretto, import audio con titolo e scelta AI esplicita, slot video dinamici; pipeline per corso; dispensa locale in Ripasso e accredito lettura esplicito; nomi, aria-label e footer coerenti. Adottare 0.16.0 MINOR per i nuovi ingressi e flussi.
+- **Motivazione:** L utente chiede di applicare le raccomandazioni del report indicato. C01 riprodotto in Electron con revisioni 7,7; la regressione corretta verifica 7,8 e conserva il controllo dei conflitti esterni. Le nuove funzioni richiedono un incremento MINOR secondo D-0611.
+- **Impatto:** Nessuna nuova dipendenza o migrazione distruttiva. Parametri IPC opzionali compatibili; scelta locale audio prevale sul vecchio automatismo. Ripasso conserva una copia locale della dispensa di riferimento. Fonti e archivio personale non modificati dai collaudi sintetici. Le ipotesi H01-H02 restano da validare.
+- **Follow-up:** Completare gate completo, build unica, installer, commit/push e pubblicazione verificata 0.16.0. Conservare limiti su hardware reale, risposte AI, NVDA e upgrade Windows temporaneo nel rapporto.
+- **File coinvolti:** src/App.tsx, src/components, src/hooks, src/styles.css, src/utils/lectureRowStatus.ts, shared/archive.ts, shared/audioImport.ts, shared/repetition.ts, electron/main/archive.ts, electron/main/repetition.ts, electron/main/index.ts, electron/preload/index.ts, tests, tools/run_hook_regressions.cjs, docs/quality/audit-prodotto-2026-12-09.md, docs/releases/0.16.0.md, STRUTTURA_PROGETTO.md, package.json, package-lock.json, electron-builder.yml
+
+## D-0680 — Separazione della prova responsive dal percorso Ctrl L esistente
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** collaudi
+- **Decisione:** Tenere il ridimensionamento a 900x640 del Drawer nel nuovo productAuditScenarios, dopo la prova di allineamento e con ripristino nel cleanup. Conservare senza allentamenti le asserzioni precedenti su sezione 10 e progresso di lettura al cambio lingua; aggiungere diagnostica delle coordinate solo in caso di fallimento.
+- **Motivazione:** Il primo gate 0.16.0 ha passato 1088 unitari ma fallito sul progresso Ctrl L dopo un ridimensionamento introdotto nella sua fixture. Il caso isolato passa; rimuovendo soltanto quel ridimensionamento la suite completa con riavvio passa, confermando contaminazione dello scenario.
+- **Impatto:** Nessuna modifica applicativa, soppressione di test o tolleranza piu larga. Conservate verifiche responsive e copertura del cambio lingua. Il giro con tutte le catture opzionali aveva raggiunto il timeout; il gate completo resta senza catture aggiuntive.
+- **Follow-up:** Rieseguire il gate completo sulla sorgente finale; usare --product-audit-only con catture per le prove visive mirate.
+- **File coinvolti:** tests/integration/productAuditScenarios.browser.tsx, tests/integration/hookRegression.browser.tsx, docs/quality/audit-prodotto-2026-12-09.md, DECISIONI.md
+
+## D-0681 — Ordine accessi studio, impegni continui e giorni dopo esame precedente
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** sessione-ui
+- **Decisione:** Disporre Registratore USB, Ripasso, Pausa e Tablet/libro nel quadrato Studio della Sidebar in questo ordine. Mostrare gli impegni Sessione con una barra unica per settimana, etichetta su piu righe, corsie separate per sovrapposizioni e prosecuzioni fra settimane o mesi. Nei Prossimi esami aggiungere i giorni utili dal giorno successivo all ultimo appello precedente scelto ancora futuro, escludendo gli stessi giorni senza studio del totale; raggruppare i nomi degli esami simultanei e ignorare alternative e appelli in attesa di esito.
+- **Motivazione:** Tre aggiunte esplicitamente richieste prima della pubblicazione, con liberta di definire la resa degli eventi. Il sotto-conteggio deve rendere chiaro il tempo realmente disponibile dopo il precedente esame senza duplicare o alterare il conteggio principale.
+- **Impatto:** Solo presentazione e calcoli derivati: nessuna migrazione o modifica alle date, alle esclusioni o ai piani. Il giorno dell esame precedente non viene contato come giorno successivo. Sette test unitari aggiuntivi e prove Electron a 1280x820 e 900x640 verificano barre, sovrapposizioni, clic, nomi, 36/30 giorni e ordine icone. Incluso nella 0.16.0 non ancora distribuita.
+- **Follow-up:** Completare gate e pubblicazione verificata 0.16.0 insieme a tutti i fix dell audit prodotto.
+- **File coinvolti:** src/components/Sidebar.tsx, src/components/sessione/SessionCalendar.tsx, src/components/sessione/SessionWorkspace.tsx, src/components/sessione/sessionCalendarSummary.ts, src/components/sessione/sessione.css, tests/unit/sessionCalendarSummary.test.ts, tests/integration/productAuditScenarios.browser.tsx, tests/integration/sidebarMenu.browser.tsx, tests/integration/december4Scenarios.browser.tsx, docs/releases/0.16.0.md, docs/quality/audit-prodotto-2026-12-09.md, STRUTTURA_PROGETTO.md
+
+## D-0682 — Attese osservabili per versioni Raccolte e selettori compilati aggiornati
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** collaudi-raccolte
+- **Decisione:** Nel test Raccolte simulare 450 ms di latenza di lettura della versione storica e attendere documento, selezione richiesta e comando di attivazione abilitato. Identificare la versione storica per ID diverso da quello corrente, non per posizione in elenco. Allineare il test compilato al nome Raccolte e i controlli del registratore all ingresso USB diretto; mostrare le sole righe PASS/FAIL anche da stderr nel runner compilato.
+- **Motivazione:** Il gate finale ha superato unitari, suite Electron e build ma si e fermato su Usa questa versione: il test cliccava dopo 250 ms fissi. La latenza controllata riproduce lo stesso fallimento; con attesa sullo stato la suite passa anche al riavvio. Il test compilato usava ancora il vecchio selettore Altro.
+- **Impatto:** Sole prove e verificatori: nessuna modifica al runtime Raccolte, ai dati o ai criteri di persistenza, isolamento corsi e conteggio AI. Le asserzioni di attivazione e riavvio restano attive. Sessione compilata e riavvio passati.
+- **Follow-up:** Rieseguire il gate completo e completare installer, commit/push e release pubblica 0.16.0.
+- **File coinvolti:** tests/integration/collections.browser.tsx, tests/integration/repetitionScenarios.browser.tsx, tools/run_collections_smoke.cjs, tools/run_sessione_compiled.cjs, tools/verify_installer.cjs, docs/quality/audit-prodotto-2026-12-09.md, DECISIONI.md
+
+## D-0683 — PNG sintetica pronta prima del gesto nella prova screenshot
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** collaudi-screenshot
+- **Decisione:** Preparare la PNG sintetica della fixture prima del trascinamento e registrare un callback di ritaglio che restituisce i byte gia pronti. Conservare senza variazioni i timeout e le asserzioni di errore, selezione congelata, retry, PNG nativa e annullamento. Conservare i test separati del limite produttivo di otto secondi del ritaglio opzionale.
+- **Motivazione:** L ultimo gate e arrivato al test screenshot mostrando Salvataggio al termine dell attesa dell errore sintetico. La fixture attendeva canvas.toBlob nel callback del ritaglio prima di invocare il mock di salvataggio; preparare i dati prima del gesto separa il costo di setup dal comportamento da verificare. La prova mirata passa con il runtime screenshot invariato rispetto a HEAD.
+- **Impatto:** Solo fixture di test: nessun cambiamento a screenshotSource, FocusScreenshot, fonti, coordinate o salvataggi reali. Nessun criterio funzionale o timeout allentato.
+- **Follow-up:** Rieseguire il gate completo prima di generare e pubblicare gli asset 0.16.0.
+- **File coinvolti:** tests/integration/november27Scenarios.browser.tsx, docs/quality/audit-prodotto-2026-12-09.md, DECISIONI.md
+
+## D-0684 — Verifica installer sulle etichette correnti
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** release-test
+- **Decisione:** Aggiornato il controllo di consultazione nel pacchetto a Consulta il corso, Materiali del corso e ID dei pannelli, conservando tutti gli altri controlli.
+- **Motivazione:** Il gate completo e il payload NSIS passano; l'ultima verifica cercava due testi rimossi dalla UI. La ripetizione del controllo corretto passa sullo stesso installer e sugli stessi 386 file compilati.
+- **Impatto:** Nessuna modifica ai binari. Conservato il report originale incompleto release-20261209-151315 e aggiunta evidenza della verifica finale ripetuta; backup integro, updater e assenza di dati privati verificati.
+- **Follow-up:** Pubblicare gli stessi tre asset verificati senza rigenerazione.
+- **File coinvolti:** tools/verify_installer.cjs, docs/quality/audit-prodotto-2026-12-09.md

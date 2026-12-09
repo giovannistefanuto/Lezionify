@@ -9630,6 +9630,8 @@ body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings
 
 .focus-overflow-menu {
   position: fixed;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
   z-index: 100500;
   width: 248px;
   padding: 6px;
@@ -10259,3 +10261,16 @@ body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings
   font-size: 12.5px;
   color: var(--text-dim, #52655d);
 }
+
+/* Product audit: reading controls wrap; forms keep their actions reachable. */
+.markdown-card > .card-header { flex-wrap: wrap; align-items: flex-start; }
+.markdown-card > .card-header .card-title-group { flex: 1 0 8rem; }
+.markdown-card > .card-header .card-actions { display: flex; flex-wrap: wrap; min-width: 0; gap: .4rem; }
+.video-schedule-shortcuts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.section-revision-dialog { display: flex; flex-direction: column; overflow: hidden; max-height: 90vh; }
+.section-revision-body { min-height: 0; overflow: auto; }
+.section-revision-footer { flex: none; display: flex; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--border-card); padding-top: .75rem; }
+.section-revision-footer :is([role="status"], [role="alert"]) { flex-basis: 100%; }
+.course-assign-footer { position: sticky; bottom: 0; background: var(--bg-surface); padding: .75rem 0; z-index: 1; }
+.sidebar-collections-access { margin-top: .7rem; border-top: 1px solid var(--border-card); padding-top: .5rem; }
+.repetition-reference select { max-width: 100%; min-width: 0; }

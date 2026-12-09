@@ -193,21 +193,22 @@ export function PdfExportDialog({
             </label>)}
           </div>
           <div className="pdf-export-footer-wrap">
-            {selectedEntries.some(item => !(language === 'it' ? item.markdownFileName : item.markdownEnFileName)) && <p className="pdf-export-missing-note">Le dispense mancanti saranno segnalate nel PDF. Nessuna traduzione automatica.</p>}
-            <footer><small>Esporta solo la selezione visibile con questi filtri.</small>
-              <button className="primary-button" disabled={busy || !selectedEntries.length} onClick={() => void run(selectedEntries.length === 1 ? {
-                kind: 'lecture', lectureId: selectedEntries[0].id, language, examNotesMode
-              } : { kind: 'selection', language, lectureIds: selectedEntries.map(item => item.id), examNotesMode })}>{busy ? 'Esportazione…' : 'Esporta'}</button>
-            </footer>
-          </div>
-        </>}
-        {error && (
+            {error && (
           <p role="alert" className="pdf-export-status-line">
             {error}{' '}
             <button disabled={busy} onClick={() => void load()}>Riprova elenco</button>
           </p>
         )}
         {message && <p role="status" className="pdf-export-status-line">{message}</p>}
+            {selectedEntries.some(item => !(language === 'it' ? item.markdownFileName : item.markdownEnFileName)) && <p className="pdf-export-missing-note">Le dispense mancanti saranno segnalate nel PDF. Nessuna traduzione automatica.</p>}
+            <footer><button className="secondary-button" disabled={busy} onClick={onClose}>Annulla</button><small>Esporta solo la selezione visibile con questi filtri.</small>
+              <button className="primary-button" disabled={busy || !selectedEntries.length} onClick={() => void run(selectedEntries.length === 1 ? {
+                kind: 'lecture', lectureId: selectedEntries[0].id, language, examNotesMode
+              } : { kind: 'selection', language, lectureIds: selectedEntries.map(item => item.id), examNotesMode })}>{busy ? 'Esportazione…' : 'Esporta'}</button>
+            </footer>
+          </div>
+        </>}
+
       </section>
     </div>,
     document.fullscreenElement ?? document.body

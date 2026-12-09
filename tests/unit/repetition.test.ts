@@ -66,6 +66,16 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true })
 })
 
+it('uses an archive reference snapshot without AI calls and preserves prior session sources', async () => {
+  await service.setReferenceText('# Dispensa locale\nContenuto originale archivio.')
+  expect(dependencies.transcribe).not.toHaveBeenCalled()
+  expect(dependencies.evaluate).not.toHaveBeenCalled()
+  const id = await service.startLatest()
+  await settle()
+  await service.setReferenceText('# Altra dispensa\nContenuto successivo.')
+  expect((await service.read(id)).reference).toContain('Contenuto originale archivio.')
+})
+
 describe('RIPETERE archivio e pipeline', () => {
   it('ritenta il credito audio fallito prima di avviare la trascrizione in ripresa', async () => {
     dependencies.recordStudy = vi.fn().mockRejectedValueOnce(new Error('Disco pieno')).mockResolvedValue(undefined)

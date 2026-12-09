@@ -1,5 +1,5 @@
 import { useUpdateSave } from './useUpdateSave'
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import type { AppSettings, GeminiModel, PublishingStatus } from '../../shared/archive'
 
 export function useSettings(onNotice: (msg: string) => void) {
@@ -151,6 +151,8 @@ export function useSettings(onNotice: (msg: string) => void) {
     }
   }, [])
 
+  const keysToSave = useMemo(() => newKeyInput.trim() && !inputApiKeys.includes(newKeyInput.trim()) ? [...inputApiKeys, newKeyInput.trim()] : inputApiKeys, [newKeyInput, inputApiKeys])
+
   const handleSaveSettings = useCallback(async (): Promise<void> => {
     if (isSavingSettings) return
     if (publishingEnabled && (!publishingRepoUrl.trim() || (!publishingToken.trim() && !publishingStatus?.configured))) {
@@ -160,8 +162,8 @@ export function useSettings(onNotice: (msg: string) => void) {
     setIsSavingSettings(true)
     try {
       const updated = await window.archive.saveSettings({
-        apiKeys: inputApiKeys,
-        apiKeyQuotaGroups: inputApiKeys.map(
+        apiKeys: keysToSave,
+        apiKeyQuotaGroups: keysToSave.map(
           (_, index) => inputApiKeyQuotaGroups[index]?.trim() || 'default-project'
         ),
         activeKeyIndex: activeKeyIdx,
@@ -189,7 +191,7 @@ export function useSettings(onNotice: (msg: string) => void) {
       setIsSavingSettings(false)
     }
   }, [
-    inputApiKeys,
+    keysToSave,
     inputApiKeyQuotaGroups,
     activeKeyIdx,
     autoRotate,
@@ -209,8 +211,8 @@ export function useSettings(onNotice: (msg: string) => void) {
     if (isSavingSettings) throw new Error('Salvataggio impostazioni ancora in corso.')
     if (publishingEnabled && (!publishingRepoUrl.trim() || (!publishingToken.trim() && !publishingStatus?.configured))) throw new Error('Configurazione pubblicazione incompleta.')
     const updated = await window.archive.saveSettings({
-        apiKeys: inputApiKeys,
-        apiKeyQuotaGroups: inputApiKeys.map(
+        apiKeys: keysToSave,
+        apiKeyQuotaGroups: keysToSave.map(
           (_, index) => inputApiKeyQuotaGroups[index]?.trim() || 'default-project'
         ),
         activeKeyIndex: activeKeyIdx,

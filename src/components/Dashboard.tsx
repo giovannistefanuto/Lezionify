@@ -11,7 +11,7 @@ import type {
   ScratchpadData
 } from '../../shared/archive'
 import { MarkdownViewer } from './MarkdownViewer'
-import { activeExamSession, resolveExamTargets, type SessionArchive } from '../../shared/sessione'
+import { resolveExamTargets, type SessionArchive } from '../../shared/sessione'
 import {
   calendarDayDifference,
   formatLocalCalendarDate
@@ -34,7 +34,7 @@ interface DashboardProps {
     courseCode: string,
     config: { examDate?: string; expectedHours?: number }
   ) => Promise<void>
-  onOpenCourseManagement?: () => void
+  onOpenCourseManagement?: (courseCode?: string) => void
   onOpenQuickCapture?: () => void
   scratchpadData?: ScratchpadData
 }
@@ -170,7 +170,6 @@ export function Dashboard({
   }, [loadAnalytics, invalidateAnalytics, courseStats])
 
   const targets = useMemo(() => resolveExamTargets(sessionArchive, settings, examToday), [sessionArchive, settings, examToday])
-  const managed = activeExamSession(sessionArchive)?.confirmed?.courses ?? []
   const statsByCourse = useMemo(() => new Map(courseStats.map(stats => [stats.courseCode, stats])), [courseStats])
   // Calcolo countdown per tutti gli esami configurati
   const examCountdowns = useMemo(() => {
@@ -353,7 +352,7 @@ export function Dashboard({
             {onOpenCourseManagement && (
               <button
                 className="secondary-button small"
-                onClick={() => managed.length && onOpenSessione ? onOpenSessione() : onOpenCourseManagement()}
+                onClick={() => onOpenSessione ? onOpenSessione() : onOpenCourseManagement()}
                 title="Gestisci date appelli e CFU"
               >
                 ⚙️ Date Appelli
@@ -416,7 +415,7 @@ export function Dashboard({
                     onKeyDown={event => event.stopPropagation()}>Cambia appello</button>}
 
                   <div className="exam-progress-row">
-                    <span>Lezioni completate:</span>
+                    <span>Lezioni studiate:</span>
                     <strong>
                       {item.completedLectures} / {item.totalLectures}
                     </strong>
@@ -440,7 +439,7 @@ export function Dashboard({
               {onOpenCourseManagement && (
                 <button
                   className="secondary-button small"
-                  onClick={onOpenCourseManagement}
+                  onClick={() => onOpenCourseManagement?.()}
                   style={{ marginLeft: '12px' }}
                 >
                   ➕ Imposta Date Esami
@@ -580,7 +579,7 @@ export function Dashboard({
           {onOpenCourseManagement && (
             <button
               className="secondary-button"
-              onClick={onOpenCourseManagement}
+              onClick={() => onOpenCourseManagement?.()}
               title="Apri pannello di gestione corsi, CFU e orari"
             >
               🏛️ Gestisci Corsi & Orario
@@ -591,12 +590,12 @@ export function Dashboard({
         {/* Hero KPI Cards Lezioni */}
         {courseStats.length > 0 && (
           <details className="archive-totals">
-            <summary>Riepilogo archivio · {totalLecturesCount} lezioni · {totalCompletedCount} completate</summary>
+            <summary>Riepilogo archivio · {totalLecturesCount} lezioni · {totalCompletedCount} studiate</summary>
             <dl>
               <div><dt>Audio registrato</dt><dd>{formatDuration(totalAudioSeconds)}</dd></div>
               <div><dt>Lezioni archiviate</dt><dd>{totalLecturesCount}</dd></div>
               <div><dt>Dispense AI generate</dt><dd>{totalDispenseCount}</dd></div>
-              <div><dt>Lezioni completate</dt><dd>{totalCompletedCount} / {totalLecturesCount}</dd></div>
+              <div><dt>Lezioni studiate</dt><dd>{totalCompletedCount} / {totalLecturesCount}</dd></div>
             </dl>
           </details>
         )}
@@ -686,7 +685,7 @@ export function Dashboard({
                     onClick={(e) => {
                       if (onOpenCourseManagement) {
                         e.stopPropagation()
-                        onOpenCourseManagement()
+                        onOpenCourseManagement(stats.courseCode)
                       } else {
                         handleEditConfig(stats.courseCode, e)
                       }
@@ -703,7 +702,7 @@ export function Dashboard({
                     className="config-editor"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {managed.includes(stats.courseCode) && onOpenSessione
+                    {onOpenSessione
                       ? <button type="button" onClick={() => onOpenSessione(stats.courseCode)}>Appelli in Sessione</button> : <label>
                       Data Esame:
                       <input
@@ -751,7 +750,7 @@ export function Dashboard({
                         </div>
                         <div className="stat-subrows">
                           <span className="subrow-item status-done-text">
-                            🟢 {stats.completedLectures} completate
+                            🟢 {stats.completedLectures} studiate
                           </span>
                           <span className="subrow-item status-inprog-text">
                             🔘 {stats.inProgressLectures} in corso
@@ -782,7 +781,7 @@ export function Dashboard({
                   </strong>
                 </div>
 
-                <div className="lecture-study-average" title="Somma di tutte le sessioni per ciascuna lezione completata, divisa per il numero di lezioni completate con tempo registrato. Il tempo manuale generico del corso è escluso.">
+                <div className="lecture-study-average" title="Somma di tutte le sessioni per ciascuna lezione studiata, divisa per il numero di lezioni studiate con tempo registrato. Il tempo manuale generico del corso è escluso.">
                   <div className="hours-row">
                     <span>⏱️ Studio medio / lezione:</span>
                     <strong>{studyAverage?.averageStudySeconds != null
@@ -790,7 +789,7 @@ export function Dashboard({
                       : analytics ? 'Dati insufficienti' : 'Caricamento…'}</strong>
                   </div>
                   <small>{studyAverage?.timedCompletedLectures
-                    ? `Su ${studyAverage.timedCompletedLectures} ${studyAverage.timedCompletedLectures === 1 ? 'lezione completata' : 'lezioni completate'} con tempo registrato`
+                    ? `Su ${studyAverage.timedCompletedLectures} ${studyAverage.timedCompletedLectures === 1 ? 'lezione studiata' : 'lezioni studiate'} con tempo registrato`
                     : 'Completa una lezione con tempo di studio registrato'}</small>
                 </div>
 

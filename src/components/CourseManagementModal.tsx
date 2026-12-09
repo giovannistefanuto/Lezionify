@@ -1,3 +1,4 @@
+import { useModalFocus } from '../hooks/useModalFocus'
 import { useUpdateSave } from '../hooks/useUpdateSave'
 import React, { useState, useEffect } from 'react'
 import type {
@@ -10,6 +11,7 @@ import type {
 import { getLectureDurationSeconds } from '../../shared/archive'
 
 interface CourseManagementModalProps {
+  initialCourseCode?: string
   isOpen: boolean
   onClose: () => void
   lectures: Lecture[]
@@ -42,6 +44,7 @@ const COLOR_PRESETS = [
 
 export function CourseManagementModal({
   isOpen,
+  initialCourseCode,
   onClose,
   lectures,
   onRefreshLibrary,
@@ -49,6 +52,8 @@ export function CourseManagementModal({
   managedExamCourses,
   onOpenSessione
 }: CourseManagementModalProps) {
+  const modalRef = React.useRef<HTMLDivElement>(null)
+  useModalFocus(modalRef, isOpen)
   const [activeTab, setActiveTab] = useState<'list' | 'edit' | 'auto-assign'>('list')
   const [courses, setCourses] = useState<CourseDefinition[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -104,13 +109,15 @@ export function CourseManagementModal({
     try {
       const list = await window.archive.getCourses()
       setCourses(list)
+      const target = list.find(course => course.code === initialCourseCode)
+      if (target) handleOpenEdit(target)
     } catch (err) {
       console.error('Error loading courses:', err)
       onNotice('Errore nel caricamento dei corsi.')
     } finally {
       setIsLoading(false)
     }
-  }, [onNotice])
+  }, [onNotice, initialCourseCode])
 
   useEffect(() => {
     if (!isOpen) return
@@ -128,7 +135,7 @@ export function CourseManagementModal({
     const year = new Date().getFullYear()
     setFormStartDate(`${year}-10-01`)
     setFormEndDate(`${year + 1}-01-31`)
-    setFormExamDate(`${year + 1}-02-15`)
+    setFormExamDate(onOpenSessione ? '' : `${year + 1}-02-15`)
     setFormSchedule([
       {
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
@@ -356,7 +363,7 @@ export function CourseManagementModal({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div
+      <div ref={modalRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label="Gestione corsi" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() } }}
         className="modal-content course-management-modal"
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: '850px', maxHeight: 'min(90vh, calc(100vh - 32px))', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
@@ -607,7 +614,7 @@ export function CourseManagementModal({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', marginTop: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '14px', marginTop: '14px' }}>
               <div>
                 <label>
                   <strong>Data Inizio Semestre *</strong>
@@ -635,7 +642,7 @@ export function CourseManagementModal({
               </div>
 
               <div>
-                {managedExam && editingCourseCode && onOpenSessione
+                {editingCourseCode && onOpenSessione
                   ? <button type="button" onClick={() => onOpenSessione(editingCourseCode)}>Modifica appelli in Sessione</button>
                   : <label>
                   <strong>{onOpenSessione ? 'Data appello precedente' : 'Data Appello Esame *'}</strong>
@@ -643,6 +650,7 @@ export function CourseManagementModal({
                     type="date"
                     value={formExamDate}
                     onChange={(e) => setFormExamDate(e.target.value)}
+                    readOnly={Boolean(onOpenSessione)}
                     required={!onOpenSessione}
                     style={{ width: '100%', marginTop: '4px' }}
                   />
@@ -926,7 +934,8 @@ export function CourseManagementModal({
                   })}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+                <div className="course-assign-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+                  <button type="button" className="secondary-button" onClick={onClose} disabled={isLoading}>Annulla</button>
                   <button
                     className="primary-button"
                     onClick={handleApplyMatches}

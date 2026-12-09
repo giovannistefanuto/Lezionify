@@ -674,7 +674,7 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   translatePhrase: (text: string, direction: DictionaryDirection) => Promise<import('./offlineTranslation').OfflineTranslationResult>
   importFiles: () => Promise<AudioImportSelection | null>
   importFolder: () => Promise<AudioImportSelection | null>
-  confirmAudioImport: (token: string, metadata: AudioImportMetadata[]) => Promise<ImportSummary>
+  confirmAudioImport: (token: string, metadata: AudioImportMetadata[], queueAfterImport?: boolean) => Promise<ImportSummary>
   cancelAudioImport: (token: string) => Promise<void>
   selectVideos: () => Promise<VideoImportSelection | null>
   convertVideos: (sessionId: string, orderedIds: string[]) => Promise<VideoImportReady>
@@ -714,7 +714,7 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   ) => Promise<BatchTranslationSummary>
   getTranslationCandidates: () => Promise<Lecture[]>
   getArchivePipelineStatus: () => Promise<ArchivePipelineStatus>
-  startArchivePipeline: () => Promise<ArchivePipelineStartResult>
+  startArchivePipeline: (courseCode?: string) => Promise<ArchivePipelineStartResult>
   resumeArchivePipeline: () => Promise<ArchivePipelineStartResult>
   clearArchivePipeline: () => Promise<ArchivePipelineStatus>
   cancelQnaResponses: () => Promise<void>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ExamReminderNotice } from '../../shared/examReminders'
 import './examReminders.css'
 
-export function ExamReminders({ onOpenCourses, refreshKey }: { onOpenCourses: () => void; refreshKey?: number }) {
+export function ExamReminders({ onOpenCourses, refreshKey }: { onOpenCourses: (courseCode?: string) => void; refreshKey?: number }) {
   const [notices, setNotices] = useState<ExamReminderNotice[]>([])
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -28,6 +28,6 @@ export function ExamReminders({ onOpenCourses, refreshKey }: { onOpenCourses: ()
   }
   return <aside className="exam-reminder-banner" aria-label="Promemoria esame" role="status">
     <div><strong>{notice.title}</strong><p>{notice.message}</p>{notices.length > 1 && <small>Altri {notices.length - 1} promemoria da leggere</small>}{error && <small>Salvataggio non riuscito. Il promemoria è conservato.</small>}</div>
-    <div className="exam-reminder-actions"><button type="button" onClick={onOpenCourses}>Impostazioni esami</button><button type="button" onClick={() => void dismiss()}>Ho letto</button></div>
+    <div className="exam-reminder-actions"><button type="button" onClick={() => onOpenCourses(notice.courseCode)}>Impostazioni esami</button><button type="button" onClick={() => void dismiss()}>Ho letto</button></div>
   </aside>
 }

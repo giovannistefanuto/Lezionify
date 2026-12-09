@@ -298,7 +298,7 @@ try {
               reading.scrollTop = 550
               const readingOffset = reading.scrollTop
               if (readingOffset < 100) throw Error('fixture cannot establish a reading position')
-              if (document.querySelector('.recorder-choice')) throw Error('physical recorder contaminated the synthetic scenario')
+              if (document.querySelector('.usb-modal-overlay')) throw Error('physical recorder contaminated the synthetic scenario')
               let ticks = 0
               const tick = () => { ticks++ }
               document.addEventListener('lezionify-study-tick', tick)

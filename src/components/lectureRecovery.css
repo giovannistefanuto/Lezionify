@@ -1,3 +1,8 @@
 .lecture-recovery { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--accent-mint); background: var(--bg-surface); border-radius: 8px; }
 .lecture-recovery:empty { display: none; }
 .lecture-recovery small { display: block; color: var(--text-muted); margin: 8px 0; line-height: 1.5; }
+
+.lecture-recovery-english { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; }
+.lecture-recovery-english > small { flex-basis: 100%; margin: 0; }
+.lecture-recovery-english summary { font-size: .8rem; color: var(--text-muted); cursor: pointer; }
+.lecture-recovery-english details[open] { flex-basis: 100%; }

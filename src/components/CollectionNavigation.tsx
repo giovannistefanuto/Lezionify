@@ -16,10 +16,10 @@ export function CollectionNavigation({ onOpen, selected, active }: { onOpen: (id
   }, [open])
   const render = (archived: boolean) => collections.filter(c => c.archived === archived).map(c => <button key={c.id} className={`course-button ${active && selected === c.id ? 'is-active' : ''}`} onClick={() => onOpen(c.id, archived)}><span>{c.name}</span></button>)
   return <div className="course-folder">
-    <button className="folder-toggle" aria-label="Altro" aria-expanded={open} onClick={() => setOpen(value => !value)}><span aria-hidden="true">{open ? '📂' : '📁'}</span> Altro</button>
+    <button className="folder-toggle" aria-label="Raccolte" aria-expanded={open} onClick={() => setOpen(value => !value)}><span aria-hidden="true">{open ? '📂' : '📁'}</span> Raccolte</button>
     {open && <div className="folder-children">
       <button className={`course-button ${active && !selected ? 'is-active' : ''}`} onClick={() => onOpen()}>Tutte le raccolte</button>
-      {error && <p role="alert">Impossibile caricare le raccolte. Riapri Altro per riprovare.</p>}
+      {error && <p role="alert">Impossibile caricare le raccolte. Riapri Raccolte per riprovare.</p>}
       {render(false)}
       <button className="folder-toggle" aria-expanded={archivedOpen} onClick={() => setArchivedOpen(value => !value)}>Raccolte archiviate</button>
       {archivedOpen && <div className="folder-children"><button className="course-button" onClick={() => onOpen(undefined, true)}>Tutte le archiviate</button>{render(true)}</div>}

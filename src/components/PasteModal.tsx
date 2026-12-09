@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useRef } from 'react'
+import { useModalFocus } from '../hooks/useModalFocus'
 
 interface PasteModalProps {
   show: boolean
@@ -15,11 +16,13 @@ export function PasteModal({
   setInputText,
   onConfirm
 }: PasteModalProps) {
+  const panel = useRef<HTMLDivElement>(null)
+  useModalFocus(panel, show)
   if (!show) return null
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content">
+    <div className="modal-overlay" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() } }}>
+      <div ref={panel} tabIndex={-1} className="modal-content" role="dialog" aria-modal="true" aria-label="Incolla dispensa">
         <div className="modal-header">
           <h3>Incolla Dispensa Markdown da Gemini</h3>
           <button className="modal-close" onClick={onClose}>

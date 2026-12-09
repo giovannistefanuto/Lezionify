@@ -141,7 +141,7 @@ export function SessionCourseEditor({
   busy,
   confirmed
 }: Props) {
-  const defaultCode = initialCourseCode || courseOptions[0] || ''
+  const defaultCode = initialCourseCode || courseOptions.find(code => !archivedCodes?.has(code) && !draft.courses.some(course => course.code === code)) || courseOptions.find(code => !archivedCodes?.has(code)) || courseOptions[0] || ''
   const [selectedCode, setSelectedCode] = useState(defaultCode)
   const courseCode = initialCourseCode || selectedCode
   const draftKey = 'lezionify:session-course-draft:' + draft.id + ':' + courseCode
@@ -224,6 +224,7 @@ export function SessionCourseEditor({
 
   const switchSimpleMode = (kind: 'total' | 'partial') => {
     if (activeKind === kind) return
+    if (course.paths.some(path => path.steps.slice(1).some(step => step.completed || step.appointments.some(item => item.date))) && !window.confirm('Passare a esame unico elimina i parziali successivi e le loro date. Continuare?')) return
     const existingAppointments = course.paths[0]?.steps[0]?.appointments ?? [{ id: sessionId(), date: '' }]
     const nextPath = makeDefaultPath(kind)
     nextPath.steps[0].appointments =
@@ -266,13 +267,13 @@ export function SessionCourseEditor({
 
   return (
     <form
-      className="session-form"
+      className="session-form session-course-form"
       onSubmit={event => {
         event.preventDefault()
-        submit(false)
+        if (!sameDate && !(requiresConsent && !allowRemoval)) submit(canSaveAndConfirm)
       }}
     >
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} className="session-editor-body">
         <legend>{settings.courses?.[courseCode]?.name || courseCode}</legend>
 
         {!initialCourseCode && courseOptions.length > 0 && (
@@ -514,34 +515,35 @@ export function SessionCourseEditor({
               : ''}
           </label>
         )}
-        <div className="session-actions">
+      </fieldset>
+        <div className="session-actions session-editor-footer">
           {canSaveAndConfirm ? (
             <>
               <button
                 type="button"
-                className="session-primary"
-                disabled={sameDate || Boolean(requiresConsent && !allowRemoval)}
-                onClick={() => submit(true)}
+                onClick={() => submit(false)}
+                disabled={busy || sameDate || Boolean(requiresConsent && !allowRemoval)}
               >
-                Salva e conferma
+                Salva in bozza
               </button>
               <button
                 type="submit"
-                disabled={sameDate || Boolean(requiresConsent && !allowRemoval)}
+                className="session-primary"
+                disabled={busy || sameDate || Boolean(requiresConsent && !allowRemoval)}
               >
-                Salva in bozza
+                Salva e conferma
               </button>
             </>
           ) : (
             <button
               className="session-primary"
-              disabled={sameDate || Boolean(requiresConsent && !allowRemoval)}
+              disabled={busy || sameDate || Boolean(requiresConsent && !allowRemoval)}
             >
               Salva esame
             </button>
           )}
         </div>
-      </fieldset>
+
     </form>
   )
 }

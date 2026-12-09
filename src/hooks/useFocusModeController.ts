@@ -91,8 +91,8 @@ export function useFocusModeController({
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
-      if (document.querySelector('[data-study-exclusion="sessione"]')) return
-      if (document.querySelector('[data-dictionary-overlay], .settings-modal-overlay, .music-backdrop, .section-revision-dialog, .study-estimate-panel, .focus-screenshot-selection, .audio-import-dialog, .focus-overflow-menu')) return
+      if (event.defaultPrevented) return
+      if ([...document.querySelectorAll<HTMLElement>('dialog[open], [role="dialog"], [aria-modal="true"], [role="menu"], [data-popover-open], [data-dictionary-overlay], .focus-screenshot-selection, .study-estimate-panel')].some(element => element.getClientRects().length > 0 && !element.closest('[hidden], [inert]') && !element.matches('.focus-lock-overlay, .focus-pause-overlay') && !element.closest('.focus-lock-overlay, .focus-pause-overlay'))) return
       event.preventDefault()
       event.stopPropagation()
       if (pauseTimerActive) {

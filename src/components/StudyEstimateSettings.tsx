@@ -37,7 +37,7 @@ export function StudyEstimateSettings() {
         Non misura la comprensione. Le scorse rapide non sono campioni validi.
         Il Q&amp;A contribuisce al tempo del blocco di riferimento; Memo,
         traduttore, pause e altre finestre sono esclusi. Il margine statistico
-        richiede almeno 20 lezioni completate confrontabili nella stessa fase.
+        richiede almeno 20 lezioni studiate confrontabili nella stessa fase.
         Preferenza salvata subito.
       </p>
       {error && <p role="alert">Impossibile salvare la preferenza. Riprova.</p>}

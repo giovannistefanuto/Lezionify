@@ -181,6 +181,15 @@ export class RepetitionService {
     )
   }
 
+  async setReferenceText(text: string): Promise<void> {
+    if (this.active || this.opening) throw new Error('Attendi o interrompi la sessione prima di cambiare gli appunti.')
+    if (Buffer.byteLength(text, 'utf8') > 1024 * 1024) throw new Error('La dispensa supera 1 MB.')
+    await mkdir(this.root, { recursive: true })
+    const file = join(this.root, `dispensa-archivio-${randomUUID()}.md`)
+    await atomicWrite(file, text)
+    await this.setReference(file)
+  }
+
   async setReference(file: string): Promise<void> {
     if (this.active || this.opening)
       throw new Error(

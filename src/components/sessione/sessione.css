@@ -324,3 +324,17 @@
   font-size: 12px;
   color: var(--text-muted, #5c7067);
 }
+
+.session-dialog:has(.session-course-form) { overflow: hidden; display: flex; flex-direction: column; }
+.session-course-form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; width: 100%; }
+.session-course-form > .session-editor-body { overflow: auto; min-height: 0; width: 100%; box-sizing: border-box; }
+.session-editor-footer { flex-shrink: 0; justify-content: flex-end; width: 100%; border-top: 1px solid var(--border-card); padding-top: .6rem; }
+
+/* Continuous commitments, segmented only at week/month boundaries. */
+.session-month .session-events-row > td { height: auto; padding: 0 0 .2rem; border-top: 0; }
+.session-event-lanes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .15rem 0; }
+.session-months { align-items: start; }
+.session-layout .session-event-bar { display: block; min-width: 0; width: auto; margin: 0 .1rem; padding: .18rem .28rem; text-align: left; border: 1px solid #aa84d6; border-radius: .3rem; background: #8155ab26; color: var(--text-main); font-size: .68rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+.session-event-bar[data-continues-before] { border-start-start-radius: 0; border-end-start-radius: 0; }
+.session-event-bar[data-continues-after] { border-start-end-radius: 0; border-end-end-radius: 0; }
+.session-note .session-after-exam { margin-top: .2rem; white-space: normal; overflow-wrap: anywhere; font-size: .72rem; max-width: 15rem; }

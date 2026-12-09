@@ -238,7 +238,7 @@ export function ArchivePipelinePanel({
       )}
 
       {/* Technical stage breakdown moved below actions */}
-      <details className="archive-pipeline-technical" open={running}>
+      <details className="archive-pipeline-technical">
         <summary>Dettagli tecnici per fase</summary>
         <div className="archive-pipeline-stages">
           {(Object.keys(PIPELINE_STAGE_LABELS) as ArchivePipelineStage[]).map((stage) => {

@@ -85,8 +85,8 @@ export function describeLectureStudy(status: StudyStatus | string): LectureStudy
       return {
         cls: 'badge-done',
         visibleLabel: 'Studiata',
-        accessibleLabel: 'Stato: Completata',
-        tooltip: 'Stato di studio: Completata'
+        accessibleLabel: 'Stato: Studiata',
+        tooltip: 'Stato di studio: Studiata'
       }
     case 'in-corso':
       return {

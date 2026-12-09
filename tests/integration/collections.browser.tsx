@@ -12,7 +12,7 @@ export async function runCollectionsRestart(root: Root) {
   const read = await ipc.invoke('collection-test', 'read', state.items[0].id)
   if (read.generations.length !== 2 || !read.markdown.includes('esperienza concreta') || !read.transcript.includes('trascrizione sintetica')) throw new Error('Sources/history lost after actual Electron restart')
   await act(async () => root.render(<CollectionNavigation onOpen={() => {}} />))
-  if (document.querySelector('button[aria-label="Altro"]')?.getAttribute('aria-expanded') !== 'false') throw new Error('Altro is not collapsed after actual restart')
+  if (document.querySelector('button[aria-label="Raccolte"]')?.getAttribute('aria-expanded') !== 'false') throw new Error('Raccolte is not collapsed after actual restart')
   await act(async () => root.render(null))
 }
 
@@ -58,7 +58,11 @@ export async function runCollectionsScenarios(root: Root) {
     releaseSelection: token => ipc.invoke('collection-test', 'release', token),
     importFiles: request => ipc.invoke('collection-test', 'import', request),
     updateItem: (id, value) => ipc.invoke('collection-test', 'update', id, value),
-    read: (id, generation) => ipc.invoke('collection-test', 'read', id, generation),
+    read: async (id, generation) => {
+      // History selection must survive disk/IPC latency beyond one render tick.
+      if (generation) await new Promise(resolve => setTimeout(resolve, 450))
+      return ipc.invoke('collection-test', 'read', id, generation)
+    },
     process: (ids, notes, resume) => ipc.invoke('collection-test', 'process', ids, notes, resume),
     stop: () => ipc.invoke('collection-test', 'stop'),
     activateGeneration: (id, version) => ipc.invoke('collection-test', 'activate', id, version),
@@ -78,14 +82,14 @@ export async function runCollectionsScenarios(root: Root) {
     window.collections = api
     window.archive.getSettings = async () => ({ model: 'synthetic-model' }) as any
     await act(async () => root.render(<Harness />)); await wait()
-    check(document.querySelector('button.folder-toggle')?.getAttribute('aria-expanded') === 'false', 'Altro must start collapsed')
+    check(document.querySelector('button.folder-toggle')?.getAttribute('aria-expanded') === 'false', 'Raccolte must start collapsed')
     await click('Nuova raccolta')
     await input('Nome', 'Podcast di prova')
     await input('Istruzioni personali', 'Conserva racconti ed esempi concreti.')
     await submit('Nuova raccolta')
     await until(() => document.querySelector('h1')?.textContent === 'Podcast di prova', 'Created collection not selected after save completed')
     check(document.querySelector('h1')?.textContent === 'Podcast di prova', 'Created collection not selected')
-    await click('Altro')
+    await click('Raccolte')
     check(document.body.textContent?.includes('Podcast di prova'), 'Collection absent from navigation')
     await click('Aggiungi contenuti')
     check(document.querySelector('form[aria-label="Importazione contenuti"]'), 'Import form absent')
@@ -98,6 +102,7 @@ export async function runCollectionsScenarios(root: Root) {
     await wait(1700)
     await click('Episodio sintetico')
     const documentReady = () => Boolean(document.querySelector('.collection-reader .markdown-body')?.textContent?.includes('esperienza concreta'))
+    await until(documentReady, 'Generated document did not reach the renderer after opening the item')
     if (!documentReady()) {
       const before = document.querySelector('.collection-reader')?.textContent ?? 'reader absent'
       const state = await api.state()
@@ -125,9 +130,15 @@ export async function runCollectionsScenarios(root: Root) {
     while (!document.querySelector('.collections-version select') && Date.now() < deadline) await wait(50)
     const select = document.querySelector<HTMLSelectElement>('.collections-version select')!
     check(select, 'Generation history did not reach the renderer after regeneration')
-    await act(async () => { select.value = read.generations[1].id; select.dispatchEvent(new Event('change', { bubbles: true })) }); await wait()
+    const historical = read.generations.find(version => version.id !== read.item.currentGeneration)!
+    check(historical, 'Previous generation missing from preserved history')
+    await act(async () => { select.value = historical.id; select.dispatchEvent(new Event('change', { bubbles: true })) })
+    await until(() => document.querySelector<HTMLSelectElement>('.collections-version select')?.value === historical.id &&
+      [...document.querySelectorAll<HTMLButtonElement>('button')].some(button => button.textContent?.trim() === 'Usa questa versione' && !button.disabled),
+    'Historical version did not finish loading with an enabled activation command')
     await click('Usa questa versione')
-    check((await api.read(read.item.id)).item.currentGeneration === read.generations[1].id, 'Previous version not activated')
+    await until(() => document.querySelector<HTMLSelectElement>('.collections-version select')?.value === '' && documentReady(), 'Activated version did not reach the renderer')
+    check((await api.read(read.item.id)).item.currentGeneration === historical.id, 'Previous version not activated')
     await ipc.invoke('capture-video-import', 'collections-desktop')
     await ipc.invoke('feature-test-window-size', { width: 768, height: 900 }); await wait()
     await ipc.invoke('capture-video-import', 'collections-narrow')
@@ -171,7 +182,7 @@ export async function runCollectionsScenarios(root: Root) {
     check(await ipc.invoke('collection-test', 'course-unchanged'), 'Course library changed')
     await act(async () => root.render(null))
     await act(async () => root.render(<Harness />)); await wait()
-    check(document.querySelector('button.folder-toggle')?.getAttribute('aria-expanded') === 'false', 'Altro did not restart collapsed')
+    check(document.querySelector('button.folder-toggle')?.getAttribute('aria-expanded') === 'false', 'Raccolte did not restart collapsed')
   } finally {
     await act(async () => root.render(null))
     window.collections = previous

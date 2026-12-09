@@ -354,7 +354,14 @@ function registerIpcHandlers(): void {
   })
   handle('repetition:answer', (_event, id: string, answer: string) => repetitionIpc(() => archive.repetition.answer(id, answer)))
   handle('repetition:state', () => repetitionIpc(() => archive.repetition.state()))
-  handle('repetition:reference', () => repetitionIpc(async () => {
+  handle('repetition:reference', (_event, lectureId?: string, language?: 'it' | 'en') => repetitionIpc(async () => {
+    if (lectureId !== undefined) {
+      if (typeof lectureId !== 'string' || (language !== undefined && language !== 'it' && language !== 'en')) throw new Error('Riferimento lezione non valido.')
+      const text = language === 'en' ? await archive.readMarkdownEn(lectureId) : await archive.readMarkdown(lectureId)
+      if (!text?.trim()) throw new Error('Dispensa non disponibile nella lingua scelta.')
+      await archive.repetition.setReferenceText(text)
+      return true
+    }
     const selection = await dialog.showOpenDialog({ title: 'Appunti di riferimento per RIPETERE',
       properties: ['openFile'], filters: [{ name: 'Appunti Markdown o TXT', extensions: ['md', 'txt', 'markdown'] }] })
     if (selection.canceled || !selection.filePaths[0]) return false
@@ -501,7 +508,7 @@ function registerIpcHandlers(): void {
   handle('archive:open-compilation', (_event, videoId: unknown, start: unknown) => shell.openExternal(compilationUrl(videoId, start)))
   handle('archive:phrase-install', () => offlineTranslation.install())
   handle('archive:phrase-translate', (_event, text: unknown, direction: unknown) => offlineTranslation.translate(text, direction))
-  handle('archive:confirm-audio-import', (_event, token, metadata) => archive.confirmAudioImport(token, metadata))
+  handle('archive:confirm-audio-import', (_event, token, metadata, queueAfterImport) => archive.confirmAudioImport(token, metadata, queueAfterImport))
   handle('archive:cancel-audio-import', (_event, token) => archive.cancelAudioImport(token))
   handle('archive:import-files', () => archive.selectAndImportFiles())
   handle('archive:import-folder', () => archive.selectAndImportFolder())
@@ -586,7 +593,7 @@ function registerIpcHandlers(): void {
   )
   handle('archive:clear-pipeline', () => syncMobileAfter(archive.clearArchivePipeline()))
   handle('archive:cancel-qna', () => archive.cancelQnaResponses())
-  handle('archive:start-pipeline', () => archive.startArchivePipeline())
+  handle('archive:start-pipeline', (_event, courseCode?: string) => archive.startArchivePipeline(courseCode))
   handle('archive:resume-pipeline', () => archive.resumeArchivePipeline())
   handle('archive:stop-pipeline', () =>
     archive.requestArchivePipelineStop()

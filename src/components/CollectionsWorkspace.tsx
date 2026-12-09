@@ -80,9 +80,9 @@ export function CollectionsWorkspace({ collectionId, archived, onSelectCollectio
     setSelection(undefined)
   }
   const configuration = read && state.collections.find(c => c.id === read.item.collectionId)
-  return <section className="collections-workspace" aria-label="Altro">
+  return <section className="collections-workspace" aria-label="Raccolte">
     <header className="collections-heading">
-      <div><p className="collections-eyebrow">ALTRO{archived ? ' / ARCHIVIATE' : ''}</p><h1>{collection?.name ?? (archived ? 'Raccolte archiviate' : 'Le tue raccolte')}</h1><p>Audio, racconti e idee da conservare.</p></div>
+      <div><p className="collections-eyebrow">RACCOLTE{archived ? ' / ARCHIVIATE' : ''}</p><h1>{collection?.name ?? (archived ? 'Raccolte archiviate' : 'Raccolte')}</h1><p>Audio, racconti e idee da conservare.</p></div>
       <div className="collections-actions"><button disabled={pending} onClick={() => setCollectionDraft('new')}>Nuova raccolta</button>{collection && <><button disabled={pending} onClick={() => setCollectionDraft(collection)}>Impostazioni raccolta</button><button disabled={pending} onClick={() => void action(async () => { const selected = await window.collections.selectFiles(); if (selected) { closeSelection(); importIntent.current = { token: selected.token, cancelled: false }; setSelection(selected) } })}>Aggiungi contenuti</button></>}</div>
     </header>
     {error && <div className="collections-message" role="alert">{error} <button onClick={() => void action(refresh)}>Riprova</button></div>}

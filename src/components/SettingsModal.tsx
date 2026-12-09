@@ -139,7 +139,17 @@ export function SettingsModal({
   const [showAdvanced, setShowAdvanced] = useState<boolean>(inputApiKeys.length >= 2)
   const [section, setSection] = useState<'ai' | 'studio' | 'sync' | 'app' | 'shortcuts' | ToolSettingsSection>(initialSection ?? 'ai')
   const [dayBoundary, setDayBoundary] = useState(() => localStorage.getItem('study-day-boundary') || '13:00')
-  const hasManualSave = section === 'ai' || section === 'sync'
+  const signature = JSON.stringify([inputApiKeys, inputApiKeyQuotaGroups, activeKeyIdx, autoRotate, autoProcessOnImport, inputModel, publishingEnabled, publishingRepoUrl, publishingToken])
+  const baseline = useRef(signature)
+  const wasShown = useRef(show)
+  if (show && !wasShown.current) baseline.current = signature
+  wasShown.current = show
+  const dirty = signature !== baseline.current || Boolean(newKeyInput.trim())
+  const hasManualSave = dirty || section === 'ai' || section === 'sync'
+  const requestClose = () => {
+    if (isSaving) return
+    if (!dirty || window.confirm('Ci sono modifiche non salvate a chiavi AI, modello o sincronizzazione. Chiudere e scartarle?')) onClose()
+  }
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!show) return
@@ -152,7 +162,7 @@ export function SettingsModal({
 
   return createPortal(
     <div className="modal-overlay settings-modal-overlay" onKeyDownCapture={event => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose() }
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); requestClose() }
       if (event.key === 'Tab') {
         const controls = [...(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), summary') ?? [])].filter(element => element.getClientRects().length)
         const first = controls[0], last = controls.at(-1)
@@ -163,7 +173,7 @@ export function SettingsModal({
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Impostazioni" className="modal-content settings-modal-content">
         <div className="modal-header">
           <h3>⚙️ Impostazioni</h3>
-          <button className="modal-close" onClick={onClose} aria-label="Chiudi impostazioni">
+          <button className="modal-close" onClick={requestClose} aria-label="Chiudi impostazioni">
             ✕
           </button>
         </div>
@@ -237,7 +247,7 @@ export function SettingsModal({
 
         {/* Tab: Avvisi e App */}
         <div className="settings-modal-body" hidden={section !== 'app'}>
-          <div className="settings-group-note"><span className="settings-save-badge is-instant">Salva subito</span> Le preferenze su avvisi e aggiornamenti hanno effetto immediato.</div>
+          <div className="settings-group-note"><span className="settings-save-badge is-instant">Salva subito</span> Avvisi e aggiornamenti salvano subito; per il nome Bluetooth premi «Salva nome».</div>
           <AppUpdateSettings onClose={onClose} />
           <DeviceNoticeSettings />
         </div>
@@ -470,19 +480,20 @@ export function SettingsModal({
         </div>}
         <div className="modal-actions settings-modal-footer">
           <span className="settings-footer-note">
-            {hasManualSave
+            {dirty ? 'Modifiche non salvate · Salva Impostazioni prima di chiudere.' : hasManualSave
               ? 'Chiavi AI, modello, opzioni avanzate e sync GitHub si salvano con «Salva Impostazioni».'
               : 'Le modifiche in questa sezione si salvano automaticamente o con i propri pulsanti.'}
           </span>
           <div className="settings-footer-buttons">
+            <button className="secondary-button" onClick={requestClose}>
+              Chiudi
+            </button>
+
             {hasManualSave && (
               <button className="primary-button" onClick={onSave} disabled={isSaving}>
                 {isSaving ? 'Salvataggio…' : 'Salva Impostazioni'}
               </button>
             )}
-            <button className="secondary-button" onClick={onClose}>
-              Chiudi
-            </button>
           </div>
         </div>
       </div>

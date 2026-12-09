@@ -1,3 +1,4 @@
+import { runProductAuditScenarios } from './productAuditScenarios.browser'
 import { runDecember4Scenarios } from './december4Scenarios.browser'
 import { runNovember27Scenarios } from './november27Scenarios.browser'
 import { runDecember1Scenarios } from './december1Scenarios.browser'
@@ -384,6 +385,11 @@ async function runFinalLectureScenario() {
 }
 
 async function run() {
+  if (new URLSearchParams(location.search).has('productAuditOnly')) {
+    await runProductAuditScenarios(root, api)
+    require('electron').ipcRenderer.send('done', 'PASS: product audit regressions')
+    return
+  }
   if (new URLSearchParams(location.search).has('november27Only')) {
     await runNovember27Scenarios(root, api)
   await runDecember1Scenarios(root, api)
@@ -1393,7 +1399,7 @@ async function run() {
   await require('electron').ipcRenderer.invoke('capture-video-import', 'dashboard-history')
   const averageCard = document.querySelector('[aria-label="Visualizza logistica corso ACTIVE"]')!
   check(averageCard.querySelector('.lecture-study-average')?.textContent?.includes('45 min') &&
-    averageCard.textContent?.includes('2 lezioni completate con tempo registrato'), 'Study average or sample size missing')
+    averageCard.textContent?.includes('2 lezioni studiate con tempo registrato'), 'Study average or sample size missing')
   check(document.querySelector('[aria-label="Visualizza logistica corso EMPTY"]')?.textContent?.includes('Dati insufficienti'),
     'Missing study data should not appear as zero time')
   averageCard.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -1779,9 +1785,14 @@ flowchart TD
   await act(async () => root.render(<LectureDrawer {...drawerProps} />))
   const exports: any[] = []
   api.exportNotesPdf = async (request: any) => { exports.push(request); return { canceled: true } }
-  const ordinaryExport = () => document.querySelector<HTMLButtonElement>('.detail-body .pdf-export-action button')
+  const openReaderMenu = async () => act(async () => document.querySelector<HTMLButtonElement>('.detail-body .focus-overflow-trigger')!.click())
+  const ordinaryExport = () => [...document.querySelectorAll<HTMLButtonElement>('.focus-overflow-menu button')].find(button => button.textContent === 'Esporta PDF')
+  await require('electron').ipcRenderer.invoke('capture-video-import', 'audit-drawer')
+  const toolbar = document.querySelector<HTMLElement>('.markdown-card .card-actions')!
+  check(toolbar.scrollWidth <= toolbar.clientWidth + 1, 'Drawer toolbar must wrap without overflow')
+  await openReaderMenu()
   check(Boolean(ordinaryExport()) && ordinaryExport()!.getBoundingClientRect().height > 0 && !document.querySelector('.focus-mode-overlay'), 'PDF export must be visible in the ordinary lecture view')
-  check(ordinaryExport()!.textContent === 'Esporta', 'PDF entry must use the unified export control')
+  check(ordinaryExport()!.textContent === 'Esporta PDF', 'PDF entry must use the unified export control')
   await act(async () => ordinaryExport()!.click())
   check(exports.length === 1 && exports[0].kind === 'lecture' && exports[0].lectureId === selectedLecture.id && exports[0].language === 'it' && !document.querySelector('[aria-label="Esporta PDF"]'), 'Lesson export must use the current lesson and language directly')
   const lengthBadge = () => document.querySelector('.lecture-length-badge')?.textContent
@@ -1819,7 +1830,8 @@ flowchart TD
   await renderShortcut()
   check((await pressLanguage()).defaultPrevented && shortcutLanguage === 'en', 'Ctrl+L must switch Italian notes to English')
   await renderShortcut()
-  check(ordinaryExport()!.textContent === 'Esporta', 'English view must expose unified export')
+  await openReaderMenu()
+  check(ordinaryExport()!.textContent === 'Esporta PDF', 'English view must expose unified export')
   await act(async () => ordinaryExport()!.click())
   check(exports.length === 2 && exports[1].lectureId === selectedLecture.id && exports[1].language === 'en' && !document.querySelector('[aria-label="Esporta PDF"]') && !document.querySelector('.focus-mode-overlay') && shortcutTranslations === 0, 'English export must save only the open lesson without translating')
   await pressLanguage({ key: 'L', ctrlKey: false, metaKey: true })
@@ -1862,7 +1874,7 @@ flowchart TD
     check(before.section === 9, 'Drawer alignment fixture must start in section 10')
     await pressLanguage(); await renderShortcut()
     await act(async () => new Promise(resolve => setTimeout(resolve, 100)))
-    check(position().section === 9 && Math.abs(position().progress - before.progress) < 0.02, `Ctrl+L lost section 10 or its point, Focus=${focus}`)
+    check(position().section === 9 && Math.abs(position().progress - before.progress) < 0.02, `Ctrl+L lost section 10 or its point, Focus=${focus}, ${JSON.stringify({ before, after: position(), viewport: [innerWidth, innerHeight], scroll: [scroller().scrollTop, scroller().scrollHeight, scroller().clientHeight] })}`)
     await act(async () => document.querySelector<HTMLButtonElement>('.lang-toggle-pill')!.click())
     await renderShortcut()
     await act(async () => new Promise(resolve => setTimeout(resolve, 100)))
@@ -2039,6 +2051,7 @@ flowchart TD
   await runNovember27Scenarios(root, api)
   await runDecember1Scenarios(root, api)
   await runDecember4Scenarios(root, api)
+  await runProductAuditScenarios(root, api)
   await runNovember20Scenarios(root, api)
   await runLanguageShortcutScenarios(root)
   await runOctober22Scenarios(root, api)

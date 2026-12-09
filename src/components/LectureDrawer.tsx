@@ -42,7 +42,6 @@ import { FocusWorkspace } from './FocusWorkspace'
 import { ResizableQnaPane } from './ResizableQnaPane'
 import { useReadingPosition } from '../hooks/useReadingPosition'
 import type { LanguageReadingPoint } from '../utils/sectionAlignment'
-import { PdfExportButton } from './PdfExportButton'
 import { countLectureWords, relativeLectureLength } from '../../shared/lectureLength'
 
 const StudySetTab = React.lazy(() =>
@@ -539,9 +538,9 @@ export function LectureDrawer({
               ? `Lingua attiva: ${effectiveLanguage.toUpperCase()}. Clicca o premi Ctrl+L per passare a ${effectiveLanguage === 'it' ? 'Inglese (ENG)' : 'Italiano (ITA)'}. Mantiene il capitoletto; senza corrispondenza affidabile usa la percentuale del documento.`
               : isTranslating
                 ? 'Traduzione inglese in corso con Gemini...'
-                : 'Traduzione inglese non ancora generata. Clicca per tradurre.'
+                : 'Versione inglese mancante: usa il recupero ENG o il menu Altro in Focus.'
           }
-          disabled={isTranslating}
+          disabled={isTranslating || !hasEnglishTranslation}
           onClick={(e) => {
             e.stopPropagation()
             if (isTranslating) return
@@ -566,7 +565,6 @@ export function LectureDrawer({
             {isTranslating ? '⏳' : 'EN'}
           </span>
         </button>
-        {selectedLecture?.markdownEnNeedsUpdate && <button type="button" className="secondary-button small" disabled={isTranslating} onClick={onTranslateLectureNotes}>Aggiorna ENG con Gemini</button>}
         {translationError && (
           <div className="ai-error-box translation-error" role="alert">
             <strong>Errore traduzione:</strong>
@@ -740,6 +738,7 @@ export function LectureDrawer({
               <span className="focus-course">
                 {selectedLecture.courseCode ?? 'Nessun corso'}
               </span>
+              <button type="button" className="secondary-button small" onClick={() => window.dispatchEvent(new Event('open-dictionary'))}>Dizionario</button>
               <span className="focus-title">
                 <InlineMathTitle text={lectureTitle(selectedLecture, effectiveLanguage, currentMarkdown) || selectedLecture.sourceAudioFileName} />
               </span>
@@ -832,7 +831,7 @@ export function LectureDrawer({
                 canRepairMath={!(isGenerating || isTranscribing || isTranslating) && Boolean(window.archive?.repairLectureMath)}
                 mathBusy={mathRepairBusy}
                 onRepairMath={() => setMathRepairToken((token) => token + 1)}
-                needsEngUpdate={Boolean(selectedLecture.markdownEnNeedsUpdate)}
+                needsEngUpdate={Boolean(selectedLecture.markdownEnNeedsUpdate) || !hasEnglishTranslation}
                 canUpdateEng={Boolean(onTranslateLectureNotes) && !isTranslating}
                 onUpdateEng={onTranslateLectureNotes}
               />
@@ -845,7 +844,7 @@ export function LectureDrawer({
             }}
             qna={isQnaSidebarOpen ? (
               <React.Suspense fallback={<p className="loading">Caricamento Q&amp;A…</p>}>
-                <QnaSidebar threads={threads} activeThreadId={activeThreadId} setActiveThreadId={setActiveThreadId}
+                <QnaSidebar onNewQuestion={() => { void createThread('Intera lezione', '', null).then(() => setIsQnaSidebarOpen(true)).catch(() => {}) }} threads={threads} activeThreadId={activeThreadId} setActiveThreadId={setActiveThreadId}
                   onCompositionChange={setIsQnaComposing}
                   configuredModel={settingsModel}
                   onSelectSlides={() => { setIsQnaComposing(true); setSlideSelectionRequest(value => value + 1) }}
@@ -861,6 +860,7 @@ export function LectureDrawer({
               tabIndex={0}
               aria-label="Testo della lezione: scorri o usa Ctrl e rotella per lo zoom"
               onMouseUp={handleMouseUp}
+              onKeyUp={handleMouseUp}
             >
               <MathRepairControl
                 lectureId={selectedLecture.id}
@@ -1105,10 +1105,10 @@ export function LectureDrawer({
               <div className="detail-card markdown-card">
                 <div className="card-header" ref={markdownHeaderRef}>
                   <div className="card-title-group">
-                    <h3>Dispensa Strutturata (LaTeX / Markdown)</h3>
+                    <h3>Dispensa</h3>
                   </div>
                   <div className="card-actions">
-                    {selectedLecture.status === 'transcript-available' &&
+                    {!markdownText && selectedLecture.status === 'transcript-available' &&
                       (showRegenerateConfirm ? (
                         <div className="regenerate-confirm-box">
                           <span>
@@ -1152,8 +1152,8 @@ export function LectureDrawer({
                         {studyEstimate.preference && <StudyEstimateDetails label={studyPreview} uncertainty={null} paused={false}
                           readOnly onRecalculate={() => {}} />}
                         {highlightError && <small role="alert">{highlightError}</small>}
-                        <SectionRegenerator key={selectedLecture.id} lectureId={selectedLecture.id} markdown={markdownText} english={effectiveLanguage === 'en'} disabled={isGenerating || isTranscribing || isTranslating} />
-                        {selectedLecture.markdownEnNeedsUpdate && <small>ENG da aggiornare</small>}
+                        <SectionRegenerator key={selectedLecture.id} lectureId={selectedLecture.id} markdown={markdownText} english={effectiveLanguage === 'en'} disabled={isGenerating || isTranscribing || isTranslating} hideTrigger openRequestToken={sectionRegeneratorToken} />
+
                         <button
                           className={`highlighter-toolbar-btn ${isHighlightMode ? 'active' : ''}`}
                           onMouseDown={(e) => e.preventDefault()}
@@ -1186,30 +1186,21 @@ export function LectureDrawer({
                         >
                           ⛶ Focus Mode
                         </button>
-                        <button
-                          className="secondary-button small print-btn"
-                          onClick={onPrintNotes}
-                          title="Apri la finestra di stampa"
-                        >
-                          🖨️ Stampa
-                        </button>
                         <button type="button" className="secondary-button small" onClick={reopenQna} aria-label="Apri domande Q&A">Q&amp;A · {threads.length}</button>
-                        <PdfExportButton key={`${selectedLecture.id}-${effectiveLanguage}`} request={{ kind: 'lecture', lectureId: selectedLecture.id, language: effectiveLanguage }} />
-                        <button
-                          className="secondary-button small"
-                          onClick={() =>
-                            onCopyMarkdown(currentMarkdown ?? undefined)
-                          }
-                          title="Copia Markdown formattato"
-                        >
-                          📋 Copia Markdown
-                        </button>
+                        <button type="button" className="highlighter-toolbar-btn" aria-label="Sottolineatura" aria-pressed={isHighlightMode && annotationStyle === 'underline'} onMouseDown={event => event.preventDefault()} onClick={() => activateAnnotationTool('underline')}>U̲</button>
+                        <button type="button" className="secondary-button small" onClick={() => window.dispatchEvent(new Event('open-dictionary'))}>Dizionario</button>
+                        <FocusSecondaryMenu exportRequest={{ kind: 'lecture', lectureId: selectedLecture.id, language: effectiveLanguage }} canRegenerateSection={effectiveLanguage === 'it' && !isGenerating && !isTranslating} regenerateSectionTitle="Rigenera una sezione" onRegenerateSection={() => setSectionRegeneratorToken(token => token + 1)} canRepairMath={!isGenerating && !isTranslating} mathBusy={mathRepairBusy} onRepairMath={() => setMathRepairToken(token => token + 1)} actions={[
+                          { label: 'Rigenera con AI', onClick: handleGenerateClick, disabled: isGenerating || selectedLecture.status !== 'transcript-available' },
+                          { label: 'Stampa', onClick: onPrintNotes },
+                          { label: 'Copia Markdown', onClick: () => onCopyMarkdown(currentMarkdown ?? undefined) }
+                        ]} />
+                        {showRegenerateConfirm && <span className="regenerate-confirm-box">Sostituire la dispensa? <button onClick={() => { onGenerateLectureNotes(); setShowRegenerateConfirm(false) }}>Conferma</button><button onClick={() => setShowRegenerateConfirm(false)}>Annulla</button></span>}
                       </>
                     )}
                   </div>
                 </div>
 
-                <MathRepairControl lectureId={selectedLecture.id} language={effectiveLanguage} disabled={isGenerating || isTranscribing || isTranslating} onUpdated={onRecoveryUpdated} />
+                <MathRepairControl lectureId={selectedLecture.id} language={effectiveLanguage} disabled={isGenerating || isTranscribing || isTranslating} onUpdated={onRecoveryUpdated} hideButton triggerToken={mathRepairToken} onBusyChange={setMathRepairBusy} />
                 <LectureRecovery key={selectedLecture.id} lecture={selectedLecture} disabled={isGenerating || isTranscribing} translating={isTranslating} onTranslate={onTranslateLectureNotes} onUpdated={onRecoveryUpdated} />
                 {/* Generation In Progress Box */}
                 {isGenerating && (
@@ -1340,6 +1331,7 @@ export function LectureDrawer({
                         data-notes-language={effectiveLanguage}
                         className="markdown-view-container"
                         onMouseUp={handleMouseUp}
+              onKeyUp={handleMouseUp}
                       >
                         <MarkdownViewer
                           content={currentMarkdown ?? ''}
@@ -1432,7 +1424,7 @@ export function LectureDrawer({
                             <p className="loading">Caricamento Q&amp;A…</p>
                           }
                         >
-                          <QnaSidebar
+                          <QnaSidebar onNewQuestion={() => { void createThread('Intera lezione', '', null).then(() => setIsQnaSidebarOpen(true)).catch(() => {}) }}
                             onCompositionChange={setIsQnaComposing}
                             configuredModel={settingsModel}
                             threads={threads}

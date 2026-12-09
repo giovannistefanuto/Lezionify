@@ -350,7 +350,7 @@ export function CourseChat({
         className={`course-chat${isStart ? ' course-consultation-start' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label={isStart ? 'Sala di consultazione' : 'Chat del corso'}
+        aria-label="Consulta il corso"
         tabIndex={-1}
         ref={panel}
         onKeyDown={(event) => {
@@ -380,15 +380,15 @@ export function CourseChat({
         }}
       >
         {isStart ? <header className="course-consultation-toolbar">
-          <div className="course-consultation-brand"><span className="brand-mark" aria-hidden="true">L</span><strong>Lezionify</strong><span>Sala di consultazione</span></div>
+          <div className="course-consultation-brand"><span className="brand-mark" aria-hidden="true">L</span><strong>Lezionify</strong><span>Consulta il corso</span></div>
           <nav aria-label="Strumenti del corso">
             <button type="button" disabled={busy} aria-expanded={showHistory} aria-controls="course-history" onClick={() => { setShowHistory(value => !value); setShowSources(false) }}>Ricerche recenti</button>
             <button type="button" disabled={busy} aria-expanded={showSources} aria-controls="course-materials" onClick={() => { setShowSources(value => !value); setShowHistory(false) }}>Materiali del corso</button>
-            <button type="button" disabled={busy} onClick={() => { setShowSources(true); setShowHistory(false) }}>Scatola esami</button>
+            <button type="button" disabled={busy} onClick={() => { setShowSources(true); setShowHistory(false); requestAnimationFrame(() => { const section = document.querySelector<HTMLElement>('.course-exam-box'); section?.scrollIntoView({ block: 'start' }); section?.focus() }) }}>Scatola esami</button>
             <button onClick={close} aria-label="Chiudi chat del corso">Chiudi</button>
           </nav>
         </header> : <header>
-          <h2>Chat del corso</h2>
+          <h2>Consulta il corso</h2>
           <select
             aria-label="Corso della chat"
             value={course}
@@ -402,7 +402,7 @@ export function CourseChat({
             ))}
           </select>
           <button onClick={() => setShowSources((value) => !value)}>
-            Fonti ({data?.sources.length ?? 0})
+            Materiali del corso ({data?.sources.length ?? 0})
           </button>
           <button type="button" disabled={busy} onClick={() => void createThread().catch(() => setError('Impossibile creare la ricerca.'))}>Nuova ricerca</button>
           <button onClick={close} aria-label="Chiudi chat del corso">Chiudi</button>
@@ -410,7 +410,7 @@ export function CourseChat({
         {course && data && (!isStart || showSources) && <div className="course-coverage" aria-label="Copertura del corso">
           <strong>{courseNames[course] || course}</strong>
           <span>{data.sources.filter(source => source.status === 'ready' || source.status === 'partial').length} fonti consultabili · {data.sources.filter(source => source.status !== 'ready').length} fonti con limiti · {data.missingTranscripts ?? 0} trascrizioni mancanti</span>
-          <button type="button" onClick={() => setShowSources(value => !value)}>Vedi copertura e lacune</button>
+          <button type="button" onClick={() => setShowSources(true)}>Vedi copertura e lacune</button>
           <small>Le risposte usano i passaggi consultati: un concetto non trovato può essere presente in altre fonti o pagine non leggibili.</small>
         </div>}
         {!courses.length && <p>Aggiungi un corso per iniziare.</p>}
@@ -515,7 +515,7 @@ export function CourseChat({
               </div>
             </div>
 
-            <section className="course-exam-box" aria-label="Scatola esami">
+            <section className="course-exam-box" tabIndex={-1} aria-label="Scatola esami">
               <div className="course-exam-box-heading"><div><h3>Scatola esami</h3><p>Le prove del docente, insieme alle altre fonti delle tue domande.</p></div>
                 <button type="button" className="button primary" disabled={busy || data?.syncing || !course} onClick={() => void perform(() => window.archive.addCourseExams(course))}>Aggiungi PDF degli esami</button>
               </div>
@@ -655,9 +655,9 @@ export function CourseChat({
               <div className="course-consultation-courses" role="group" aria-label="Corso da consultare">
                 {courses.map(code => <button key={code} type="button" disabled={busy} aria-pressed={course === code} onClick={() => chooseCourse(code)}><strong>{code}</strong><span>{courseNames[code] || code}</span></button>)}
               </div>
-              <div className="course-consultation-title"><div><h2>{courseNames[course] || course || 'I tuoi corsi'}</h2><p>Consulta lezioni e materiali del tuo corso.</p></div><button type="button" disabled={busy} onClick={() => { setShowSources(true); setShowHistory(false) }}>Materiali disponibili</button></div>
-              {data && !data.sources.some(source => source.status === 'ready' || source.status === 'partial') && <p className="course-consultation-notice">Nessun materiale consultabile per questo corso. Aggiungi una trascrizione o apri Materiali disponibili.</p>}
-              {(data?.issue || data?.indexing?.status === 'error') && <p className="course-consultation-notice" role="note">Alcuni materiali richiedono attenzione. Apri Materiali disponibili per controllarli.</p>}
+              <div className="course-consultation-title"><div><h2>{courseNames[course] || course || 'I tuoi corsi'}</h2><p>Consulta lezioni e materiali del tuo corso.</p></div><button type="button" disabled={busy} onClick={() => { setShowSources(true); setShowHistory(false) }}>Materiali del corso</button></div>
+              {data && !data.sources.some(source => source.status === 'ready' || source.status === 'partial') && <p className="course-consultation-notice">Nessun materiale consultabile per questo corso. Aggiungi una trascrizione o apri Materiali del corso.</p>}
+              {(data?.issue || data?.indexing?.status === 'error') && <p className="course-consultation-notice" role="note">Alcuni materiali richiedono attenzione. Apri Materiali del corso per controllarli.</p>}
             </div>}
             {active?.messages.map((message) => (
               <article

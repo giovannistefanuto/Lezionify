@@ -129,6 +129,14 @@ export function LectureList({
 
   // Import dropdown (C-04)
   const [showImportMenu, setShowImportMenu] = useState(false)
+  useEffect(() => {
+    if (!showImportMenu) return
+    const outside = (event: PointerEvent) => { if (!(event.target instanceof Element) || !event.target.closest('.import-dropdown-wrap')) setShowImportMenu(false) }
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); setShowImportMenu(false); document.querySelector<HTMLButtonElement>('.import-dropdown-wrap > button')?.focus() } }
+    document.addEventListener('pointerdown', outside)
+    window.addEventListener('keydown', key)
+    return () => { document.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', key) }
+  }, [showImportMenu])
   const [lectureMenu, setLectureMenu] = useState<{
     lecture: Lecture; x: number; y: number; trigger: HTMLElement
   } | null>(null)
@@ -243,14 +251,14 @@ export function LectureList({
             title={
               isPipelinePaused
                 ? 'Riprendi l’elaborazione archivio interrotta'
-                : 'Intero archivio, inclusi gli altri corsi: invia a Gemini audio e testi per completare trascrizioni e dispense ITA/ENG mancanti'
+                : selectedCourse === 'tutti' ? 'Invia a Gemini audio e testi incompleti dell’intero archivio' : `Invia a Gemini solo audio e testi incompleti del corso ${selectedCourse}`
             }
           >
             {isPipelineRunning
               ? '⏳ Elaborazione in corso'
               : isPipelinePaused
                 ? '▶ Riprendi elaborazione'
-                : '▶ Elabora archivio'}
+                : selectedCourse === 'tutti' ? '▶ Elabora archivio' : `▶ Elabora corso (${selectedCourse})`}
           </button>
           <button
             className="secondary-button small"
@@ -264,7 +272,7 @@ export function LectureList({
 
           {/* Import dropdown (C-04) */}
           <div
-            className="import-dropdown-wrap"
+            className="import-dropdown-wrap" data-popover-open={showImportMenu || undefined}
             style={{ position: 'relative' }}
           >
             <button
@@ -443,7 +451,7 @@ export function LectureList({
                   }}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Apri lezione ${mainHeading}`}
+                  aria-label={`Apri lezione ${mainHeading}, materiale ${material.code}${material.note ? `, ${material.note}` : ''}, stato ${study.visibleLabel}`}
                 >
                   <div className="row-left">
                     <div className={`lecture-row-icon${selectedCourse === 'tutti' ? ' has-course-color' : ''}`}

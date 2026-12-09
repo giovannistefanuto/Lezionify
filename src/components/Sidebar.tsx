@@ -210,7 +210,7 @@ export function Sidebar({
   return (
     <aside className={`sidebar ${isCollapsed ? 'is-collapsed' : ''}`} onClickCapture={event => {
       const target = event.target instanceof Element ? event.target.closest('button') : null
-      if (target && !target.matches('.sidebar-collapse-btn, .theme-toggle-btn')) { announceMenuNavigation(); onNavigate?.() }
+      if (target && !target.matches('.sidebar-collapse-btn, .theme-toggle-btn, [aria-label="Apri Memo"]')) { announceMenuNavigation(); onNavigate?.() }
     }}>
       {/* Expanded Sidebar Header */}
       {!isCollapsed && (
@@ -268,13 +268,13 @@ export function Sidebar({
             <div className="sidebar-activity-section">
               <span className="sidebar-activity-heading">Studio</span>
               <div className="sidebar-action-group">
-                {onOpenExternalStudy && <button type="button" className="settings-gear-btn" onClick={onOpenExternalStudy}
-                  title="Studio su tablet / libro" aria-label="Studio su tablet / libro">◷<span className="sidebar-action-label">Tablet / libro</span></button>}
+                {onOpenUsbRecorder && <button type="button" className="settings-gear-btn" onClick={onOpenUsbRecorder}
+                  title="Acquisizione Registratore USB" aria-label="Apri registratore USB">🎙️<span className="sidebar-action-label">Registratore USB</span>{isUsbConnected && <span className="usb-indicator-dot" title="Registratore collegato" />}</button>}
                 {onOpenRepetitions && <button type="button" className="settings-gear-btn" onClick={onOpenRepetitions}
                   title="Ripasso orale (RIPETERE)" aria-label="Apri Ripasso">↻<span className="sidebar-action-label">Ripasso</span></button>}
                 <HomePause />
-                {onOpenUsbRecorder && <button type="button" className="settings-gear-btn" onClick={onOpenUsbRecorder}
-                  title="Acquisizione Registratore USB" aria-label="Apri registratore USB">🎙️<span className="sidebar-action-label">Audio</span>{isUsbConnected && <span className="usb-indicator-dot" title="Registratore collegato" />}</button>}
+                {onOpenExternalStudy && <button type="button" className="settings-gear-btn" onClick={onOpenExternalStudy}
+                  title="Studio su tablet / libro" aria-label="Studio su tablet / libro">◷<span className="sidebar-action-label">Tablet / libro</span></button>}
               </div>
             </div>
 
@@ -284,7 +284,7 @@ export function Sidebar({
                 {onOpenSessione && <button type="button" className="settings-gear-btn session-sidebar-button" onClick={onOpenSessione}
                   aria-pressed={Boolean(sessioneOpen)} title="Sessione esami (Ctrl+Alt+S)" aria-label="Apri Sessione">▦<span className="sidebar-action-label">Sessione</span></button>}
                 {onOpenCourseChat && <button type="button" className="settings-gear-btn" onClick={onOpenCourseChat}
-                  title="Consulta il corso · ricerca nelle fonti (RAG)" aria-label="Consulta il corso">💬<span className="sidebar-action-label">Consulta</span></button>}
+                  title="Consulta il corso · ricerca nelle fonti (RAG)" aria-label="Consulta il corso">💬<span className="sidebar-action-label">Consulta il corso</span></button>}
                 {onOpenQuickCapture && <button type="button" className="settings-gear-btn" onClick={onOpenQuickCapture}
                   title="Memo (Ctrl+M o Ctrl+P)" aria-label="Apri Memo">📌<span className="sidebar-action-label">Memo</span></button>}
                 <details className="sidebar-tools" onKeyDown={event => {
@@ -362,7 +362,7 @@ export function Sidebar({
                   {st === 'tutti' && 'Tutti gli stati'}
                   {st === 'da-studiare' && '🟡 Da studiare'}
                   {st === 'in-corso' && '🔵 In corso'}
-                  {st === 'completata' && '🟢 Completata'}
+                  {st === 'completata' && '🟢 Studiata'}
                 </button>
               ))}
             </div>
@@ -404,8 +404,9 @@ export function Sidebar({
                 <p className="empty-courses">Nessun corso archiviato.</p> :
                 courseTree.archived.map(course => renderCourse(course))
               )}
-              {onOpenCollections && <CollectionNavigation onOpen={onOpenCollections} selected={selectedCollectionId} active={mainView === 'collections'} />}
+
             </nav>
+            <div className="sidebar-collections-access">{onOpenCollections && <CollectionNavigation onOpen={onOpenCollections} selected={selectedCollectionId} active={mainView === 'collections'} />}</div>
           </div>
         </>
       )}
@@ -451,9 +452,9 @@ export function Sidebar({
               📌
             </button>
           )}
-          {onOpenCollections && <button className={`sidebar-icon-btn ${mainView === 'collections' ? 'is-active' : ''}`} onClick={() => onOpenCollections()} title="Altro" aria-label="Altro">📁</button>}
+          {onOpenCollections && <button className={`sidebar-icon-btn ${mainView === 'collections' ? 'is-active' : ''}`} onClick={() => onOpenCollections()} title="Raccolte" aria-label="Raccolte">📁</button>}
           <span className="sidebar-collapsed-divider" aria-hidden="true" />
-          {onOpenUsbRecorder && <button type="button" className="sidebar-icon-btn" onClick={onOpenUsbRecorder} aria-label="Apri registratore USB" title="Audio">🎙️</button>}
+          {onOpenUsbRecorder && <button type="button" className="sidebar-icon-btn" onClick={onOpenUsbRecorder} aria-label="Apri registratore USB" title="Registratore USB">🎙️</button>}
           {onOpenLogViewer && (
             <button
               className="sidebar-icon-btn"

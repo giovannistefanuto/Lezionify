@@ -168,22 +168,22 @@ export async function runRepetitionScenarios(root: Root, api: any) {
     await wait()
     await act(async () => root.render(overlays(true, true)))
     await wait()
-    check(document.querySelectorAll('[role="dialog"]').length === 1 && !document.querySelector('.recorder-choice'), 'Il popup USB tardivo deve essere differito durante RIPETERE')
+    check(document.querySelectorAll('[role="dialog"]').length === 1 && !document.querySelector('.usb-modal-overlay'), 'Il popup USB tardivo deve essere differito durante RIPETERE')
     await act(async () => root.render(overlays(true, false)))
     await wait()
-    check(document.querySelector('.recorder-choice') && starts === 0, 'Il popup accodato ritorna senza avviare AI')
+    check(document.querySelector('.usb-modal-overlay') && starts === 0, 'Il popup accodato apre USB senza avviare AI')
     await act(async () => root.render(null))
     await wait()
     await renderEntry()
     check(
-      scans === 0 && starts === 0,
-      'L’apertura deve mostrare la scelta senza avviare AI o scansione STUDIO'
+      scans > 0 && starts === 0,
+      'L’apertura mostra direttamente USB senza avviare AI'
     )
     await ipc.invoke('capture-video-import', 'repeat-choice')
     const repeatButton = [
       ...document.querySelectorAll<HTMLButtonElement>('button')
     ].find(
-      (button) => button.querySelector('strong')?.textContent?.includes('RIPETERE')
+      (button) => button.textContent?.includes('Usa invece l’ultimo audio per Ripasso')
     )!
     await act(async () => repeatButton.click())
     await wait()
@@ -192,8 +192,8 @@ export async function runRepetitionScenarios(root: Root, api: any) {
       'RIPETERE deve chiedere il primo riferimento e partire automaticamente una sola volta'
     )
     check(
-      scans === 0,
-      'La schermata STUDIO non deve essere montata in RIPETERE'
+      !document.querySelector('.usb-modal-overlay'),
+      'La schermata USB non deve restare montata in Ripasso'
     )
     check(
       document.querySelectorAll('.markdown-body h2').length === 3,
@@ -204,6 +204,10 @@ export async function runRepetitionScenarios(root: Root, api: any) {
         `media://repetition/${id}`,
       'Audio originale accessibile dalla sessione'
     )
+    check(credits === 0, 'Aprire la valutazione non deve accreditare Senza corso')
+    const confirm = window.confirm; window.confirm = () => true
+    try { await click('Registra tempo di studio') } finally { window.confirm = confirm }
+    check(credits === 1, 'Accredito esplicito della lettura')
     const answerField = document.querySelector<HTMLTextAreaElement>('[aria-label="Verifica della comprensione"] textarea')!
     check(answerField && answers === 0, 'Gli esercizi non devono inviare automaticamente')
     await act(async () => {
@@ -261,20 +265,13 @@ export async function runRepetitionScenarios(root: Root, api: any) {
     await act(async () => root.render(null))
     await wait()
     await renderEntry()
-    const studyButton = [
-      ...document.querySelectorAll<HTMLButtonElement>('button')
-    ].find(
-      (button) => button.querySelector('strong')?.textContent === 'STUDIO'
-    )!
-    await act(async () => studyButton.click())
-    await wait()
     check(
       scans > 0 &&
-        document.body.textContent?.includes('Acquisizione Registratore USB'),
+        document.body.textContent?.includes('Registratore USB'),
       'STUDIO mantiene il flusso USB esistente'
     )
     check(starts === 1, 'STUDIO non deve avviare RIPETERE')
-    check(credits > 0, 'Apertura della valutazione senza richiesta di accredito studio')
+    check(credits === 1, 'Tempo registrato solo su conferma esplicita, senza accrediti automatici')
   } finally {
     await act(async () => root.render(null))
     Object.assign(api, original)

@@ -1,6 +1,7 @@
 import type { ExamUnavailable } from '../../../shared/sessione'
 import { sessionStudyDays } from '../../../shared/sessionStudyDays'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react'
+import { previousExamStudyDays, weekEventSegments } from './sessionCalendarSummary'
 import { calendarDayDifference, parseLocalCalendarDate } from '../../../shared/calendarDate'
 import { getSessionWeekRows, getSessionWindow, shiftSessionMonth } from './sessionCalendarDates'
 import './sessione.css'
@@ -37,6 +38,7 @@ function compactCourseCode(code: string) {
 interface Props {
   unavailable?: readonly ExamUnavailable[]
   onDayOff?: (date: string) => void
+  onUnavailable?: () => void
   today: string
   initialMonth: string
   exams: readonly CalendarExam[]
@@ -45,7 +47,7 @@ interface Props {
   header: ReactNode
 }
 
-export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, header, unavailable = [], onDayOff }: Props) {
+export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, header, unavailable = [], onDayOff, onUnavailable }: Props) {
   const [anchor, setAnchor] = useState(initialMonth)
   const [dragged, setDragged] = useState<CalendarExam>()
   const noteTitle = useId()
@@ -82,11 +84,10 @@ export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, he
         {months.map(month => <table className="session-month" key={month}>
           <caption>{format(month, monthName)}</caption>
           <thead><tr>{weekdays.map(day => <th key={day} scope="col" aria-label={day}>{day.slice(0, 2)}</th>)}</tr></thead>
-          <tbody>{getSessionWeekRows(month).map((week, index) => <tr key={index}>{week.map((date, column) =>
+          <tbody>{getSessionWeekRows(month).map((week, index) => <Fragment key={index}><tr>{week.map((date, column) =>
             <td key={column} className={date && date < today ? 'session-day-past' : undefined}>
               {date && <>
                 <time dateTime={date} aria-current={date === today ? 'date' : undefined}>{onDayOff ? <button className="session-day-number" type="button" aria-label={`Giorno libero: ${format(date, fullDate)}`} onClick={() => onDayOff(date)}>{Number(date.slice(-2))}</button> : Number(date.slice(-2))}</time>
-                {unavailable.filter(block => block.excludeStudy && block.start <= date && block.end >= date).map(block => <button type="button" className="session-day-off" key={block.id} title={block.label || 'Giorno libero'} onClick={() => onDayOff?.(date)}><span aria-hidden="true">× </span>{block.label || 'Giorno libero'}</button>)}
                 {byDay.get(date)?.map(exam => <button className="session-exam" data-status={exam.status} key={exam.id}
                   type="button" onClick={() => onExam(exam.id)}
                   draggable={Boolean(exam.draggable)}
@@ -116,7 +117,19 @@ export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, he
                 </button>)}
               </>}
             </td>
-          )}</tr>)}</tbody>
+          )}</tr>{weekEventSegments(week, unavailable).length > 0 && <tr className="session-events-row"><td colSpan={7}>
+            <div className="session-event-lanes">
+              {weekEventSegments(week, unavailable).map(segment => <button type="button" key={segment.block.id}
+                className={`session-event-bar${segment.block.excludeStudy ? ' session-day-off' : ''}`}
+                data-continues-before={segment.continuesBefore || undefined} data-continues-after={segment.continuesAfter || undefined}
+                style={{ gridColumn: `${segment.first + 1} / ${segment.last + 2}` }}
+                title={`${segment.block.label || 'Impegno'} · ${format(segment.block.start, shortDate)} – ${format(segment.block.end, shortDate)}`}
+                aria-label={`${segment.block.label || 'Impegno'}, dal ${format(segment.block.start, fullDate)} al ${format(segment.block.end, fullDate)}${segment.block.excludeStudy ? ', senza studio' : ''}`}
+                onClick={() => segment.block.excludeStudy ? onDayOff?.(segment.block.start) : onUnavailable?.()}>
+                {segment.continuesBefore && <span aria-hidden="true">← </span>}{segment.block.label || (segment.block.excludeStudy ? 'Giorno libero' : 'Impegno')}{segment.continuesAfter && <span aria-hidden="true"> →</span>}
+              </button>)}
+            </div>
+          </td></tr>}</Fragment>)}</tbody>
         </table>)}
       </div>
       <ul className="session-legend" aria-label="Legenda">
@@ -135,11 +148,14 @@ export function SessionCalendar({ today, initialMonth, exams, onExam, onMove, he
         {countdown.map(exam => {
           const days = sessionStudyDays(today, exam.date, unavailable)
           const calendarDays = calendarDayDifference(today, exam.date)
+          const afterPrevious = !exam.pending && (calendarDays ?? 0) > 0 ? previousExamStudyDays(today, exam, exams, unavailable) : null
           return <tr key={exam.id}>
             <th scope="row"><button type="button" onClick={() => onExam(exam.id)}>{exam.course}
               <small>{exam.label} · <time dateTime={exam.date}>{format(exam.date, shortDate)}</time></small>
             </button></th>
-            <td>{exam.pending ? 'In attesa di esito' : calendarDays === 0 ? 'Oggi' : `${days} ${days === 1 ? 'giorno utile' : 'giorni utili'}`}</td>
+            <td>{exam.pending ? 'In attesa di esito' : calendarDays === 0 ? 'Oggi' : `${days} ${days === 1 ? 'giorno utile' : 'giorni utili'}`}
+              {afterPrevious && <small className="session-after-exam">({afterPrevious.days} dopo {afterPrevious.courses.join(' e ')})</small>}
+            </td>
           </tr>
         })}
       </tbody></table> : <p>Nessuna prova in programma.</p>}

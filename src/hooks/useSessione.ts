@@ -21,6 +21,7 @@ export function useSessione() {
   const [today, setToday] = useState(formatLocalCalendarDate)
   const request = useRef(0)
   const saving = useRef(false)
+  const revision = useRef<number | undefined>(undefined)
 
   const refresh = useCallback(async () => {
     const api = window.archive?.sessione
@@ -28,7 +29,7 @@ export function useSessione() {
     const version = ++request.current
     try {
       const next = await api.state()
-      if (request.current === version) { setArchive(next); setError('') }
+      if (request.current === version) { revision.current = next.revision; setArchive(next); setError('') }
     } catch {
       if (request.current === version) setError('Impossibile leggere l’archivio Sessione. Riprova.')
     }
@@ -56,7 +57,8 @@ export function useSessione() {
     saving.current = true
     setBusy(true)
     try {
-      const result = await api.apply({ ...action, commandId: crypto.randomUUID(), baseRevision: archive.revision })
+      const result = await api.apply({ ...action, commandId: crypto.randomUUID(), baseRevision: revision.current ?? archive.revision })
+      revision.current = result.archive.revision
       setArchive(result.archive)
       const ok = result.status === 'saved'
       if (!ok) setReloadKey(key => key + 1)

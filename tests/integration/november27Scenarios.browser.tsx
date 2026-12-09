@@ -70,12 +70,13 @@ export async function runNovember27Scenarios(root: Root, api: any) {
     await click('[aria-label="Screenshot"]')
     await until(() => Boolean(document.querySelector('.focus-screenshot-selection[open]')), 'Screenshot selection did not open')
     const source = document.querySelector('main')!
-    const release = registerScreenshotSource(source, async () => {
-      const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240
-      const ctx = canvas.getContext('2d')!; ctx.fillStyle = 'red'; ctx.fillRect(0, 0, 320, 240)
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve))
-      return new Uint8Array(await blob!.arrayBuffer())
-    })
+    // Fixture encoding is setup, not part of the save-error/retry timing contract.
+    // The production crop's eight-second deadline has its own unit regression.
+    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240
+    const ctx = canvas.getContext('2d')!; ctx.fillStyle = 'red'; ctx.fillRect(0, 0, 320, 240)
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve))
+    const sourcePng = new Uint8Array(await blob!.arrayBuffer())
+    const release = registerScreenshotSource(source, async () => sourcePng)
     try {
       await act(async () => { await ipc.invoke('nov27-screenshot-drag', { x: 400, y: 400 }, { x: 240, y: 280 }) })
       await until(() => document.body.textContent!.includes('Errore sintetico'), 'Save error lost the frozen selection')

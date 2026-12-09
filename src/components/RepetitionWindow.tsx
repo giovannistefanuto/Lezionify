@@ -3,7 +3,7 @@ import type {
   RepetitionDocument,
   RepetitionState
 } from '../../shared/repetition'
-import type { CourseDefinition } from '../../shared/archive'
+import type { CourseDefinition, Lecture } from '../../shared/archive'
 import { MarkdownViewer } from './MarkdownViewer'
 import { useModalFocus } from '../hooks/useModalFocus'
 import '../repetition.css'
@@ -23,6 +23,9 @@ export function RepetitionWindow({
   const [document, setDocument] = useState<RepetitionDocument | null>(null)
   const [courses, setCourses] = useState<CourseDefinition[]>([])
   const [course, setCourse] = useState('')
+  const [referenceLectures, setReferenceLectures] = useState<Lecture[]>([])
+  const [referenceLecture, setReferenceLecture] = useState('')
+  const [referenceLanguage, setReferenceLanguage] = useState<'it' | 'en'>('it')
   const [studySaved, setStudySaved] = useState(false)
   const [error, setError] = useState('')
   const [working, setWorking] = useState(false)
@@ -34,6 +37,7 @@ export function RepetitionWindow({
   useModalFocus(dialog, true)
   useEffect(() => {
     let alive = true
+    if (window.archive.listLectures) void window.archive.listLectures().then(values => { if (alive) setReferenceLectures(values.filter(lecture => lecture.markdownFileName || lecture.markdownEnFileName)) }).catch(() => {})
     void window.archive.getCourses().then(value => { if (alive) setCourses(value) }).catch(() => {})
     return () => { alive = false }
   }, [])
@@ -111,13 +115,13 @@ export function RepetitionWindow({
   }, [id, selectedStatus])
   useEffect(() => { setAnswer(''); setStudySaved(false) }, [id])
   const creditReading = useCallback(async () => {
-    if (!id || !document?.session.studyEligible || document.session.status !== 'completed' || tab !== 'assessment') return
+    if (studySaved || !id || !document?.session.studyEligible || document.session.status !== 'completed' || tab !== 'assessment') return
     try {
       await window.archive.creditRepetitionReading(id, course || null)
       setStudySaved(true)
     } catch { setError('Tempo di studio non salvato. Riprova con Registra tempo di studio.') }
-  }, [id, document?.session.status, document?.session.studyEligible, tab, course])
-  useEffect(() => { void creditReading() }, [creditReading])
+  }, [id, document?.session.status, document?.session.studyEligible, tab, course, studySaved])
+
   const reply = async () => {
     if (!id || replying || !answer.trim()) return
     setReplying(true)
@@ -187,7 +191,7 @@ export function RepetitionWindow({
             <span className="repetition-eyebrow">
               IL TUO STUDIO A VOCE ALTA
             </span>
-            <h2 id="repetition-title">RIPETERE</h2>
+            <h2 id="repetition-title">Ripasso</h2>
           </div>
           <button
             className="secondary-button"
@@ -219,14 +223,22 @@ export function RepetitionWindow({
             Elabora ultimo audio
           </button>
         </div>
+        <div className="repetition-reference">
+          <label>Dispensa dell’archivio <select value={referenceLecture} disabled={busy || replying} onChange={event => setReferenceLecture(event.target.value)}>
+            <option value="">Scegli una lezione</option>
+            {referenceLectures.map(lecture => <option key={lecture.id} value={lecture.id}>{lecture.courseCode ?? 'Senza corso'} · {lecture.title || lecture.sourceAudioFileName}</option>)}
+          </select></label>
+          <label>Lingua <select value={referenceLanguage} disabled={busy} onChange={event => setReferenceLanguage(event.target.value as 'it' | 'en')}><option value="it">Italiano</option><option value="en">Inglese</option></select></label>
+          <button type="button" className="secondary-button" disabled={!referenceLecture || busy || replying} onClick={() => { setWorking(true); setError(''); void window.archive.selectRepetitionReference(referenceLecture, referenceLanguage).then(async saved => { if (saved) { setCourse(referenceLectures.find(lecture => lecture.id === referenceLecture)?.courseCode ?? ''); await refresh() } }).catch(() => setError('Dispensa non disponibile nella lingua scelta.')).finally(() => setWorking(false)) }}>Usa dispensa</button>
+        </div>
         <label>Corso per il tempo di studio
           <select value={course} disabled={studySaved} onChange={event => setCourse(event.target.value)}>
             <option value="">Senza corso</option>
             {courses.map(item => <option key={item.code} value={item.code}>{item.name || item.code}</option>)}
           </select>
         </label>
-        <p>La durata del nuovo audio conta come studio. Alla prima apertura della valutazione si aggiungono 15 minuti stimati di lettura, una sola volta. Puoi rettificare il tempo dalla Dashboard.</p>
-        {document?.session.studyEligible && document.session.status === 'completed' && !studySaved && <button className="secondary-button" onClick={() => void creditReading()}>Registra tempo di studio</button>}
+        <p>La durata del nuovo audio conta come studio. Scegli il corso e premi «Registra tempo di studio» per aggiungere 15 minuti stimati di lettura, una sola volta. Senza corso richiede conferma. Puoi rettificare il tempo dalla Dashboard.</p>
+        {document?.session.studyEligible && document.session.status === 'completed' && !studySaved && <button className="secondary-button" onClick={() => { if (course || window.confirm('Registrare il tempo senza associarlo a un corso?')) void creditReading() }}>Registra tempo di studio</button>}
         {error && (
           <p role="alert" className="repetition-error">
             {error}

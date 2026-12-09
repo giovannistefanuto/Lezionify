@@ -23,8 +23,10 @@ export function useDictionaryShortcut() {
         }
       }
     }
+    const open = () => { setSelection(undefined); setIsOpen(true) }
+    window.addEventListener('open-dictionary', open)
     window.addEventListener('keydown', handler, true)
-    return () => window.removeEventListener('keydown', handler, true)
+    return () => { window.removeEventListener('keydown', handler, true); window.removeEventListener('open-dictionary', open) }
   }, [])
   return { isOpen, close, selection }
 }

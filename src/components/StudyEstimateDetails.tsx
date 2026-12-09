@@ -64,7 +64,7 @@ export function StudyEstimateDetails({ label, uncertainty, paused, onRecalculate
       {error && <p role="alert">{error}</p>}
       <p>{paused ? 'Stima sospesa' : label ?? 'Dati di studio ancora insufficienti per stimare il tempo rimanente.'}</p>
       {!paused && label && uncertainty && <p className="study-estimate-uncertainty">{uncertainty}</p>}
-      {!readOnly && <p className="study-estimate-help">Il margine usa gli errori delle lezioni completate nella stessa fase: inizio, metà o fine. Non misura la comprensione.</p>}
+      {!readOnly && <p className="study-estimate-help">Il margine usa gli errori delle lezioni studiate nella stessa fase: inizio, metà o fine. Non misura la comprensione.</p>}
       {!readOnly && <><button type="button" className="secondary-button small" onClick={onRecalculate}>Ricalcola da qui</button>
       <small>Riparte dalla posizione attuale; scarta le previsioni in corso, conserva lo storico concluso.</small></>}
       {readOnly && <small>Stima dalla posizione attuale e dal ritmo già osservato. La lettura fuori Full Focus non aggiunge tempo allo storico.</small>}

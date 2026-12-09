@@ -370,10 +370,13 @@ export class ArchiveService {
     return this.archivePipeline.getStatus()
   }
 
-  async startArchivePipeline(): Promise<ArchivePipelineStartResult> {
+  async startArchivePipeline(courseCode?: string): Promise<ArchivePipelineStartResult> {
     if (this.updating || this.clearingQueue) throw new Error('Elaborazioni sospese per aggiornamento o svuotamento coda.')
+    if (courseCode !== undefined && (typeof courseCode !== 'string' || !courseCode.trim())) throw new Error('Corso non valido.')
+    const lectureIds = courseCode === undefined ? undefined : (await this.repository.readLibrary()).lectures.filter(lecture => (lecture.courseCode ?? 'Senza corso') === courseCode).map(lecture => lecture.id)
     return this.archivePipeline.start({
       trigger: 'manual',
+      lectureIds,
       includeTranslation: true
     })
   }
@@ -650,8 +653,12 @@ export class ArchiveService {
       }
       const id = randomUUID(), parsed = parseFileName(path.basename(file))
       entries.set(id, file)
-      files.push({ id, name: path.basename(file), courseCode: parsed?.courseCode ?? null,
-        recordedAt: toLocalDateTimeInput(parsed?.recordedAt ?? formatLocalCalendarDateTime(info.mtime)) })
+      const recordedAt = toLocalDateTimeInput(parsed?.recordedAt ?? formatLocalCalendarDateTime(info.mtime))
+      const duration = await probeAudioFile(file).catch(() => ({ durationSeconds: null }))
+      const match = parsed?.courseCode ? null : await this.matchLectureToCourse(recordedAt, duration.durationSeconds ?? 0)
+      const suggested = match && (match.isLaboratory || match.confidencePercentage >= 70) ? match.matchedCourseCode : null
+      files.push({ id, name: path.basename(file), courseCode: parsed?.courseCode ?? suggested,
+        recordedAt, ...(match ? { matchedCourseCode: match.matchedCourseCode, confidencePercentage: match.confidencePercentage, matchReason: match.reason } : {}) })
     }
     this.audioImportSession = { token, paths: entries }
     return { token, files }
@@ -661,7 +668,8 @@ export class ArchiveService {
     if (this.audioImportSession?.token === token) this.audioImportSession = null
   }
 
-  async confirmAudioImport(token: string, metadata: AudioImportMetadata[]): Promise<ImportSummary> {
+  async confirmAudioImport(token: string, metadata: AudioImportMetadata[], queueAfterImport?: boolean): Promise<ImportSummary> {
+    if (queueAfterImport !== undefined && typeof queueAfterImport !== 'boolean') throw new Error('Scelta elaborazione non valida.')
     const session = this.audioImportSession
     if (!session || session.token !== token || !Array.isArray(metadata) || !metadata.length || metadata.length !== session.paths.size)
       throw new Error('Selezione audio scaduta o incompleta. Seleziona di nuovo i file.')
@@ -670,13 +678,14 @@ export class ArchiveService {
     for (const item of metadata) {
       if (!item || !session.paths.has(item.id) || seen.has(item.id) ||
         (item.courseCode !== null && !Object.hasOwn(settings.courses ?? {}, item.courseCode)) ||
+        (item.title !== undefined && (typeof item.title !== 'string' || item.title.length > 240)) ||
         typeof item.recordedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(item.recordedAt) ||
         !parseLocalCalendarDate(item.recordedAt.slice(0, 10))) throw new Error('Corso o data/ora audio non validi.')
       seen.add(item.id)
     }
     if (this.audioImportSession !== session) throw new Error('Selezione audio scaduta. Seleziona di nuovo i file.')
     this.audioImportSession = null
-    return this.importFiles(metadata.map(item => session.paths.get(item.id)!), new Map(metadata.map(item => [session.paths.get(item.id)!, item])))
+    return this.importFiles(metadata.map(item => session.paths.get(item.id)!), new Map(metadata.map(item => [session.paths.get(item.id)!, item])), queueAfterImport)
   }
 
   // Legacy callers also stop at metadata selection; only confirmation can import.
@@ -2131,7 +2140,7 @@ export class ArchiveService {
     }
   }
 
-  async importFiles(filePaths: string[], metadata?: Map<string, AudioImportMetadata>): Promise<ImportSummary> {
+  async importFiles(filePaths: string[], metadata?: Map<string, AudioImportMetadata>, queueAfterImport?: boolean): Promise<ImportSummary> {
     return this.repository.runExclusive(async () => {
       await this.storage.initialize()
       await this.repository.initialize()
@@ -2218,6 +2227,7 @@ export class ArchiveService {
             courseCode,
             recordedAt: chosen?.recordedAt ?? parsed?.recordedAt ?? null,
             sourceAudioFileName: sourceFileName,
+            ...(chosen?.title?.trim() ? { title: chosen.title.trim() } : {}),
             sourceTranscriptFileName: transcriptFileName
               ? path.basename(transcriptSourcePath)
               : null,
@@ -2289,8 +2299,8 @@ export class ArchiveService {
           }
           throw error
         }
-        if (this.enableAutoProcessOnImport) {
-          void this.queueAutomaticLectureProcessing(imported.map((l) => l.id))
+        if (queueAfterImport === true || (queueAfterImport === undefined && this.enableAutoProcessOnImport)) {
+          void this.queueAutomaticLectureProcessing(imported.map((l) => l.id), queueAfterImport === true)
         }
       }
       return { imported, skipped }

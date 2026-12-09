@@ -126,7 +126,7 @@ const STUDY_STATUS_LABELS: Record<
 > = {
   'da-studiare': { label: 'Da studiare', icon: '🟡', className: 'status-todo' },
   'in-corso': { label: 'In corso', icon: '🔵', className: 'status-inprogress' },
-  completata: { label: 'Completata', icon: '🟢', className: 'status-done' }
+  completata: { label: 'Studiata', icon: '🟢', className: 'status-done' }
 }
 
 export default function App() {
@@ -137,7 +137,7 @@ export default function App() {
   const [mainView, setMainView] = useState<'archive' | 'dashboard' | 'collections'>('archive')
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>()
   const [collectionsArchived, setCollectionsArchived] = useState(false)
-  const [showMemoPage, setShowMemoPage] = useState(false)
+  const [courseToEdit, setCourseToEdit] = useState<string>()
   const [selectedLectureId, setSelectedLectureId] = useState<string | null>(
     null
   )
@@ -275,21 +275,9 @@ export default function App() {
   const selectedHasItMarkdown = Boolean(selectedLecture?.markdownFileName)
   const selectedHasEnMarkdown = Boolean(selectedLecture?.markdownEnFileName)
 
-  useEffect(() => {
-    if (!selectedLectureIdForResume) return
-    if (!selectedHasItMarkdown && !selectedHasEnMarkdown) return
-    const effectiveLang: 'it' | 'en' =
-      activeLanguage === 'en' && selectedHasEnMarkdown
-        ? 'en'
-        : selectedHasItMarkdown
-          ? 'it'
-          : 'en'
-    setLastStudyHistory(recordLastStudy({ lectureId: selectedLectureIdForResume, language: effectiveLang }))
-  }, [selectedLectureIdForResume, selectedHasItMarkdown, selectedHasEnMarkdown, activeLanguage])
-
   const resumeTarget = useMemo(
-    () => resolveResumeTarget(lastStudyHistory, lectures, new Set(archivedCourseCodes)),
-    [lastStudyHistory, lectures, archivedCourseCodes]
+    () => resolveResumeTarget(lastStudyHistory, selectedCourse === 'tutti' ? lectures : lectures.filter(lecture => (lecture.courseCode ?? 'Senza corso') === selectedCourse), new Set(archivedCourseCodes)),
+    [lastStudyHistory, lectures, archivedCourseCodes, selectedCourse]
   )
 
   // 2. Settings hook
@@ -411,11 +399,23 @@ export default function App() {
     onClearSelectedLecture: () => setSelectedLectureId(null)
   })
 
+  useEffect(() => {
+    if (!selectedLectureIdForResume || activeTab !== 'markdown' || isLoadingContent || mainView !== 'archive') return
+    if (!selectedHasItMarkdown && !selectedHasEnMarkdown) return
+    const effectiveLang: 'it' | 'en' =
+      activeLanguage === 'en' && selectedHasEnMarkdown
+        ? 'en'
+        : selectedHasItMarkdown
+          ? 'it'
+          : 'en'
+    const timer = window.setTimeout(() => { if (!document.hidden) setLastStudyHistory(recordLastStudy({ lectureId: selectedLectureIdForResume, language: effectiveLang })) }, 5000)
+    return () => window.clearTimeout(timer)
+  }, [selectedLectureIdForResume, selectedHasItMarkdown, selectedHasEnMarkdown, activeLanguage, activeTab, isLoadingContent, mainView])
+
   const handleResumeStudy = useCallback((target: ResumeStudyTarget, options?: { focus?: boolean }) => {
     if (options?.focus && typeof document !== 'undefined' && !document.fullscreenElement) {
       void document.documentElement.requestFullscreen?.().catch(() => {})
     }
-    setShowMemoPage(false)
     setMainView('archive')
     setActiveLanguage(target.language)
     setActiveTab('markdown')
@@ -496,13 +496,12 @@ export default function App() {
     closeSessione()
     setSelectedLectureId(null)
     setCourseChatOpen(false)
-    setShowMemoPage(false)
     setMainView('archive')
     setSearchFocusRequest(value => value + 1)
   }, [closeSessione, setSelectedLectureId])
   useEffect(() => {
-    if (searchFocusRequest && mainView === 'archive' && !showMemoPage) searchInputRef.current?.focus()
-  }, [searchFocusRequest, mainView, showMemoPage])
+    if (searchFocusRequest && mainView === 'archive') searchInputRef.current?.focus()
+  }, [searchFocusRequest, mainView])
 
   // B-03/B-04: Global keyboard shortcuts
   useEffect(() => {
@@ -531,7 +530,6 @@ export default function App() {
       <Sidebar
         onNavigate={() => {
           sessione.close()
-          setShowMemoPage(false)
           quickCapture.closeOverlay()
           setCourseChatOpen(false)
           setShowSettingsModal(false)
@@ -539,14 +537,14 @@ export default function App() {
           setShowUsbModal(false)
           setShowRepetitions(false)
           setShowCourseModal(false)
+          setCourseToEdit(undefined)
           setSelectedLectureId(null)
         }}
         onSearch={openArchiveSearch}
         selectedCollectionId={selectedCollectionId}
-        onOpenCollections={(id, archived = false) => { setSelectedCollectionId(id); setCollectionsArchived(archived); setSelectedLectureId(null); setShowMemoPage(false); setMainView('collections') }}
+        onOpenCollections={(id, archived = false) => { setSelectedCollectionId(id); setCollectionsArchived(archived); setSelectedLectureId(null); setMainView('collections') }}
         mainView={mainView}
         setMainView={(view) => {
-          setShowMemoPage(false)
           setMainView(view)
           if (view === 'dashboard') {
             refreshCourseStats()
@@ -584,7 +582,7 @@ export default function App() {
         onToggleTheme={toggleTheme}
         onOpenCourseManagement={() => setShowCourseModal(true)}
         onOpenCourseChat={() => { setCourseChatLoaded(true); setCourseChatOpen(true) }}
-        onOpenQuickCapture={() => setShowMemoPage(true)}
+        onOpenQuickCapture={quickCapture.toggleOpen}
         onOpenExternalStudy={() => setExternalStudyOpen(true)}
         onOpenSessione={window.archive?.sessione ? () => sessione.show() : undefined}
         sessioneOpen={sessione.open && !sessione.externalCourse}
@@ -600,7 +598,7 @@ export default function App() {
         onOpenLecture={(id, kind) => { setMainView('archive'); const lecture = lectures.find(item => item.id === id); if (lecture?.courseCode) setSelectedCourse(lecture.courseCode); setSelectedLectureId(id); setActiveTab(kind === 'transcript' ? 'transcript' : 'markdown'); setCourseChatOpen(false) }} /></Suspense>}
 
       <div className="main-content-wrapper">
-        <ExamReminders onOpenCourses={() => setShowCourseModal(true)} refreshKey={sessione.archive?.revision} />
+        <ExamReminders onOpenCourses={code => sessione.show(code)} refreshKey={sessione.archive?.revision} />
         {mainView !== 'collections' && !dismissedSemesterReminder && (
           <SemesterReminderBanner
             onOpenCourseManagement={() => setShowCourseModal(true)}
@@ -608,13 +606,11 @@ export default function App() {
           />
         )}
 
-        {showMemoPage && <Suspense fallback={<LazyFallback />}><QuickCaptureOverlay capture={quickCapture} page onClosePage={() => setShowMemoPage(false)} /></Suspense>}
-        {!showMemoPage && mainView === 'collections' && <Suspense fallback={<LazyFallback />}><ErrorBoundary fallbackTitle="Errore nelle raccolte"><CollectionsWorkspace configuredModel={settings.model} collectionId={selectedCollectionId} archived={collectionsArchived} onSelectCollection={(id, archived = false) => { setSelectedCollectionId(id); setCollectionsArchived(archived) }} /></ErrorBoundary></Suspense>}
-        {!showMemoPage && mainView === 'archive' && (
+        {mainView === 'collections' && <Suspense fallback={<LazyFallback />}><ErrorBoundary fallbackTitle="Errore nelle raccolte"><CollectionsWorkspace configuredModel={settings.model} collectionId={selectedCollectionId} archived={collectionsArchived} onSelectCollection={(id, archived = false) => { setSelectedCollectionId(id); setCollectionsArchived(archived) }} /></ErrorBoundary></Suspense>}
+        {mainView === 'archive' && (
           <ErrorBoundary fallbackTitle="Errore nel caricamento dell'archivio lezioni">
             <LectureList
               resumeBanner={
-                selectedCourse === 'tutti' &&
                 selectedStudyStatus === 'tutti' &&
                 !searchQuery.trim() &&
                 !isLoading &&
@@ -641,7 +637,7 @@ export default function App() {
                   )
                   return
                 }
-                void startPipeline()
+                void startPipeline(selectedCourse === 'tutti' ? undefined : selectedCourse)
               }}
               onResumePipeline={() => {
                 if (!settings.apiKey && settings.apiKeys.length === 0) {
@@ -693,7 +689,7 @@ export default function App() {
           </ErrorBoundary>
         )}
 
-        {!showMemoPage && mainView === 'dashboard' && (
+        {mainView === 'dashboard' && (
           <Suspense fallback={<LazyFallback />}>
             <ErrorBoundary fallbackTitle="Errore nel caricamento delle statistiche">
               <Dashboard
@@ -708,7 +704,7 @@ export default function App() {
                 examToday={sessione.today}
                 onOpenSessione={window.archive?.sessione ? sessione.show : undefined}
                 saveCourseConfig={saveCourseConfig}
-                onOpenCourseManagement={() => setShowCourseModal(true)}
+                onOpenCourseManagement={code => { setCourseToEdit(code); setShowCourseModal(true) }}
                 onOpenQuickCapture={quickCapture.toggleOpen}
                 scratchpadData={quickCapture.data}
               />
@@ -717,7 +713,7 @@ export default function App() {
         )}
       </div>
 
-      {!showMemoPage && selectedLecture && mainView === 'archive' && (
+      {selectedLecture && mainView === 'archive' && (
         <Suspense fallback={<LazyFallback />}>
           <ErrorBoundary fallbackTitle="Errore nel pannello della lezione">
             <LectureDrawer
@@ -788,8 +784,10 @@ export default function App() {
         {showCourseModal && (
           <CourseManagementModal
             isOpen
+            initialCourseCode={courseToEdit}
             onClose={() => {
               setShowCourseModal(false)
+              setCourseToEdit(undefined)
               void loadSettings()
             }}
             lectures={lectures}
@@ -800,7 +798,7 @@ export default function App() {
             }}
             onNotice={setNotice}
             managedExamCourses={managedCourses}
-            onOpenSessione={sessione.show}
+            onOpenSessione={code => { setShowCourseModal(false); setCourseToEdit(undefined); sessione.show(code) }}
           />
         )}
 

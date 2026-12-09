@@ -88,8 +88,8 @@ describe('describeLectureStudy', () => {
     expect(describeLectureStudy('completata')).toEqual({
       cls: 'badge-done',
       visibleLabel: 'Studiata',
-      accessibleLabel: 'Stato: Completata',
-      tooltip: 'Stato di studio: Completata'
+      accessibleLabel: 'Stato: Studiata',
+      tooltip: 'Stato di studio: Studiata'
     })
   })
 })

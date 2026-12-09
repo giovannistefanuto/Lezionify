@@ -58,10 +58,16 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     await ipc.invoke('capture-video-import','dec4-recovery')
 
     await render(<App />); await wait(250)
+    const usbRect = document.querySelector('[aria-label="Apri registratore USB"]')!.getBoundingClientRect()
+    const tabletRect = document.querySelector('[aria-label="Studio su tablet / libro"]')!.getBoundingClientRect()
+    check(usbRect.left < tabletRect.left && usbRect.top < tabletRect.top, 'App: Audio top-left, tablet bottom-right')
+    await ipc.invoke('capture-video-import','audit-sidebar-order')
     const control = (label:string)=>document.querySelector<HTMLButtonElement>(`.sidebar [aria-label="${label}"]`)
-    await click(control('Apri Memo')); check(document.querySelector('.memo-page'),'Memo not opened')
+    await click(control('Apri Memo')); check(document.querySelectorAll('.quick-capture-deck').length === 1,'Memo opens one overlay')
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
+    check(!document.querySelector('.quick-capture-deck'), 'Ctrl+M toggles the same Memo without creating a second instance')
     await click(control('Apri Sessione'))
-    check(!document.querySelector('.memo-page') && document.querySelector('.session-overlay[open]'),'Sessione must replace Memo')
+    check(!document.querySelector('.quick-capture-backdrop') && document.querySelector('.session-overlay[open]'),'Sessione opens after Memo closes')
     check(!document.querySelector('.session-overlay')?.matches(':modal'),'Sessione must leave sidebar available')
     await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'m',ctrlKey:true,bubbles:true,cancelable:true}))); await wait()
     check(document.querySelector('.quick-capture-backdrop'),'Ctrl+M must open Memo from Sessione')
@@ -102,13 +108,16 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     await act(async()=>ipc.invoke('nov27-screenshot-escape')); await wait()
     check(tabletDialog.open && !document.querySelector('.quick-capture-backdrop'),'Escape must preserve tablet timer')
     await click(button('Riduci'))
-    await click(control('Apri Memo')); check(!document.querySelector('.session-overlay[open]'),'Memo must close Sessione')
+    const hadSession = Boolean(document.querySelector('.session-overlay[open]'))
+    await click(control('Apri Memo')); check(Boolean(document.querySelector('.session-overlay[open]')) === hadSession,'Memo must preserve the underlying Sessione')
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))); await wait()
     await click(control('Consulta il corso')); check(!document.querySelector('.memo-page') && document.querySelector('.course-chat-overlay'),'RAG must replace Memo')
-    await click(control('Apri registratore USB')); check(!document.querySelector('.course-chat-overlay') && document.querySelector('.recorder-choice'),'Audio must replace RAG')
-    await click(control('Fai una pausa')); check(!document.querySelector('.recorder-choice') && document.querySelector('.home-pause-card'),'Pause must replace Audio')
+    await click(control('Apri registratore USB')); check(!document.querySelector('.course-chat-overlay') && document.querySelector('.usb-modal-overlay'),'Audio must replace RAG')
+    await click(control('Fai una pausa')); check(!document.querySelector('.usb-modal-overlay') && document.querySelector('.home-pause-card'),'Pause must replace Audio')
     const memoControl=control('Apri Memo')!
     check(!memoControl.closest('[inert]'),'Pause must leave menu operable')
-    await click(memoControl); check(!document.querySelector('.home-pause-card'),'Memo must close Pause')
+    await click(memoControl); check(document.querySelector('.home-pause-card') && document.querySelector('.quick-capture-backdrop'),'Memo preserves Pause underneath')
+    await act(async()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))); await wait()
     const tools=document.querySelector<HTMLElement>('.sidebar-tools summary')!
     await click(tools); await click(control('Apri log di sistema'))
     check(!document.querySelector('.memo-page') && document.querySelector('.log-viewer-modal-content'),'Log must replace Memo')
@@ -116,8 +125,8 @@ export async function runDecember4Scenarios(root: Root, api: any) {
     check(!document.querySelector('.log-viewer-modal-content') && document.querySelector('.settings-modal-overlay'),'Settings must replace Log')
     await click(control('Apri Sessione')); check(!document.querySelector('.settings-modal-overlay'),'Sessione must close Settings')
     const destinations = [
-      ['Apri Memo','.memo-page'], ['Apri Sessione','.session-overlay[open]'], ['Consulta il corso','.course-chat-overlay'],
-      ['Apri registratore USB','.recorder-choice'], ['Fai una pausa','.home-pause-card'],
+      ['Apri Sessione','.session-overlay[open]'], ['Consulta il corso','.course-chat-overlay'],
+      ['Apri registratore USB','.usb-modal-overlay'], ['Fai una pausa','.home-pause-card'],
       ['Apri log di sistema','.log-viewer-modal-content'], ['Apri impostazioni','.settings-modal-overlay']
     ]
     const navigate = async (label:string) => {

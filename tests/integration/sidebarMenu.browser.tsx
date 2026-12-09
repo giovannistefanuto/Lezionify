@@ -2,9 +2,13 @@ import React, { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { Sidebar } from '../../src/components/Sidebar'
 import { SessionDialog } from '../../src/components/sessione/SessionDialog'
+declare const require: any
 
 /** Focus must not scroll a long host document and immediately dismiss its menu. */
 export async function runSidebarMenuScenario(root: Root) {
+  const style = document.createElement('style')
+  style.textContent = await require('electron').ipcRenderer.invoke('video-import-styles')
+  document.head.append(style)
   await act(async () => root.render(<SessionDialog title="Sessione" workspace alignSidebar onClose={() => {}}>Calendario</SessionDialog>))
   const workspace = document.querySelector('dialog')!
   if (workspace.matches(':modal')) throw new Error('Sessione blocks the visible sidebar with a modal dialog')
@@ -18,12 +22,17 @@ export async function runSidebarMenuScenario(root: Root) {
       selectedStudyStatus="tutti" setSelectedStudyStatus={() => {}} totalLecturesCount={0}
       coursesWithCounts={[]} archivedCourseCodes={['B']} getCourseLecturesCount={() => 1}
       onCourseArchive={() => {}} onOpenSessione={() => {}} onOpenSettings={() => {}} hasConfiguredKey
+      onOpenUsbRecorder={() => {}} onOpenRepetitions={() => {}} onOpenExternalStudy={() => {}}
       onRefreshStats={() => {}} isCollapsed={false} onToggleCollapse={() => {}}
       theme="light" onToggleTheme={() => {}} onOpenCourseManagement={() => {}} />
     <div style={{ height: 2500 }} aria-hidden="true" />
   </>))
   const pause = document.querySelector<HTMLButtonElement>('.home-pause-button')!
   const session = document.querySelector('.session-sidebar-button')!
+  const usb = document.querySelector('[aria-label="Apri registratore USB"]')!.getBoundingClientRect()
+  const tablet = document.querySelector('[aria-label="Studio su tablet / libro"]')!.getBoundingClientRect()
+  if (!(usb.left < tablet.left && usb.top < tablet.top)) throw new Error('Audio must be top-left and Tablet/libro bottom-right in the study grid')
+  await require('electron').ipcRenderer.invoke('capture-video-import', 'audit-sidebar-order')
   if (!pause.classList.contains('settings-gear-btn') || !pause.closest('.sidebar-activity-nav') || !session.closest('.sidebar-activity-nav') || document.querySelector('.sidebar-music-access .home-pause-button')) throw new Error('Home pause must live in the activity navigation with the standard button style')
   await act(async () => (session as HTMLButtonElement).click())
   if (navigations !== 1) throw new Error('Sessione must replace the previously open menu section')
@@ -41,4 +50,5 @@ export async function runSidebarMenuScenario(root: Root) {
   await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
   if (document.querySelector('[role="menu"]')) throw new Error('Escape did not dismiss the menu')
   await act(async () => root.render(null))
+  style.remove()
 }

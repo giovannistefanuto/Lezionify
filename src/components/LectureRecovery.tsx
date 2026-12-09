@@ -30,10 +30,11 @@ export function LectureRecovery({ lecture, disabled, translating, onTranslate, o
   return <aside className="lecture-recovery" aria-label="Controllo e recupero dispensa">
     {lecture.examNotesStatus === 'failed' && <div role="status"><strong>Dispensa pronta · note d’esame da verificare</strong><p>L’estrazione non è riuscita: questo non significa che la trascrizione non contenga indicazioni d’esame.</p><button type="button" disabled={disabled || busy || translating} onClick={() => void retryNotes()}>{busy ? 'Estrazione in corso…' : 'Riprova solo note d’esame con Gemini'}</button></div>}
     {lecture.examNotesStatus === 'absent' && <small>Note d’esame: nessuna indicazione rilevata dal modello nella trascrizione.</small>}
-    {needsEnglish && <div><p>{recovery?.stale ? 'La dispensa ITA è cambiata: le vecchie sezioni ENG non verranno riutilizzate.' : recovery?.total ? `ENG: ${recovery.completed}/${recovery.total} sezioni validate e recuperabili.` : 'ENG: nessun avanzamento recuperabile salvato.'}</p>
-      {recovery?.error && <p role="status">Ultimo blocco: {recovery.error}</p>}
-      <button type="button" disabled={disabled || busy || translating || !onTranslate} onClick={onTranslate}>{translating ? 'Traduzione in corso…' : recovery?.completed && !recovery.stale ? 'Riprendi le parti ENG mancanti con Gemini' : 'Completa ENG con Gemini'}</button>
-      <small>Riusa soltanto le sezioni validate della fonte corrente. ITA e l’eventuale ENG precedente restano disponibili durante il tentativo.</small>
+    {needsEnglish && <div className="lecture-recovery-english">
+      <span>{lecture.markdownEnNeedsUpdate ? 'ENG da aggiornare' : 'ENG mancante'}{recovery?.total ? ` · ${recovery.completed}/${recovery.total} sezioni recuperabili` : ''}</span>
+      <button type="button" disabled={disabled || busy || translating || !onTranslate} onClick={onTranslate}>{translating ? 'Traduzione in corso…' : recovery?.completed && !recovery.stale ? 'Riprendi le parti ENG mancanti con Gemini' : lecture.markdownEnNeedsUpdate ? 'Aggiorna ENG con Gemini' : 'Completa ENG con Gemini'}</button>
+      {recovery?.error && <small role="status">Ultimo blocco: {recovery.error}</small>}
+      <details><summary>Dettagli recupero ENG</summary><small>{recovery?.stale ? 'La dispensa ITA è cambiata: le vecchie sezioni ENG non verranno riutilizzate.' : 'Riusa soltanto le sezioni validate della fonte corrente.'} ITA e l’eventuale ENG precedente restano disponibili durante il tentativo.</small></details>
     </div>}
     {error && <p role="alert">{error}</p>}
   </aside>

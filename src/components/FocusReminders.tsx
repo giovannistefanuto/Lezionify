@@ -135,6 +135,16 @@ export function FocusReminders() {
     return () => document.removeEventListener('mousedown', closeOnOutsideClick)
   }, [])
 
+  React.useEffect(() => {
+    if (!isOpen) return
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault(); event.stopImmediatePropagation(); setIsOpen(false)
+      rootRef.current?.querySelector('button')?.focus()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [isOpen])
   const nearest = getNearestReminder(reminders)
   const activeCount = reminders.filter(
     (reminder) => reminder.status === 'active' || reminder.status === 'paused'
@@ -257,7 +267,7 @@ export function FocusReminders() {
 
   return (
     <>
-      <div className="focus-reminders" ref={rootRef}>
+      <div className="focus-reminders" ref={rootRef} data-popover-open={isOpen || undefined}>
         <button
           type="button"
           className="focus-reminders-trigger"
