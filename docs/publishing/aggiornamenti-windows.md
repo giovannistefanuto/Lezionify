@@ -1,5 +1,38 @@
 # Aggiornamenti Windows
 
+## Windows 0.16.0 — 9 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.16.0),
+commit dei binari `7f9ad626e4b0540ee6f79e5944a16161224553cc` presente su `origin/main`.
+Attuate C01–C13 dell’audit prodotto e le tre aggiunte richieste: ordine Studio
+USB/Ripasso/Pausa/Tablet-libro, barre continue degli impegni nel calendario e
+giorni utili dopo l’appello precedente. [Note](../releases/0.16.0.md),
+[attuazione e prove](../quality/audit-prodotto-2026-12-09.md), D-0679–D-0685.
+
+Preparazione completa `release-20261209-151315`: 1.095 unitari in 105 file,
+inventario, typecheck, lint senza warning, Android, avvisi nativi, retrieval RAG,
+Python, Node, updater, suite React/Electron con riavvio, raccolte, Sessione
+compilata con riavvio e PDF reali superati. Build unica, compressione invariata,
+backup `local-artifacts/installer-backups/20261209-151315` integro, validazione
+asset e payload NSIS superati. Il report originale conserva `complete: false`
+per due vecchie etichette nel verificatore: corretto solo quel controllo,
+`verify_installer.cjs --app-update` passa sul medesimo setup (386 file identici
+alla build). Esito supplementare in `final-verification.json`, D-0684;
+nessuna ricostruzione dei binari. Identità Windows AuditShell superata.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.16.0.exe` | 353342766 | `4a6e3c3adf814ffcba712ae6f295c9fab99d78c631392c5c24a2975cbf168322` |
+| `Lezionify-Setup-0.16.0.exe.blockmap` | 361795 | `7a6143590c57435f549584b77c60470c7dda8cbc97274d4ef2f539c707c0dfb0` |
+| `latest.yml` | 3661 | `ea6105a030c84d566d4140888a052406e90132ca66b8b052bd2c8a785cc569e9` |
+
+Tre asset uploaded verificati tramite API GitHub, tag ancorato al commit dei
+binari, release stabile latest e manifesto pubblico anonimo identico byte per
+byte. Firma effettiva `NotSigned`; upgrade su Windows temporaneo, UAC,
+SmartScreen, hardware reale e NVDA non collaudati. Nessuna installazione
+personale automatica; archivio e fonti originali restano locali. H01–H02 restano
+ipotesi da validare e non sono incluse.
+
 ## Windows 0.15.0 — 8 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.15.0),

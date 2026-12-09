@@ -4,7 +4,7 @@ Mandato: applicare la review Antigravity `ux_ui_review_lezionify.md`, fornita
 dall’utente dopo le tranche Windows 0.14.0 e 0.15.0. Il report originale e le
 sue immagini restano nella cartella locale Antigravity; questo documento
 conserva perimetro, risoluzioni e prove ripetibili senza percorsi personali.
-Decisioni: D-0679–D-0683. Release prevista: 0.16.0.
+Decisioni: D-0679–D-0685. Release 0.16.0 pubblicata e verificata.
 
 ## Raccomandazioni e risoluzioni
 
@@ -99,3 +99,9 @@ con `--app-update` passa: 386 file identici alla build, tre backup integri,
 updater e assenza di dati privati verificati. Evidenza locale supplementare in
 `release-20261209-151315/final-verification.json`; nessun binario ricostruito.
 Identità Windows AuditShell superata; firma effettiva `NotSigned`.
+
+Pubblicazione completata: [v0.16.0](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.16.0),
+commit dei binari `7f9ad626e4b0540ee6f79e5944a16161224553cc`. I tre asset
+sono verificati tramite digest API; tag, latest e manifesto pubblico anonimo
+identico confermati dall’helper della skill. Hash e dimensioni nel
+[registro pubblicazione](../publishing/aggiornamenti-windows.md).

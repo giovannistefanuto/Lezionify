@@ -7537,3 +7537,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna modifica ai binari. Conservato il report originale incompleto release-20261209-151315 e aggiunta evidenza della verifica finale ripetuta; backup integro, updater e assenza di dati privati verificati.
 - **Follow-up:** Pubblicare gli stessi tre asset verificati senza rigenerazione.
 - **File coinvolti:** tools/verify_installer.cjs, docs/quality/audit-prodotto-2026-12-09.md
+
+## D-0685 — Windows 0.16.0 pubblicata e verificata
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.16.0 sul commit 7f9ad626e4b0540ee6f79e5944a16161224553cc, con installer, blockmap e latest.yml verificati tramite API e manifesto pubblico anonimo identico.
+- **Motivazione:** Completate C01-C13 dell'audit e le tre aggiunte richieste; 1095 unitari in 105 file e gate completo superati, payload NSIS verificato e controllo finale ripetuto dopo la sola correzione del verificatore D-0684.
+- **Impatto:** Setup 353342766 byte SHA256 4a6e3c3adf814ffcba712ae6f295c9fab99d78c631392c5c24a2975cbf168322; tag v0.16.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale o modifica dei dati locali.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati; H01-H02 richiedono validazione d'uso.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/quality/audit-prodotto-2026-12-09.md, STRUTTURA_PROGETTO.md, docs/releases/0.16.0.md

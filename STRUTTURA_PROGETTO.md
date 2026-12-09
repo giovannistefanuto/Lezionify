@@ -2,7 +2,7 @@
 
 ## Stato attuale
 
-Windows 0.16.0 in preparazione (D-0679–D-0681): attuazione delle raccomandazioni
+Windows 0.16.0 pubblicata e verificata il 9 dicembre (D-0679–D-0685): attuazione delle raccomandazioni
 C01–C13 della review prodotto Antigravity post 0.14.0/0.15.0, con ripresa per
 corso, consenso audio esplicito, pipeline per corso, riferimento dispense in
 Ripasso e correzioni di Sessione, Memo, Escape, Q&A e Impostazioni.
