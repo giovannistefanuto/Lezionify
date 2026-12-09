@@ -143,6 +143,28 @@ della bozza; l'helper si ferma invece di sostituire asset. Evita upload concorre
 Le bozze possono non essere reperibili con l'endpoint per tag: l'helper consulta
 anche l'elenco autenticato, senza creare una seconda Release.
 
+### Tempo rimasto durante l’upload
+
+All’avvio annota l’ora, i byte totali ancora da caricare e quelli già confermati
+su GitHub. Ogni 30–60 secondi leggi l’avanzamento e misura il tempo realmente
+trascorso; comunica una stima aggiornata nel formato
+**«Tempo rimasto: x minuti ± y minuti»**. La stima riguarda il trasferimento
+degli asset mancanti; conferma e verifiche finali restano una fase successiva.
+
+Dopo almeno 30 secondi e due campioni di avanzamento, calcola il tempo sui byte
+residui usando la velocità media osservata. Confrontala con le velocità degli
+ultimi intervalli per ottenere un intervallo plausibile: usa come x il suo
+punto medio e come y la semidifferenza, con margine minimo di un minuto e
+arrotondamento al mezzo minuto. Aggiorna la stima se la velocità cambia,
+includendo nel residuo anche blockmap e manifesto. In una ripresa conta solo
+gli asset mancanti e misura nuovamente la velocità.
+
+Prima di avere campioni sufficienti scrivi «Tempo rimasto: stima in corso».
+Se i byte smettono di avanzare, segnala il tempo senza progresso e indica la
+stima come non affidabile, invece di mantenere un conto alla rovescia.
+A byte inviati completi scrivi «Upload inviato, in attesa di conferma GitHub»;
+dichiara l’upload completato solo dopo la conferma degli asset.
+
 Se dopo il packaging hai corretto solo helper, test o documentazione, conserva
 il commit originario della build e della bozza. Dopo aver verificato e pubblicato
 la correzione, usa `--source-commit <SHA-originario>` con `resume` o `publish`.

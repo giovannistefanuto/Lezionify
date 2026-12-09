@@ -7548,3 +7548,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353342766 byte SHA256 4a6e3c3adf814ffcba712ae6f295c9fab99d78c631392c5c24a2975cbf168322; tag v0.16.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale o modifica dei dati locali.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati; H01-H02 richiedono validazione d'uso.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/quality/audit-prodotto-2026-12-09.md, STRUTTURA_PROGETTO.md, docs/releases/0.16.0.md
+
+## D-0686 — Stima periodica del tempo rimasto in upload
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** release-skill
+- **Decisione:** La skill release richiede aggiornamenti ogni 30-60 secondi nel formato Tempo rimasto: x minuti ± y minuti, ricavati da byte residui e velocita osservate, con intervallo di incertezza e gestione di avvio, stallo e conferma GitHub.
+- **Motivazione:** Preferenza esplicita dell'utente per una previsione temporale utile durante i trasferimenti lunghi.
+- **Impatto:** Aggiornate fonte nel repository e copia installata; nessun cambiamento ad app, helper o asset della release 0.16.0.
+- **Follow-up:** Applicare e ricalibrare la stima al prossimo upload reale; nessun upload di prova necessario.
+- **File coinvolti:** skills/lezionify-release/SKILL.md
