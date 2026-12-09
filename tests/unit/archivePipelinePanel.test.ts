@@ -73,3 +73,15 @@ it('non confonde fallite e bloccate con un conteggio di successo e distingue Int
   expect(runningHtml).toContain('Svuota coda')
   expect(runningHtml).toContain('mette in pausa il resto')
 })
+
+it('evita duplicazioni di file in corso e avvisi di pausa durante esecuzione attiva', () => {
+  const html = render(snapshot({
+    status: 'running',
+    activeStage: 'transcription',
+    currentLectureTitle: '2026-1209-16-26-40.MP3',
+    message: 'Trascrizione degli audio: 2026-1209-16-26-40.MP3'
+  }))
+  expect(html.split('2026-1209-16-26-40.MP3').length - 1).toBe(1)
+  expect(html).not.toContain('In corso / incomplete')
+  expect(html).not.toContain('Se l’elaborazione è in pausa')
+})

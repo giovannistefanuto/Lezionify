@@ -38,6 +38,23 @@ export interface PdfExportResult {
   missingCount: number
 }
 
+export type PdfExportPhase =
+  | 'preparing'
+  | 'consolidating'
+  | 'selecting'
+  | 'rendering'
+  | 'printing'
+  | 'saving'
+  | 'done'
+
+export interface PdfExportProgress {
+  phase: PdfExportPhase
+  message: string
+  percent?: number
+  current?: number
+  total?: number
+}
+
 export function validatePdfExportRequest(value: unknown): PdfExportRequest {
   if (!value || typeof value !== 'object')
     throw new Error('Esportazione PDF non valida.')

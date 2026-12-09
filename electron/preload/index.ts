@@ -78,6 +78,11 @@ const archiveApi: ArchiveApi = {
   },
   languageShortcutDiagnosticsEnabled: process.env.LEZIONIFY_TRACE_CTRL_L === '1',
   exportNotesPdf: request => ipcRenderer.invoke('archive:export-notes-pdf', request),
+  onPdfExportProgress: callback => {
+    const handler = (_event: unknown, progress: import('../../shared/pdfExport').PdfExportProgress) => callback(progress)
+    ipcRenderer.on('archive:pdf-export-progress', handler)
+    return () => ipcRenderer.removeListener('archive:pdf-export-progress', handler)
+  },
   getPdfExportDocument: token => ipcRenderer.invoke('archive:pdf-export-document', token),
   pdfExportReady: (token, failed) => ipcRenderer.invoke('archive:pdf-export-ready', token, failed),
   getFocusPdf: lectureId => ipcRenderer.invoke('archive:get-focus-pdf', lectureId),

@@ -643,6 +643,7 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   exportIpadDiagram: (request: import('./ipadExport').IpadExportRequest) => Promise<import('./ipadExport').IpadExportResult>
   languageShortcutDiagnosticsEnabled?: boolean
   exportNotesPdf: (request: PdfExportRequest) => Promise<PdfExportResult>
+  onPdfExportProgress?: (callback: (progress: import('./pdfExport').PdfExportProgress) => void) => () => void
   getPdfExportDocument: (token: string) => Promise<PdfExportDocument>
   pdfExportReady: (token: string, failed: boolean) => Promise<void>
   getFocusPdf: (lectureId: string) => Promise<FocusPdfDocument | null>

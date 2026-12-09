@@ -268,29 +268,135 @@ export function Sidebar({
             <div className="sidebar-activity-section">
               <span className="sidebar-activity-heading">Studio</span>
               <div className="sidebar-action-group">
-                {onOpenUsbRecorder && <button type="button" className="settings-gear-btn" onClick={onOpenUsbRecorder}
-                  title="Acquisizione Registratore USB" aria-label="Apri registratore USB">🎙️<span className="sidebar-action-label">Registratore USB</span>{isUsbConnected && <span className="usb-indicator-dot" title="Registratore collegato" />}</button>}
-                {onOpenRepetitions && <button type="button" className="settings-gear-btn" onClick={onOpenRepetitions}
-                  title="Ripasso orale (RIPETERE)" aria-label="Apri Ripasso">↻<span className="sidebar-action-label">Ripasso</span></button>}
+                {onOpenUsbRecorder && (
+                  <button
+                    type="button"
+                    className="settings-gear-btn"
+                    onClick={onOpenUsbRecorder}
+                    title={isUsbConnected ? 'Acquisizione Registratore USB (collegato)' : 'Acquisizione Registratore USB'}
+                    aria-label="Apri registratore USB"
+                  >
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" y1="19" x2="12" y2="22" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Audio</span>
+                    {isUsbConnected && <span className="usb-indicator-dot" title="Registratore collegato" aria-label="Registratore collegato" />}
+                  </button>
+                )}
+                {onOpenRepetitions && (
+                  <button
+                    type="button"
+                    className="settings-gear-btn"
+                    onClick={onOpenRepetitions}
+                    title="Ripasso orale (RIPETERE)"
+                    aria-label="Apri Ripasso"
+                  >
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                        <path d="M3 3v5h5" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Ripasso</span>
+                  </button>
+                )}
                 <HomePause />
-                {onOpenExternalStudy && <button type="button" className="settings-gear-btn" onClick={onOpenExternalStudy}
-                  title="Studio su tablet / libro" aria-label="Studio su tablet / libro">◷<span className="sidebar-action-label">Tablet / libro</span></button>}
+                {onOpenExternalStudy && (
+                  <button
+                    type="button"
+                    className="settings-gear-btn"
+                    onClick={onOpenExternalStudy}
+                    title="Studio su tablet / libro"
+                    aria-label="Studio su tablet / libro"
+                  >
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="9" />
+                        <polyline points="12 7 12 12 15.5 14" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Offline</span>
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="sidebar-activity-section">
               <span className="sidebar-activity-heading">Pianifica e domande</span>
               <div className="sidebar-action-group">
-                {onOpenSessione && <button type="button" className="settings-gear-btn session-sidebar-button" onClick={onOpenSessione}
-                  aria-pressed={Boolean(sessioneOpen)} title="Sessione esami (Ctrl+Alt+S)" aria-label="Apri Sessione">▦<span className="sidebar-action-label">Sessione</span></button>}
-                {onOpenCourseChat && <button type="button" className="settings-gear-btn" onClick={onOpenCourseChat}
-                  title="Consulta il corso · ricerca nelle fonti (RAG)" aria-label="Consulta il corso">💬<span className="sidebar-action-label">Consulta il corso</span></button>}
-                {onOpenQuickCapture && <button type="button" className="settings-gear-btn" onClick={onOpenQuickCapture}
-                  title="Memo (Ctrl+M o Ctrl+P)" aria-label="Apri Memo">📌<span className="sidebar-action-label">Memo</span></button>}
+                {onOpenSessione && (
+                  <button
+                    type="button"
+                    className="settings-gear-btn session-sidebar-button"
+                    onClick={onOpenSessione}
+                    aria-pressed={Boolean(sessioneOpen)}
+                    title="Sessione esami (Ctrl+Alt+S)"
+                    aria-label="Apri Sessione"
+                  >
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Sessione</span>
+                  </button>
+                )}
+                {onOpenCourseChat && (
+                  <button
+                    type="button"
+                    className="settings-gear-btn"
+                    onClick={onOpenCourseChat}
+                    title="Consulta il corso · ricerca nelle fonti (RAG)"
+                    aria-label="Consulta il corso"
+                  >
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Chiedi</span>
+                  </button>
+                )}
+                {onOpenQuickCapture && (
+                  <button
+                    type="button"
+                    className="settings-gear-btn"
+                    onClick={onOpenQuickCapture}
+                    title="Memo (Ctrl+M o Ctrl+P)"
+                    aria-label="Apri Memo"
+                  >
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 17v5" />
+                        <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1Z" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Memo</span>
+                  </button>
+                )}
                 <details className="sidebar-tools" onKeyDown={event => {
                   if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() }
                 }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }}>
-                  <summary title="Log di sistema e impostazioni">Strumenti{!hasConfiguredKey && <span title="Nessuna chiave API configurata"> •</span>}</summary>
+                  <summary title="Log di sistema e impostazioni">
+                    <span className="sidebar-action-icon" aria-hidden="true">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+                      </svg>
+                    </span>
+                    <span className="sidebar-action-label">Strumenti</span>
+                    {!hasConfiguredKey && <span className="sidebar-tools-warning-dot" title="Nessuna chiave API configurata" aria-label="Nessuna chiave API configurata" />}
+                    <svg className="sidebar-tools-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </summary>
                   <div onClick={event => { if (event.target instanceof Element && event.target.closest('button')) event.currentTarget.closest('details')?.removeAttribute('open') }}>
                     {onOpenLogViewer && <button type="button" onClick={onOpenLogViewer} title="Ctrl+Shift+L" aria-label="Apri log di sistema">📋 Log di sistema</button>}
                     <button type="button" onClick={onOpenSettings} aria-label="Apri impostazioni">⚙️ Impostazioni</button>

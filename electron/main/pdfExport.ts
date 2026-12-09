@@ -8,6 +8,7 @@ import {
   pdfExportFileName,
   validatePdfExportRequest,
   type PdfExportDocument,
+  type PdfExportProgress,
   type PdfExportResult
 } from '../../shared/pdfExport'
 import { extractAndStripExamNotes } from '../../shared/pdfExamNotes'
@@ -26,7 +27,8 @@ class PdfSelectionError extends Error {}
 
 export async function preparePdfExport(
   source: NotesSource,
-  value: unknown
+  value: unknown,
+  onProgress?: (progress: PdfExportProgress) => void
 ): Promise<PdfExportDocument> {
   const request = validatePdfExportRequest(value)
   const all = await source.listLectures()
@@ -65,7 +67,20 @@ export async function preparePdfExport(
   const examNotesMode = request.examNotesMode ?? 'include'
   const entries = []
   const collectedExamNotes: Array<{ title: string; date: string; notes: string[] }> = []
-  for (const lecture of lectures) {
+  for (let index = 0; index < lectures.length; index++) {
+    const lecture = lectures[index]
+    const current = index + 1
+    const total = lectures.length
+    onProgress?.({
+      phase: 'preparing',
+      message:
+        total === 1
+          ? 'Lettura dispensa…'
+          : `Lettura dispense (${current}/${total})…`,
+      percent: Math.round(5 + (current / total) * 25),
+      current,
+      total
+    })
     // A missing file is reported in the document; IO errors abort rather than silently omit notes.
     const rawMarkdown =
       request.language === 'en'
@@ -104,6 +119,11 @@ export async function preparePdfExport(
     if (!source.consolidateExamNotes) {
       throw new Error('Accorpamento delle note per l’esame non disponibile.')
     }
+    onProgress?.({
+      phase: 'consolidating',
+      message: 'Accorpamento note esame con Gemini…',
+      percent: 36
+    })
     consolidatedExamNotes = await source.consolidateExamNotes(
       collectedExamNotes,
       request.language
@@ -161,17 +181,23 @@ export class PdfExportService {
 
   async export(
     value: unknown,
-    parent: BrowserWindow
+    parent: BrowserWindow,
+    onProgress?: (progress: PdfExportProgress) => void
   ): Promise<PdfExportResult> {
     if (this.busy) throw new Error('Una esportazione PDF è già in corso.')
     this.busy = true
     let window: BrowserWindow | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     try {
-      const document = await preparePdfExport(this.source, value)
+      const document = await preparePdfExport(this.source, value, onProgress)
       const missingCount = document.lectures.filter(
         (lecture) => !lecture.markdown
       ).length
+      onProgress?.({
+        phase: 'selecting',
+        message: 'Scelta file di destinazione…',
+        percent: 42
+      })
       const selection = await dialog.showSaveDialog(parent, {
         title: 'Salva PDF con nome',
         defaultPath: pdfExportFileName(
@@ -182,6 +208,15 @@ export class PdfExportService {
       })
       if (selection.canceled || !selection.filePath)
         return { canceled: true, missingCount }
+      onProgress?.({
+        phase: 'rendering',
+        message:
+          document.lectures.length > 1
+            ? `Impaginazione di ${document.lectures.length} lezioni, formule e schemi…`
+            : 'Impaginazione dispensa, formule e schemi…',
+        percent: 58,
+        total: document.lectures.length
+      })
       window = new BrowserWindow({
         show: false,
         width: 794,
@@ -242,6 +277,11 @@ export class PdfExportService {
         })
       await rendered
       clearTimeout(timer)
+      onProgress?.({
+        phase: 'printing',
+        message: 'Generazione pagine PDF…',
+        percent: 82
+      })
       const pdf = await window.webContents.printToPDF({
         pageSize: 'A4',
         printBackground: true,
@@ -251,6 +291,11 @@ export class PdfExportService {
         footerTemplate:
           '<div style="font-size:9px;text-align:center;width:100%;color:#555"><span class="pageNumber"></span> / <span class="totalPages"></span></div>'
       })
+      onProgress?.({
+        phase: 'saving',
+        message: 'Salvataggio del file PDF…',
+        percent: 95
+      })
       const temporary = join(selection.filePath + `.${randomUUID()}.tmp`)
       try {
         await writeFile(temporary, pdf, { flag: 'wx' })
@@ -258,6 +303,11 @@ export class PdfExportService {
       } finally {
         await unlink(temporary).catch(() => {})
       }
+      onProgress?.({
+        phase: 'done',
+        message: 'PDF salvato.',
+        percent: 100
+      })
       return { canceled: false, missingCount }
     } catch (error) {
       if (error instanceof PdfSelectionError) throw error

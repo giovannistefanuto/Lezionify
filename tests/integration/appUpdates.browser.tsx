@@ -1,7 +1,7 @@
 import { SessionSettingsForm } from '../../src/components/sessione/SessionSettingsForm'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AppUpdates, AppUpdateSettings } from '../../src/components/AppUpdates'
+import { AppUpdateHomeBanner, AppUpdates, AppUpdateSettings } from '../../src/components/AppUpdates'
 import { registerUpdatePreparation, updateRestartPrepared, prepareUpdateRestart, resetUpdateRestart } from '../../src/utils/updatePreparation'
 import { useQna } from '../../src/hooks/useQna'
 import { ArchivePipelinePanel } from '../../src/components/ArchivePipelinePanel'
@@ -93,10 +93,19 @@ async function runQueueAndSave() {
 async function run() {
   ;(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true
   await runQueueAndSave()
+  localStorage.removeItem('lezionify:update-banner-snooze-day')
   registerUpdatePreparation(async () => { if (blocked) throw new Error('unsaved') })
-  await act(async () => { root.render(<AppUpdates canRestart={false}><button>Archivio</button><AppUpdateSettings onClose={() => {}} /></AppUpdates>); await wait() })
-  assert(document.querySelector('[role="dialog"]'), 'Automatic offer missing')
+  await act(async () => { root.render(<AppUpdates canRestart={false}><AppUpdateHomeBanner /><button>Archivio</button><AppUpdateSettings onClose={() => {}} /></AppUpdates>); await wait() })
+  assert(!document.querySelector('[role="dialog"]'), 'Available update must not auto-open a blocking modal')
+  assert(document.querySelector('.app-update-home-banner.is-available'), 'Quiet Home update banner missing')
   assert(downloads === 0, 'Downloaded before consent')
+  await click('Dopo')
+  assert(!document.querySelector('.app-update-home-banner'), 'Dopo must snooze banner for today')
+  localStorage.removeItem('lezionify:update-banner-snooze-day')
+  await act(async () => { listener?.({ ...state }); await wait() })
+  assert(document.querySelector('.app-update-home-banner.is-available'), 'Banner did not reappear after clearing snooze')
+  await click('Leggi di più')
+  assert(document.querySelector('[role="dialog"]'), 'Leggi di più did not open details dialog')
   assert(!document.querySelector('script:not([src])'), 'Remote notes executed as HTML')
   await click('Più tardi')
   assert(!document.querySelector('[role="dialog"]'), 'Dismiss failed')
@@ -117,6 +126,7 @@ async function run() {
   blocked = true
   await click('Aggiorna ora')
   assert(installs === 1, 'Retry skipped a failed save')
+  localStorage.removeItem('lezionify:update-banner-snooze-day')
   await act(async () => { root.unmount(); await wait() })
   assert(!listener, 'Leaked subscription')
   ipcRenderer.send('update-test:done', 'PASS updater UI: compact pause, queue clear serialization, partial Q&A save, Sessione draft restore, native modal editors, consent, defer, safe notes, save failure, automatic restart with open views, cleanup')

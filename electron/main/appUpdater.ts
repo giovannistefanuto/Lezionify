@@ -61,20 +61,35 @@ export class AppUpdateService {
     this.set({ installedNotes: undefined })
   }
 
-  async check(): Promise<AppUpdateState> {
+  async check(options?: { silent?: boolean }): Promise<AppUpdateState> {
+    const silent = options?.silent === true
     if (!this.updater || this.operation || this.downloaded) return this.getState()
+    if (silent && (this.state.phase === 'downloading' || this.state.phase === 'ready' || this.state.phase === 'installing')) {
+      return this.getState()
+    }
     this.operation = true
-    this.set({ phase: 'checking', message: undefined, version: undefined, notes: undefined, percent: undefined, size: undefined })
+    if (!silent) {
+      this.set({ phase: 'checking', message: undefined, version: undefined, notes: undefined, percent: undefined, size: undefined })
+    }
     try {
       const result = await this.updater.checkForUpdates()
       if (!result) throw new Error('No update information')
       const info = result.updateInfo
       // Enforce the stable channel even if a provider returns prerelease metadata.
       const available = result.isUpdateAvailable && /^\d+\.\d+\.\d+$/.test(info.version)
-      this.set({ phase: available ? 'available' : 'current', checkedAt: new Date().toISOString(),
-        ...(available ? this.release(info) : {}) })
+      if (available) {
+        const nextRelease = this.release(info)
+        const unchanged = silent && this.state.phase === 'available' && this.state.version === nextRelease.version
+        if (!unchanged) {
+          this.set({ phase: 'available', checkedAt: new Date().toISOString(), message: undefined, ...nextRelease })
+        }
+      } else if (!silent || this.state.phase !== 'available') {
+        this.set({ phase: 'current', checkedAt: new Date().toISOString(), message: undefined, version: undefined, notes: undefined, percent: undefined, size: undefined })
+      }
     } catch {
-      this.set({ phase: 'error', message: 'Verifica non riuscita. Puoi continuare a usare Lezionify e riprovare più tardi.' })
+      if (!silent) {
+        this.set({ phase: 'error', message: 'Verifica non riuscita. Puoi continuare a usare Lezionify e riprovare più tardi.' })
+      }
     } finally { this.operation = false }
     return this.getState()
   }

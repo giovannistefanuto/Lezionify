@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CourseDefinition, Lecture } from '../../shared/archive'
-import type { PdfExamNotesMode, PdfExportRequest } from '../../shared/pdfExport'
+import type { PdfExamNotesMode, PdfExportProgress, PdfExportRequest } from '../../shared/pdfExport'
 import { lectureTitle } from '../../shared/lectureTitles'
 import './pdfExportDialog.css'
 
@@ -23,6 +23,7 @@ export function PdfExportDialog({
   const [examNotesMode, setExamNotesMode] = useState<PdfExamNotesMode>('include')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<PdfExportProgress | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const pending = useRef(false)
@@ -62,6 +63,14 @@ export function PdfExportDialog({
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
   }, [])
+  useEffect(() => {
+    const unsubscribe = window.archive.onPdfExportProgress?.((next) => {
+      if (alive.current && pending.current) setProgress(next)
+    })
+    return () => {
+      unsubscribe?.()
+    }
+  }, [])
   const entries = lectures.filter(item =>
     (course === 'tutti' || (item.courseCode ?? 'Senza corso') === course) &&
     (kind === 'all' || Boolean(item.isLaboratory) === (kind === 'lab')))
@@ -77,6 +86,7 @@ export function PdfExportDialog({
     if (pending.current) return
     pending.current = true
     setBusy(true)
+    setProgress({ phase: 'preparing', message: 'Avvio esportazione…', percent: 5 })
     setError('')
     setMessage('')
     try {
@@ -98,7 +108,10 @@ export function PdfExportDialog({
         )
     } finally {
       pending.current = false
-      if (alive.current) setBusy(false)
+      if (alive.current) {
+        setBusy(false)
+        setProgress(null)
+      }
     }
   }
   const title = (lecture: Lecture) => lectureTitle(lecture, 'it') || 'Lezione'
@@ -198,6 +211,29 @@ export function PdfExportDialog({
             {error}{' '}
             <button disabled={busy} onClick={() => void load()}>Riprova elenco</button>
           </p>
+        )}
+        {busy && progress && (
+          <div className="pdf-export-progress" role="status" aria-live="polite">
+            <div className="pdf-export-progress-head">
+              <span className="pdf-export-progress-label">{progress.message}</span>
+              {typeof progress.percent === 'number' && (
+                <span className="pdf-export-progress-percent">{Math.round(progress.percent)}%</span>
+              )}
+            </div>
+            <div
+              className={`pdf-export-progress-track${progress.phase === 'rendering' || progress.phase === 'printing' || progress.phase === 'consolidating' ? ' is-animated' : ''}`}
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress.percent ?? 0)}
+              aria-label="Avanzamento esportazione PDF"
+            >
+              <div
+                className="pdf-export-progress-fill"
+                style={{ width: `${Math.max(4, Math.min(100, progress.percent ?? 10))}%` }}
+              />
+            </div>
+          </div>
         )}
         {message && <p role="status" className="pdf-export-status-line">{message}</p>}
             {selectedEntries.some(item => !(language === 'it' ? item.markdownFileName : item.markdownEnFileName)) && <p className="pdf-export-missing-note">Le dispense mancanti saranno segnalate nel PDF. Nessuna traduzione automatica.</p>}

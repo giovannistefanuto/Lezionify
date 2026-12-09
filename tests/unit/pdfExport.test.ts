@@ -243,4 +243,17 @@ describe('PDF export from local derivations', () => {
       service.ready({} as Electron.IpcMainInvokeEvent, 'token', false)
     ).toThrow('non autorizzata')
   })
+  it('emits per-lecture preparing progress events in order', async () => {
+    const archive = source()
+    const events: Array<{ phase: string; current?: number; total?: number; percent?: number }> = []
+    await preparePdfExport(
+      archive,
+      { kind: 'course', courseCode: 'A', language: 'it' },
+      (progress) => events.push(progress)
+    )
+    expect(events.length).toBe(3)
+    expect(events[0]).toMatchObject({ phase: 'preparing', current: 1, total: 3 })
+    expect(events[2]).toMatchObject({ phase: 'preparing', current: 3, total: 3 })
+    expect((events[2].percent ?? 0)).toBeGreaterThan(events[0].percent ?? 0)
+  })
 })

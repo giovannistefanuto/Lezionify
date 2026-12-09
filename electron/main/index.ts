@@ -104,6 +104,7 @@ const examReminders = new ExamReminderService(join(app.getPath('userData'), 'lib
   }
 }, undefined, () => sessione.state())
 let examReminderTimer: ReturnType<typeof setInterval> | undefined
+let updatePollTimer: ReturnType<typeof setInterval> | undefined
 const dictionary = new LocalDictionaryService(join(app.getAppPath(), app.isPackaged ? 'out/renderer/dictionaries' : 'public/dictionaries'))
 let focusPdfs: FocusPdfService
 let offlineTranslation: OfflineTranslationService
@@ -456,7 +457,11 @@ function registerIpcHandlers(): void {
   })
   handle('archive:export-notes-pdf', (event, request: unknown) => {
     assertPdfSender(event)
-    return pdfExport.export(request, mainWindow!)
+    return pdfExport.export(request, mainWindow!, (progress) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('archive:pdf-export-progress', progress)
+      }
+    })
   })
   handle('archive:pdf-export-document', (event, token: unknown) => pdfExport.getDocument(event, token))
   handle('archive:pdf-export-ready', (event, token: unknown, failed: unknown) => pdfExport.ready(event, token, failed))
@@ -823,7 +828,11 @@ app.whenReady().then(async () => {
       if (!updateStarted) {
         updateStarted = true
         // The first renderer subscription has been installed before requesting state.
-        setTimeout(() => { void appUpdates.check() }, 1500).unref()
+        setTimeout(() => { void appUpdates.check({ silent: true }) }, 1500).unref()
+        updatePollTimer = setInterval(() => {
+          void appUpdates.check({ silent: true })
+        }, 60_000)
+        updatePollTimer.unref()
       }
       return appUpdates.getState()
     })
@@ -871,6 +880,7 @@ app.on('window-all-closed', () => {
   spotify?.dispose()
   clearInterval(courseRagTimer)
   clearInterval(examReminderTimer)
+  clearInterval(updatePollTimer)
   courseRag?.dispose()
   if (process.platform !== 'darwin') { archive.destroy(); void Promise.all([archive.collections.stop(), youtubeAudio?.stop(), archive.externalStudy.command({ type: 'pause' }).catch(() => logger.warn('external-study', 'Ultimo checkpoint non salvato.'))]).finally(() => app.quit()) }
 })

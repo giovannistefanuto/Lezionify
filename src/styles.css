@@ -4197,9 +4197,30 @@ h2 {
 .resume-study-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 12px;
   color: var(--text-dim, #6b7f76);
+}
+
+.resume-study-course {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(34, 102, 73, 0.1);
+  color: var(--primary, #1f5c41);
+  letter-spacing: 0.02em;
+}
+
+.resume-study-details {
+  color: var(--text-dim, #6b7f76);
+}
+
+[data-theme='dark'] .resume-study-course,
+.dark-theme .resume-study-course {
+  background: rgba(110, 231, 183, 0.14);
+  color: #6ee7b7;
 }
 
 .resume-study-actions {
@@ -9703,21 +9724,21 @@ body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings
 .sidebar-activity-nav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .sidebar-activity-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .sidebar-activity-heading {
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-dim, #7b8f86);
+  letter-spacing: 0.08em;
+  color: #87aba0;
   padding-left: 2px;
 }
 
@@ -9726,17 +9747,118 @@ body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  align-items: stretch;
 }
 
 .sidebar-activity-nav .settings-gear-btn,
 .sidebar-activity-nav .sidebar-tools > summary {
   width: 100%;
+  height: 34px;
+  min-height: 34px;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   justify-content: flex-start;
-  padding: 5px 8px;
+  padding: 0 7px;
   gap: 5px;
-  font-size: 12px;
-  min-height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.045);
+  color: #cde0d7;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  overflow: hidden;
+  list-style: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-activity-nav .sidebar-tools > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-activity-nav .sidebar-tools > summary::marker {
+  content: '';
+}
+
+.sidebar-activity-nav .settings-gear-btn:hover,
+.sidebar-activity-nav .sidebar-tools > summary:hover,
+.sidebar-activity-nav .sidebar-tools[open] > summary,
+.sidebar-activity-nav .settings-gear-btn[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(196, 230, 179, 0.45);
+  color: #ffffff;
+}
+
+.sidebar-activity-nav .sidebar-action-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #9bc4b4;
+  transition: color 0.15s ease;
+}
+
+.sidebar-activity-nav .settings-gear-btn:hover .sidebar-action-icon,
+.sidebar-activity-nav .sidebar-tools > summary:hover .sidebar-action-icon,
+.sidebar-activity-nav .sidebar-tools[open] > summary .sidebar-action-icon,
+.sidebar-activity-nav .settings-gear-btn[aria-pressed='true'] .sidebar-action-icon {
+  color: #d7f2c7;
+}
+
+.sidebar-activity-nav .sidebar-action-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sidebar-activity-nav .usb-indicator-dot {
+  position: static;
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #34d399;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22);
+}
+
+.sidebar-activity-nav .sidebar-tools {
+  min-width: 0;
+}
+
+.sidebar-activity-nav .sidebar-tools > div {
+  margin-top: 4px;
+}
+
+.sidebar-tools-warning-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fbbf24;
+  flex-shrink: 0;
+}
+
+.sidebar-tools-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  color: #8ab0a1;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-tools[open] .sidebar-tools-chevron {
+  transform: rotate(180deg);
+  color: #ffffff;
 }
 
 .sidebar-collapsed-divider {
@@ -9871,6 +9993,37 @@ body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings
   margin: 6px 0 0;
   font-size: 11.5px;
   color: var(--text-dim, #64748b);
+}
+
+.archive-pipeline-heading-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.archive-pipeline-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+}
+
+.archive-pipeline-hints {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.archive-pipeline-translation-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-dim, #64748b);
+}
+
+.archive-pipeline-footer-row .archive-pipeline-actions {
+  margin-top: 0;
+  flex-shrink: 0;
 }
 
 .archive-pipeline-technical {

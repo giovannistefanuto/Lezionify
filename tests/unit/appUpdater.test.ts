@@ -86,6 +86,19 @@ describe('consenso e stato aggiornamenti', () => {
     await reopened.initialize()
     expect(reopened.getState().installedNotes).toBeUndefined()
   })
+  it('il controllo silenzioso periodico non lampeggia checking e ignora errori di rete senza sovrascrivere lo stato', async () => {
+    const { service, fake, notify } = await fixture()
+    await service.check({ silent: true })
+    expect(notify.mock.calls.some(([state]) => state.phase === 'checking')).toBe(false)
+    expect(service.getState().phase).toBe('available')
+    const countAfterFound = notify.mock.calls.length
+    await service.check({ silent: true })
+    expect(notify.mock.calls.length).toBe(countAfterFound)
+    fake.checkForUpdates.mockRejectedValueOnce(new Error('offline'))
+    await service.check({ silent: true })
+    expect(service.getState().phase).toBe('available')
+    expect(service.getState().message).toBeUndefined()
+  })
 })
 
 describe('barriera di riavvio', () => {

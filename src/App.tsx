@@ -34,7 +34,7 @@ import { useLectureContent, invalidateLectureContentCache } from './hooks/useLec
 import { useGeminiGeneration } from './hooks/useGeminiGeneration'
 import { useArchivePipeline } from './hooks/useArchivePipeline'
 import { useQuickCapture } from './hooks/useQuickCapture'
-import { AppUpdates } from './components/AppUpdates'
+import { AppUpdateHomeBanner, AppUpdates } from './components/AppUpdates'
 import { useDictionaryShortcut } from './hooks/useDictionaryShortcut'
 import { ExamReminders } from './components/ExamReminders'
 import { useFinalLectureReturn } from './hooks/useFinalLectureReturn'
@@ -598,6 +598,16 @@ export default function App() {
         onOpenLecture={(id, kind) => { setMainView('archive'); const lecture = lectures.find(item => item.id === id); if (lecture?.courseCode) setSelectedCourse(lecture.courseCode); setSelectedLectureId(id); setActiveTab(kind === 'transcript' ? 'transcript' : 'markdown'); setCourseChatOpen(false) }} /></Suspense>}
 
       <div className="main-content-wrapper">
+        {mainView === 'archive' &&
+          !selectedLectureId &&
+          !showRepetitions &&
+          !externalStudyOpen &&
+          !courseChatOpen &&
+          !sessione.open &&
+          !showSettingsModal &&
+          !showLogModal &&
+          !showUsbModal &&
+          !showCourseModal && <AppUpdateHomeBanner />}
         <ExamReminders onOpenCourses={code => sessione.show(code)} refreshKey={sessione.archive?.revision} />
         {mainView !== 'collections' && !dismissedSemesterReminder && (
           <SemesterReminderBanner

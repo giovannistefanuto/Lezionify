@@ -7559,3 +7559,25 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornate fonte nel repository e copia installata; nessun cambiamento ad app, helper o asset della release 0.16.0.
 - **Follow-up:** Applicare e ricalibrare la stima al prossimo upload reale; nessun upload di prova necessario.
 - **File coinvolti:** skills/lezionify-release/SKILL.md
+
+## D-0687 — Riprogettazione navigazione attività nella Sidebar
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** ui-sidebar
+- **Decisione:** Sostituite le etichette lunghe nella griglia 2x2 della Sidebar con Audio, Offline e Chiedi (mantenendo tooltip e aria-label completi), introdotte tile uniformi 34px con icone SVG monocromatiche allineate in box fisso 15px, spostato il pallino USB inline a destra della tile Audio e uniformato il menu Strumenti allo stesso stile con freccia discreta.
+- **Motivazione:** Su sidebar da 260px ogni cella dispone di 111px: le etichette precedenti sbordavano causando la sovrapposizione del pallino USB sul testo, il mix di emoji/glifi rompeva l'allineamento verticale e Strumenti appariva visivamente scollegato.
+- **Impatto:** Modificati Sidebar.tsx, HomePause.tsx, styles.css e le asserzioni geometriche in sidebarMenu.browser.tsx; nessuna modifica a dati, IPC o contratti di accessibilità. Modifiche lasciate in locale senza pubblicazione su richiesta esplicita dell'utente.
+- **Follow-up:** Includere nella prossima release Windows quando richiesta dall'utente.
+- **File coinvolti:** src/components/Sidebar.tsx, src/components/HomePause.tsx, src/styles.css, tests/integration/sidebarMenu.browser.tsx
+
+## D-0688 — Riorganizzazione Home pipeline e ripresa, avanzamento PDF e banner aggiornamenti silenzioso
+
+- **Data:** 2026-12-09
+- **Stato:** accettata
+- **Area:** ui-home-updater-pdf
+- **Decisione:** Riorganizzata ArchivePipelinePanel eliminando duplicazioni e avvisi incoerenti; semplificata ResumeStudyCard a un solo pulsante Ritorna in focus e metadati essenziali; aggiunti eventi IPC archive:pdf-export-progress con barra animata in PdfExportDialog; aggiunto controllo aggiornamenti silenzioso ogni 60 secondi in AppUpdateService/main e banner compatto AppUpdateHomeBanner solo sulla Home con Leggi di piu, Scarica, stato Sto scaricando, Installa ora e Dopo (silenziamento giornaliero in updateSnooze.ts).
+- **Motivazione:** Richieste operative esplicite dell utente per ridurre il rumore informativo della Home, chiarire il progresso dell esportazione PDF di corsi lunghi e rendere la scoperta/installazione degli aggiornamenti GitHub immediata e non invasiva fuori da Focus e Ripetere.
+- **Impatto:** Nessuna nuova dipendenza o migrazione dati; il modal aggiornamenti non si apre piu automaticamente su available ma resta accessibile da Leggi di piu e Impostazioni (e si apre solo per le note post-aggiornamento). Inclusa nella preparazione release Windows 0.17.0 insieme a D-0687.
+- **Follow-up:** Eseguire gate completo, build, verifica installer e pubblicazione release v0.17.0.
+- **File coinvolti:** src/components/ArchivePipelinePanel.tsx, src/components/ResumeStudyCard.tsx, src/components/PdfExportDialog.tsx, src/components/pdfExportDialog.css, shared/pdfExport.ts, shared/archive.ts, electron/main/pdfExport.ts, electron/main/index.ts, electron/preload/index.ts, electron/main/appUpdater.ts, src/utils/updateSnooze.ts, src/components/AppUpdates.tsx, src/components/appUpdates.css, src/App.tsx, src/styles.css, docs/releases/0.17.0.md, electron-builder.yml

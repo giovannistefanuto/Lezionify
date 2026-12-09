@@ -2,6 +2,16 @@
 
 ## Stato attuale
 
+Windows 0.17.0 in preparazione il 9 dicembre (D-0687–D-0688): Sidebar attività
+compatta 2×2 (`Audio`, `Offline`, `Chiedi`) con icone SVG uniformi; `ArchivePipelinePanel`
+riorganizzato senza duplicazioni del file in corso, doppio conteggio o avvisi incoerenti;
+`ResumeStudyCard` semplificato al solo pulsante `Ritorna in focus` e metadati essenziali;
+`PdfExportService` / `PdfExportDialog` con eventi IPC `archive:pdf-export-progress` e barra
+di avanzamento animata per fase; `AppUpdateService` con polling silenzioso ogni 60 secondi e
+`AppUpdateHomeBanner` compatto in alto visibile solo sulla Home con `Leggi di più`, `Scarica`,
+stato `Sto scaricando`, `Installa ora` e `Dopo` (silenziamento giornaliero locale in
+`src/utils/updateSnooze.ts`).
+
 Windows 0.16.0 pubblicata e verificata il 9 dicembre (D-0679–D-0685): attuazione delle raccomandazioni
 C01–C13 della review prodotto Antigravity post 0.14.0/0.15.0, con ripresa per
 corso, consenso audio esplicito, pipeline per corso, riferimento dispense in

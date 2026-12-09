@@ -140,3 +140,76 @@
 .pdf-export-dialog button.primary-button { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .pdf-export-dialog footer small { flex: 1 1 220px; color: var(--text-muted); }
 .pdf-export-row input { accent-color: var(--primary); }
+
+.pdf-export-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+}
+
+.pdf-export-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.pdf-export-progress-label {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.pdf-export-progress-percent {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.pdf-export-progress-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.pdf-export-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 240ms ease;
+}
+
+.pdf-export-progress-track.is-animated .pdf-export-progress-fill {
+  background-image: linear-gradient(
+    110deg,
+    var(--primary) 0%,
+    var(--primary) 35%,
+    rgba(255, 255, 255, 0.35) 50%,
+    var(--primary) 65%,
+    var(--primary) 100%
+  );
+  background-size: 220% 100%;
+  animation: pdf-export-shimmer 1.3s linear infinite;
+}
+
+@keyframes pdf-export-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-export-progress-track.is-animated .pdf-export-progress-fill {
+    animation: none;
+  }
+}
