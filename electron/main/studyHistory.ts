@@ -29,6 +29,7 @@ export class StudyHistory {
   private mutex = new AsyncMutex()
   private root: string
   private live = new Map<string, SessionState>()
+  private daySegmentsCache = new Map<string, StudySegment[]>()
   constructor(root: string, private dependencies: {
     readSessions: () => Promise<StudySession[]>; writeSessions: (sessions: StudySession[]) => Promise<void>
     completionOperation: (lesson: string) => Promise<string | undefined>
@@ -93,6 +94,7 @@ export class StudyHistory {
       if (state && (state.lectureId !== batch.lectureId || state.courseCode !== batch.courseCode || state.timeZone !== batch.timeZone)) throw new Error('Contesto della sessione diverso.')
       const run = batch.eligible && batch.fingerprint ? await this.attach(batch.lectureId, batch.fingerprint, batch.sessionId) : null
       const chunks = new Map<string, StudySegment[]>()
+      const touchedDates = new Set<string>()
       for (const point of batch.observations) {
         if (state && point.sequence <= state.last.sequence) {
           if (point.sequence === state.last.sequence && JSON.stringify(point) !== JSON.stringify(state.last)) throw new Error('Checkpoint conflittuale.')
@@ -119,6 +121,7 @@ export class StudyHistory {
         if (delta && previous.exclusions.length && point.exclusions.length) throw new Error('Tempo accreditato durante una sospensione.')
         const parts = finish > start ? splitStudyInterval(start, finish, delta, batch.timeZone) : [{ start: finish, end: finish + 1, date: studyCalendarDate(finish, batch.timeZone), seconds: delta }]
         for (const part of parts) {
+          touchedDates.add(part.date)
           // At most 32 bounded records per chunk as well as a ten-minute time bucket.
           const path = join(this.root, 'history', part.date, `${key(batch.sessionId)}-${Math.floor(part.start / 600_000)}-${Math.floor(point.sequence / 32)}.json`)
           let list = chunks.get(path)
@@ -137,6 +140,7 @@ export class StudyHistory {
       }
       if (!state) throw new Error('Sessione vuota.')
       for (const [path, segments] of chunks) await this.write(path, segments)
+      for (const date of touchedDates) this.daySegmentsCache.delete(date)
       await this.write(this.sessionPath(batch.sessionId), state)
       if (run?.status === 'open') await this.write(this.runPath(batch.lectureId), run)
       // Retrying after a projection failure always repairs the projection before ACK.
@@ -157,6 +161,7 @@ export class StudyHistory {
           const segment:StudySegment={id:`system:${reason}:${s.sessionId}:${p.start}`,system:true,sessionId:s.sessionId,lectureId:s.lectureId,courseCode:s.courseCode,
             date:p.date,timeZone:s.timeZone,start:new Date(p.start).toISOString(),end:new Date(p.end).toISOString(),creditedSeconds:0,activity:'unknown',exclusions:[reason]}
           await this.write(join(this.root,'history',p.date,`${key(segment.id)}.json`),[segment])
+          this.daySegmentsCache.delete(p.date)
         }
         delete pending[reason]
       }
@@ -267,18 +272,27 @@ export class StudyHistory {
     const path = join(this.root, 'forecasts', 'legacy-v1.json')
     return this.mutex.runExclusive(async () => { if (await this.read(path, null) === null) await this.write(path, { version: 'legacy-v1', eligible: false, data: value }) })
   }
+  private async readDaySegments(date: string): Promise<StudySegment[]> {
+    const cached = this.daySegmentsCache.get(date)
+    if (cached) return cached
+    const directory = join(this.root, 'history', date)
+    const files = await this.files(directory)
+    const lists = await Promise.all(
+      files.map(file => this.read<StudySegment[]>(join(directory, file), []))
+    )
+    const segments = lists.flat()
+    this.daySegmentsCache.set(date, segments)
+    return segments
+  }
   concentrationRecord(sessions: StudySession[], courses: Record<string, string | null>, archived: string[], today: string) {
     return this.mutex.runExclusive(async () => {
-      const segments: StudySegment[] = []
       // A non-localized correction cannot safely be attributed to one observed block.
       const corrected = new Set(sessions.filter(s => s.corrections?.length).map(s => s.observationSessionId))
       let dates: string[] = []
       try { dates = await readdir(join(this.root, 'history')) } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
-      for (const date of dates) {
-        if (!parseLocalCalendarDate(date) || date > today) continue
-        const directory = join(this.root, 'history', date)
-        for (const file of await this.files(directory)) segments.push(...await this.read<StudySegment[]>(join(directory, file), []))
-      }
+      const validDates = dates.filter(date => parseLocalCalendarDate(date) && date <= today)
+      const perDay = await Promise.all(validDates.map(date => this.readDaySegments(date)))
+      const segments = perDay.flat()
       const visible = segments.filter(s => {
         const code = s.lectureId && Object.hasOwn(courses, s.lectureId) ? courses[s.lectureId] : s.courseCode
         return !corrected.has(s.sessionId) && !(code && archived.includes(code))

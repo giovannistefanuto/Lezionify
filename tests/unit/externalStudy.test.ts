@@ -202,7 +202,65 @@ describe('ExternalStudyTimer — affidabilità, clock monotonico e ciclo di vita
     expect(state.seconds).toBe(3)
   })
 
-  it('espone pauseReason="stall" dopo un’interruzione > 15s e pauseReason="system" su pausa di sistema', async () => {
+  it('continua a contare durante sospensione/blocco PC (anche con clock monotonico fermo) e permette conferma o scarto al risveglio', async () => {
+    const f = await createFixture()
+    const timer = f.make()
+    await timer.command({ type: 'start', courseCode: 'ALGO' })
+    f.advance(10_000)
+    await timer.tick()
+
+    // Sospensione PC per 25 minuti: su Windows performance.now() può restare fermo mentre Date.now() avanza
+    await timer.noteSystemState('suspended', true)
+    f.shiftWallClock(25 * 60 * 1000)
+    const resumed = await timer.noteSystemState('suspended', false)
+
+    expect(resumed.status).toBe('running')
+    expect(resumed.seconds).toBe(10 + 25 * 60)
+    expect(resumed.suspendNotice).toEqual({
+      addedSeconds: 25 * 60,
+      capped: false
+    })
+
+    // Ulteriore studio da sveglio (10s)
+    f.advance(10_000)
+    await timer.tick()
+    // Scarta solo il tempo in sospensione: devono restare i 10s prima + 10s dopo = 20s
+    const afterDiscard = await timer.command({ type: 'discard-suspend' })
+    expect(afterDiscard.status).toBe('running')
+    expect(afterDiscard.seconds).toBe(20)
+    expect(afterDiscard.suspendNotice).toBeUndefined()
+    expect(
+      [...f.saved.values()].reduce((sum, s) => sum + s.durationSeconds, 0)
+    ).toBe(20)
+  })
+
+  it('applica il limite di sicurezza di 6 ore in sospensione e mette in pausa chiedendo conferma', async () => {
+    const f = await createFixture()
+    const timer = f.make()
+    await timer.command({ type: 'start', courseCode: 'ALGO' })
+    f.advance(5000)
+    await timer.tick()
+
+    // Sospensione di 8 ore (> limite 6 ore)
+    await timer.noteSystemState('suspended', true)
+    f.shiftWallClock(8 * 3600 * 1000)
+    const woken = await timer.noteSystemState('suspended', false)
+
+    expect(woken.status).toBe('paused')
+    expect(woken.pauseReason).toBe('suspend-cap')
+    expect(woken.seconds).toBe(5 + 6 * 3600)
+    expect(woken.suspendNotice).toEqual({
+      addedSeconds: 6 * 3600,
+      capped: true
+    })
+
+    const confirmed = await timer.command({ type: 'confirm-suspend' })
+    expect(confirmed.seconds).toBe(5 + 6 * 3600)
+    expect(confirmed.suspendNotice).toBeUndefined()
+    expect(confirmed.pauseReason).toBeUndefined()
+  })
+
+  it('espone pauseReason="system" quando viene comandata una pausa di sistema esplicita', async () => {
     const f = await createFixture()
     const timer = f.make()
     await timer.command({ type: 'start', courseCode: 'ALGO' })
@@ -218,14 +276,6 @@ describe('ExternalStudyTimer — affidabilità, clock monotonico e ciclo di vita
 
     await timer.command({ type: 'resume' })
     expect((await timer.state()).pauseReason).toBeUndefined()
-
-    f.advance(16_000)
-    const stalled = await timer.tick()
-    expect(stalled).toMatchObject({
-      status: 'paused',
-      seconds: 3,
-      pauseReason: 'stall'
-    })
   })
 
   it('state() avanza il clock in memoria tra un tick e l’altro e conserva i sub-secondi tra pause e riprese', async () => {

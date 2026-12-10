@@ -40,6 +40,7 @@ import type {
   CourseStats,
   CourseStudyBreakdown,
   DailyStudySummary,
+  StudyStatsSnapshot,
   GenerateStudySetResult,
   GenerationProgress,
   GenerationResult,
@@ -196,6 +197,13 @@ export class ArchiveService {
   private readonly enableAutoProcessOnImport: boolean
   private mathRepairBusy = new Set<string>()
   private mathRepairQueue: Promise<void> = Promise.resolve()
+  private analyticsCache: { value: StudyAnalytics; day: string; version: number } | null = null
+  private statsMutationVersion = 0
+  private analyticsRefreshTimer: NodeJS.Timeout | null = null
+  private analyticsRefreshInFlight: Promise<StudyAnalytics> | null = null
+  private analyticsRefreshVersion = -1
+  private statsListeners = new Set<(snapshot: StudyStatsSnapshot) => void>()
+  private destroyed = false
   readonly externalStudy: ExternalStudyTimer
   readonly examSessions: SessionStore
 
@@ -253,6 +261,26 @@ export class ArchiveService {
       completionOperation: async id => (await this.repository.readLibrary()).lectures.find(l => l.id === id)?.studyCompletionOperationId
     })
     this.settingsService = new SettingsService(this.rootDirectory)
+    this.storage.writeStudySessions = async (...args) => {
+      const result = await FileStorageService.prototype.writeStudySessions.apply(this.storage, args)
+      this.scheduleStatsRefresh()
+      return result
+    }
+    this.repository.writeLibrary = async (...args) => {
+      const result = await LibraryRepository.prototype.writeLibrary.apply(this.repository, args)
+      this.scheduleStatsRefresh()
+      return result
+    }
+    this.settingsService.saveSettings = async (...args) => {
+      const result = await SettingsService.prototype.saveSettings.apply(this.settingsService, args)
+      this.scheduleStatsRefresh()
+      return result
+    }
+    this.settingsService.setCourseArchived = async (...args) => {
+      const result = await SettingsService.prototype.setCourseArchived.apply(this.settingsService, args)
+      this.scheduleStatsRefresh()
+      return result
+    }
     this.publishService = new PublishService(this.rootDirectory, {
       listLectures: () => this.listLectures(),
       getCourses: async () => (await this.settingsService.getSettings()).courses ?? {},
@@ -436,10 +464,57 @@ export class ArchiveService {
   }
 
   destroy(): void {
+    this.destroyed = true
+    if (this.analyticsRefreshTimer) {
+      clearTimeout(this.analyticsRefreshTimer)
+      this.analyticsRefreshTimer = null
+    }
+    this.statsListeners.clear()
     void this.collections.stop()
     this.automaticPublisher.stop()
     this.videoImporter.abortAll()
     void this.archivePipeline.requestStop()
+  }
+
+  onStatsUpdated(listener: (snapshot: StudyStatsSnapshot) => void): () => void {
+    this.statsListeners.add(listener)
+    return () => {
+      this.statsListeners.delete(listener)
+    }
+  }
+
+  scheduleStatsRefresh(delayMs = 60): void {
+    this.statsMutationVersion++
+    if (this.destroyed) return
+    if (this.analyticsRefreshTimer) clearTimeout(this.analyticsRefreshTimer)
+    this.analyticsRefreshTimer = setTimeout(() => {
+      this.analyticsRefreshTimer = null
+      if (this.destroyed) return
+      const targetVersion = this.statsMutationVersion
+      void Promise.all([this.getStudyAnalytics(), this.getCourseStats()])
+        .then(([analytics, courseStats]) => {
+          if (this.destroyed) return
+          const snapshot: StudyStatsSnapshot = {
+            analytics,
+            courseStats,
+            updatedAt: Date.now()
+          }
+          for (const listener of this.statsListeners) {
+            try {
+              listener(snapshot)
+            } catch {
+              // Isolate listener errors
+            }
+          }
+          if (this.statsMutationVersion !== targetVersion && !this.analyticsRefreshTimer) {
+            this.scheduleStatsRefresh(delayMs)
+          }
+        })
+        .catch(() => {
+          // Background refresh failures are non-fatal; explicit calls still recompute.
+        })
+    }, delayMs)
+    this.analyticsRefreshTimer.unref?.()
   }
 
   async waitForAutoProcessing(): Promise<void> {
@@ -2936,13 +3011,42 @@ export class ArchiveService {
   }
 
   async getStudyAnalytics(): Promise<StudyAnalytics> {
+    const todayStr = formatLocalCalendarDate()
+    const version = this.statsMutationVersion
+    if (
+      this.analyticsCache &&
+      this.analyticsCache.day === todayStr &&
+      this.analyticsCache.version === version
+    ) {
+      return this.analyticsCache.value
+    }
+    if (this.analyticsRefreshInFlight && this.analyticsRefreshVersion === version) {
+      return this.analyticsRefreshInFlight
+    }
+    const work = this.computeStudyAnalytics(todayStr).then((value) => {
+      if (this.statsMutationVersion === version) {
+        this.analyticsCache = { value, day: todayStr, version }
+      }
+      return value
+    })
+    this.analyticsRefreshInFlight = work
+    this.analyticsRefreshVersion = version
+    try {
+      return await work
+    } finally {
+      if (this.analyticsRefreshInFlight === work) {
+        this.analyticsRefreshInFlight = null
+      }
+    }
+  }
+
+  private async computeStudyAnalytics(todayStr: string): Promise<StudyAnalytics> {
     const [sessions, library, settings] = await Promise.all([
       this.storage.readStudySessions(), this.repository.readLibrary(), this.settingsService.getSettings()
     ])
     const archived = new Set(settings.archivedCourseCodes || [])
     const lectures = new Map(library.lectures.map(lecture => [lecture.id, lecture]))
     const lectureSeconds = new Map<string, number>()
-    const todayStr = formatLocalCalendarDate()
     const totalsByDate = new Map<string, number>()
     const coursesByDate = new Map<string, Record<string, number>>()
     const courseTotals: Record<string, number> = {}

@@ -14,7 +14,7 @@ import { ToolSettingsContext, type ToolSettingsSection } from './components/Tool
 import { BatteryIndicator } from './components/BatteryIndicator'
 import { DeviceNotices } from './components/DeviceNotices'
 import { AmbientSoundProvider } from './components/AmbientSoundContext'
-import type { StudyStatus, VideoImportSelection } from '../shared/archive'
+import type { CourseStats, StudyAnalytics, StudyStatus, VideoImportSelection } from '../shared/archive'
 import { Sidebar } from './components/Sidebar'
 import { ArchiveSearch } from './components/ArchiveSearch'
 import { LectureList } from './components/LectureList'
@@ -150,7 +150,32 @@ export default function App() {
   const [isUsbConnected, setIsUsbConnected] = useState(false)
   const [dismissedSemesterReminder, setDismissedSemesterReminder] =
     useState(false)
+  const [cachedAnalytics, setCachedAnalytics] = useState<StudyAnalytics | null>(null)
+  const [pushedCourseStats, setPushedCourseStats] = useState<CourseStats[] | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Aggiornamento parallelo e pre-caricamento Statistiche in background
+  useEffect(() => {
+    let active = true
+    const unsubscribe = window.archive?.onStatsUpdated?.((snapshot) => {
+      if (!active) return
+      setCachedAnalytics(snapshot.analytics)
+      setPushedCourseStats(snapshot.courseStats)
+    })
+    void window.archive?.getStudyAnalytics?.()
+      .then((data) => {
+        if (active) setCachedAnalytics(data)
+      })
+      .catch(() => {})
+    const preloadTimer = window.setTimeout(() => {
+      void import('./components/Dashboard').catch(() => {})
+    }, 600)
+    return () => {
+      active = false
+      unsubscribe?.()
+      window.clearTimeout(preloadTimer)
+    }
+  }, [])
 
   // Rilevamento automatico e reattivo del registratore USB
   const lastAutoPromptedSignatureRef = useRef<string | null>(null)
@@ -261,6 +286,11 @@ export default function App() {
     handleManualSync,
     handleOpenCourseInfo
   } = useLectures()
+
+  const liveCourseStats = pushedCourseStats ?? courseStats
+  useEffect(() => {
+    setPushedCourseStats(null)
+  }, [courseStats])
 
   const [activeLanguage, setActiveLanguage] = useState<'it' | 'en'>('it')
   const [lastStudyHistory, setLastStudyHistory] = useState(() => readLastStudyHistory())
@@ -703,7 +733,9 @@ export default function App() {
           <Suspense fallback={<LazyFallback />}>
             <ErrorBoundary fallbackTitle="Errore nel caricamento delle statistiche">
               <Dashboard
-                courseStats={courseStats}
+                courseStats={liveCourseStats}
+                initialAnalytics={cachedAnalytics}
+                onAnalyticsLoaded={setCachedAnalytics}
                 archivedCourseCodes={archivedCourseCodes}
                 selectedCourseInfo={selectedCourseInfo}
                 setSelectedCourseInfo={setSelectedCourseInfo}

@@ -13,6 +13,15 @@ import type {
   ExternalStudyState
 } from '../../shared/externalStudy'
 
+export const EXTERNAL_STUDY_MAX_SUSPEND_SECONDS = 6 * 3600
+const SUSPEND_NOTICE_MIN_SECONDS = 15
+
+interface PendingSuspend {
+  addedSeconds: number
+  capped: boolean
+  parts: number[]
+}
+
 interface Saved {
   version: 1
   id: string
@@ -21,6 +30,7 @@ interface Saved {
   segments: StudySession[]
   part: number
   removedIds?: string[]
+  pendingSuspend?: PendingSuspend
 }
 
 const emptySaved = (): Saved => ({
@@ -40,10 +50,13 @@ export class ExternalStudyTimer {
   private pauseReason: ExternalStudyPauseReason | undefined
   private error: string | undefined
   private lastMono = 0
+  private lastWall = 0
   private lastPersistMono = 0
   private remainderMs = 0
   private dirty = false
   private ticking = false
+  private suspendedReasons = new Set<'suspended' | 'locked'>()
+  private activeSuspendPart: number | null = null
   private mutex = new AsyncMutex()
   private readonly monoNow: () => number
 
@@ -109,6 +122,7 @@ export class ExternalStudyTimer {
         this.error = 'Checkpoint timer corrotto: ripristinato a zero.'
         this.loaded = true
         this.lastMono = this.monoNow()
+        this.lastWall = this.now()
         return
       }
     }
@@ -138,10 +152,16 @@ export class ExternalStudyTimer {
 
     this.loaded = true
     this.lastMono = this.monoNow()
+    this.lastWall = this.now()
   }
 
   private snapshot(): ExternalStudyState {
     const active = this.saved.status !== 'idle'
+    const pending = this.saved.pendingSuspend
+    const showNotice =
+      active &&
+      pending &&
+      (pending.capped || pending.addedSeconds >= SUSPEND_NOTICE_MIN_SECONDS)
     return {
       status: this.saved.status,
       courseCode: active ? this.saved.courseCode || null : null,
@@ -150,37 +170,24 @@ export class ExternalStudyTimer {
         : 0,
       recovered: active ? this.recovered : false,
       ...(active && this.pauseReason ? { pauseReason: this.pauseReason } : {}),
+      ...(showNotice
+        ? {
+            suspendNotice: {
+              addedSeconds: pending.addedSeconds,
+              capped: pending.capped
+            }
+          }
+        : {}),
       error: this.error
     }
   }
 
-  private advance() {
-    const mono = this.monoNow()
-    const delta = mono - this.lastMono
-    if (this.saved.status !== 'running') {
-      this.lastMono = mono
-      return
-    }
-    // Missing heartbeat or sleep: retain only the last checkpoint and require explicit resume.
-    if (delta < 0 || delta > 15000) {
-      this.saved.status = 'paused'
-      this.saved.part++
-      this.pauseReason = 'stall'
-      this.remainderMs = 0
-      this.lastMono = mono
-      this.dirty = true
-      return
-    }
-    const totalMs = this.remainderMs + delta
-    const seconds = Math.floor(totalMs / 1000)
-    this.lastMono = mono
-    if (!seconds) {
-      this.remainderMs = totalMs
-      return
-    }
-    this.remainderMs = totalMs - seconds * 1000
-    const wallEnd = this.now()
-    const wallStart = wallEnd - seconds * 1000
+  private creditInterval(
+    wallStart: number,
+    wallEnd: number,
+    seconds: number,
+    part: number
+  ) {
     for (const piece of splitStudyInterval(
       wallStart,
       wallEnd,
@@ -188,7 +195,7 @@ export class ExternalStudyTimer {
       this.zone
     )) {
       if (piece.seconds <= 0) continue
-      const id = `external-study:${this.saved.id}:${this.saved.part}:${piece.date}`
+      const id = `external-study:${this.saved.id}:${part}:${piece.date}`
       const existing = this.saved.segments.find((s) => s.id === id)
       if (existing) {
         existing.durationSeconds += piece.seconds
@@ -209,6 +216,137 @@ export class ExternalStudyTimer {
       }
       this.dirty = true
     }
+  }
+
+  private creditSuspendSeconds(seconds: number, wallEnd: number) {
+    if (seconds <= 0) return
+    const prev = this.saved.pendingSuspend
+    const alreadyAdded = prev?.addedSeconds ?? 0
+    const remainingCap = Math.max(
+      0,
+      EXTERNAL_STUDY_MAX_SUSPEND_SECONDS - alreadyAdded
+    )
+    const credited = Math.min(seconds, remainingCap)
+    const capped =
+      (prev?.capped ?? false) || seconds > remainingCap || remainingCap === 0
+
+    if (this.activeSuspendPart === null) {
+      this.saved.part++
+      this.activeSuspendPart = this.saved.part
+    }
+    const suspendPart = this.activeSuspendPart
+
+    if (credited > 0) {
+      const wallStart = wallEnd - credited * 1000
+      this.creditInterval(wallStart, wallEnd, credited, suspendPart)
+    }
+
+    const parts = prev?.parts ? [...prev.parts] : []
+    if (!parts.includes(suspendPart)) parts.push(suspendPart)
+    this.saved.pendingSuspend = {
+      addedSeconds: alreadyAdded + credited,
+      capped,
+      parts
+    }
+    this.dirty = true
+
+    if (capped) {
+      this.saved.status = 'paused'
+      this.saved.part++
+      this.activeSuspendPart = null
+      this.pauseReason = 'suspend-cap'
+      this.remainderMs = 0
+    }
+  }
+
+  private advance() {
+    const mono = this.monoNow()
+    const wall = this.now()
+    const monoDelta = mono - this.lastMono
+    const wallDelta = wall - this.lastWall
+    if (this.saved.status !== 'running') {
+      this.lastMono = mono
+      this.lastWall = wall
+      return
+    }
+
+    const isGap = monoDelta < 0 || monoDelta > 15000 || wallDelta > 15000
+    if (this.suspendedReasons.size > 0 || isGap) {
+      const elapsedMs = Math.max(
+        monoDelta > 0 ? monoDelta : 0,
+        wallDelta > 0 ? wallDelta : 0
+      )
+      const totalMs = this.remainderMs + elapsedMs
+      const seconds = Math.floor(totalMs / 1000)
+      this.lastMono = mono
+      this.lastWall = wall
+      if (!seconds) {
+        this.remainderMs = totalMs
+        return
+      }
+      this.remainderMs = totalMs - seconds * 1000
+      this.creditSuspendSeconds(seconds, wall)
+      if (this.suspendedReasons.size === 0 && this.activeSuspendPart !== null) {
+        // Isolate the gap in its own part so subsequent awake time stays separate.
+        this.saved.part++
+        this.activeSuspendPart = null
+      }
+      return
+    }
+
+    const totalMs = this.remainderMs + monoDelta
+    const seconds = Math.floor(totalMs / 1000)
+    this.lastMono = mono
+    this.lastWall = wall
+    if (!seconds) {
+      this.remainderMs = totalMs
+      return
+    }
+    this.remainderMs = totalMs - seconds * 1000
+    const wallStart = wall - seconds * 1000
+    this.creditInterval(wallStart, wall, seconds, this.saved.part)
+  }
+
+  noteSystemState(
+    reason: 'suspended' | 'locked',
+    active: boolean
+  ): Promise<ExternalStudyState> {
+    return this.mutex.runExclusive(async () => {
+      await this.load()
+      if (active) {
+        if (this.saved.status === 'running') {
+          // Flush awake time up to the suspend/lock boundary before marking suspended.
+          this.advance()
+        }
+        this.suspendedReasons.add(reason)
+        if (this.saved.status === 'running') {
+          await this.persist()
+        }
+        return this.snapshot()
+      }
+
+      if (this.saved.status === 'running') {
+        this.advance()
+      }
+      this.suspendedReasons.delete(reason)
+      if (this.suspendedReasons.size === 0) {
+        if (this.activeSuspendPart !== null) {
+          this.saved.part++
+          this.activeSuspendPart = null
+        }
+        if (
+          this.saved.pendingSuspend &&
+          !this.saved.pendingSuspend.capped &&
+          this.saved.pendingSuspend.addedSeconds < SUSPEND_NOTICE_MIN_SECONDS
+        ) {
+          this.saved.pendingSuspend = undefined
+        }
+        if (this.dirty) {
+          await this.persist()
+        }
+      }
+      return this.snapshot()
+    })
   }
 
   private syncSessions(
@@ -277,9 +415,55 @@ export class ExternalStudyTimer {
       await this.load()
       if (
         !command ||
-        !['start', 'pause', 'resume', 'stop', 'discard'].includes(command.type)
+        ![
+          'start',
+          'pause',
+          'resume',
+          'stop',
+          'discard',
+          'confirm-suspend',
+          'discard-suspend'
+        ].includes(command.type)
       ) {
         throw new Error('Comando timer non valido.')
+      }
+
+      if (command.type === 'confirm-suspend') {
+        this.advance()
+        if (!this.saved.pendingSuspend) return this.snapshot()
+        this.saved.pendingSuspend = undefined
+        if (this.pauseReason === 'suspend-cap') this.pauseReason = undefined
+        this.dirty = true
+        await this.persist()
+        return this.snapshot()
+      }
+
+      if (command.type === 'discard-suspend') {
+        this.advance()
+        const pending = this.saved.pendingSuspend
+        if (!pending) return this.snapshot()
+        const prefixes = pending.parts.map(
+          (part) => `external-study:${this.saved.id}:${part}:`
+        )
+        const removed = this.saved.segments
+          .filter((segment) =>
+            prefixes.some((prefix) => segment.id.startsWith(prefix))
+          )
+          .map((segment) => segment.id)
+        if (removed.length > 0) {
+          this.saved.removedIds = Array.from(
+            new Set([...(this.saved.removedIds ?? []), ...removed])
+          )
+          this.saved.segments = this.saved.segments.filter(
+            (segment) => !removed.includes(segment.id)
+          )
+        }
+        this.saved.pendingSuspend = undefined
+        this.activeSuspendPart = null
+        if (this.pauseReason === 'suspend-cap') this.pauseReason = undefined
+        this.dirty = true
+        await this.persist()
+        return this.snapshot()
       }
 
       if (command.type === 'pause') {
@@ -287,9 +471,11 @@ export class ExternalStudyTimer {
         this.advance()
         this.saved.status = 'paused'
         this.saved.part++
+        this.activeSuspendPart = null
         if (command.reason === 'system') this.pauseReason = 'system'
         else if (!this.pauseReason) this.pauseReason = undefined
         this.lastMono = this.monoNow()
+        this.lastWall = this.now()
         await this.persist()
         return this.snapshot()
       }
@@ -300,6 +486,7 @@ export class ExternalStudyTimer {
         this.recovered = false
         this.pauseReason = undefined
         this.lastMono = this.monoNow()
+        this.lastWall = this.now()
         await this.persist()
         return this.snapshot()
       }
@@ -327,8 +514,10 @@ export class ExternalStudyTimer {
         }
         this.recovered = false
         this.pauseReason = undefined
+        this.activeSuspendPart = null
         this.remainderMs = 0
         this.lastMono = this.monoNow()
+        this.lastWall = this.now()
         await this.persist()
         return this.snapshot()
       }
@@ -345,7 +534,10 @@ export class ExternalStudyTimer {
         this.advance()
         this.saved.status = 'paused'
         this.saved.part++
+        this.saved.pendingSuspend = undefined
+        this.activeSuspendPart = null
         this.lastMono = this.monoNow()
+        this.lastWall = this.now()
         // Persist while still keeping segments & id intact: if disk fails,
         // user can retry stop or choose discard to delete this unsaved run.
         await this.persist()
@@ -365,15 +557,23 @@ export class ExternalStudyTimer {
       }
       this.advance()
       this.saved.status = 'idle'
-      this.saved.removedIds ??= this.saved.segments.map((segment) => segment.id)
+      this.saved.removedIds = Array.from(
+        new Set([
+          ...(this.saved.removedIds ?? []),
+          ...this.saved.segments.map((segment) => segment.id)
+        ])
+      )
       // Empty segments also prevent older builds from replaying deleted time.
       this.saved.segments = []
       this.saved.courseCode = ''
+      this.saved.pendingSuspend = undefined
+      this.activeSuspendPart = null
       this.recovered = false
       this.pauseReason = undefined
       this.remainderMs = 0
       this.saved.part++
       this.lastMono = this.monoNow()
+      this.lastWall = this.now()
       await this.persist()
       this.saved = emptySaved()
       await mkdir(dirname(this.file), { recursive: true })

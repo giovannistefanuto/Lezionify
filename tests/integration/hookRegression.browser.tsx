@@ -1934,7 +1934,11 @@ flowchart TD
   window.scrollTo(0, 250)
   await act(async () => new Promise(resolve => setTimeout(resolve, 40)))
   const backgroundScroll = window.scrollY
-  check(backgroundScroll > 0 && getComputedStyle(document.documentElement).overflowY !== 'hidden', 'Focus scroll test needs a genuinely scrollable background')
+  check(
+    getComputedStyle(document.documentElement).overflowY === 'hidden' &&
+      getComputedStyle(document.body).overflowY === 'hidden',
+    'Open LectureDrawer must lock background page scrolling'
+  )
   Object.defineProperty(document.documentElement, 'requestFullscreen', {
     configurable: true,
     value: async () => {
@@ -1983,7 +1987,11 @@ flowchart TD
     !document.querySelector('.focus-mode-overlay') && fullscreenElement === null,
     'Confirmed exit did not leave fullscreen Focus Mode'
   )
-  check(getComputedStyle(document.documentElement).overflowY !== 'hidden' && Math.abs(window.scrollY - backgroundScroll) < 2, 'Focus exit must restore background scrolling and its previous position')
+  check(
+    getComputedStyle(document.documentElement).overflowY === 'hidden' &&
+      Math.abs(window.scrollY - backgroundScroll) < 2,
+    'Focus exit back to open LectureDrawer must keep background scroll locked without jumping'
+  )
   let completionSelections = 0
   const finalDrawerProps = { ...drawerProps,
     allLectures: [selectedLecture, { ...selectedLecture, id: 'later-done', studyStatus: 'completata' }],

@@ -633,6 +633,12 @@ export interface FocusPdfDocument {
   url: string
 }
 
+export interface StudyStatsSnapshot {
+  analytics: StudyAnalytics
+  courseStats: CourseStats[]
+  updatedAt: number
+}
+
 export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi, SectionRevisionApi {
   sessione: import('./sessione').SessionApi
   mobileCompanion: import('./mobileCompanion').MobileCompanionApi
@@ -752,6 +758,7 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   saveStudySession: (session: StudySession) => Promise<void>
   getLectureStudySeconds: (lectureId: string, excludedSessionId: string) => Promise<number>
   getStudyAnalytics: () => Promise<StudyAnalytics>
+  onStatsUpdated?: (listener: (snapshot: StudyStatsSnapshot) => void) => () => void
   getStudyTimeRemovalTargets: () => Promise<import('./studyCorrections').StudyTimeRemovalTarget[]>
   removeStudyTime: (targetId: string, minutes: number) => Promise<void>
   addManualStudyTime: (

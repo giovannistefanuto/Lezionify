@@ -151,7 +151,7 @@ function createWindow(): void {
   const systemEmitter = powerMonitor as NodeJS.EventEmitter
   const systemListeners = systemEvents.map(([event, reason, active]) => {
     const listener = () => {
-      if (active) void archive.externalStudy.command({ type: 'pause', reason: 'system' }).catch(() => logger.warn('external-study', 'Pausa di sistema non salvata.'))
+      void archive.externalStudy.noteSystemState(reason, active).catch(() => logger.warn('external-study', 'Stato di sistema timer non salvato.'))
       void archive.noteStudySystem(reason,active).catch(()=>logger.warn('study-history','Evento di sistema non salvato.'))
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('study:system-state', { reason, active })
     }
@@ -162,7 +162,14 @@ function createWindow(): void {
   const deviceNotices = startDeviceNotices(() => archive.getSettings(), notice => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('archive:device-notice', notice)
   })
-  mainWindow.on('closed', () => deviceNotices.stop())
+  const unsubscribeStats = archive.onStatsUpdated(snapshot => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('archive:stats-updated', snapshot)
+  })
+  archive.scheduleStatsRefresh(0)
+  mainWindow.on('closed', () => {
+    deviceNotices.stop()
+    unsubscribeStats()
+  })
   deviceNoticeMonitor = deviceNotices
   const shortcut = installLanguageShortcut(mainWindow.webContents)
   languageShortcut = shortcut

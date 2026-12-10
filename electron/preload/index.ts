@@ -238,6 +238,11 @@ const archiveApi: ArchiveApi = {
     return () => ipcRenderer.removeListener('study:system-state', listener)
   },
   getStudyAnalytics: () => ipcRenderer.invoke('archive:get-study-analytics'),
+  onStatsUpdated: (callback) => {
+    const listener = (_: unknown, snapshot: import('../../shared/archive').StudyStatsSnapshot) => callback(snapshot)
+    ipcRenderer.on('archive:stats-updated', listener)
+    return () => ipcRenderer.removeListener('archive:stats-updated', listener)
+  },
   getStudyTimeRemovalTargets: () => ipcRenderer.invoke('archive:get-study-time-removal-targets'),
   removeStudyTime: (targetId, minutes) => ipcRenderer.invoke('archive:remove-study-time', targetId, minutes),
   getLectureStudySeconds: (lectureId: string, excludedSessionId: string) =>

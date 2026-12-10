@@ -7647,3 +7647,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353350453 byte SHA256 4bbc291651897b7540d72da629a33366bcc5c1be85d5195b650e784e550fb4eb; tag v0.18.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.18.0.md, DECISIONI.md
+
+## D-0695 — Banner aggiornamenti fisso, timer Offline in sospensione con conferma, blocco scroll schede e aggiornamento parallelo Statistiche
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** ui-timer-stats
+- **Decisione:** Fissato AppUpdateHomeBanner in alto con position:fixed rispettando la larghezza della sidebar; aggiornato ExternalStudyTimer e powerMonitor per continuare il conteggio in wall-clock durante sospensione/blocco PC con tetto di sicurezza di 6 ore e avviso di conferma/scarto al risveglio (confirm-suspend/discard-suspend); esteso il blocco scroll del documento e overscroll-behavior:contain a tutte le schede, dialoghi e drawer sovrapposti inclusi gli stack annidati; aggiunta cache per giorno in StudyHistory.concentrationRecord e ricalcolo parallelo in background con debounce e push IPC archive:stats-updated in ArchiveService/App/Dashboard.
+- **Motivazione:** Richieste operative esplicite dell utente (con scelta confermata 1+2 sul timer in sospensione e implementazione immediata delle statistiche in parallelo) per evitare che il banner aggiornamenti scorra fuori schermo, permettere il ripasso offline a PC sospeso senza perdere il timer, impedire lo scroll involontario della Home sotto le schede aperte ed eliminare l attesa di circa 2 secondi all apertura di Statistiche.
+- **Impatto:** Nessuna nuova dipendenza o migrazione distruttiva; nuove verifiche unitarie in tests/unit/externalStudy.test.ts e tests/unit/statsBackgroundRefresh.test.ts. Incluso nella preparazione della release Windows 0.19.0.
+- **Follow-up:** Eseguire gate completo, build unica, verifica installer, commit/push e pubblicazione release v0.19.0.
+- **File coinvolti:** src/components/appUpdates.css, shared/externalStudy.ts, electron/main/externalStudy.ts, electron/main/index.ts, src/components/ExternalStudy.tsx, src/components/externalStudy.css, src/styles.css, shared/archive.ts, electron/preload/index.ts, electron/main/studyHistory.ts, electron/main/archive.ts, src/App.tsx, src/components/Dashboard.tsx, src/components/StudyDayTimeline.tsx, tests/unit/externalStudy.test.ts, tests/unit/statsBackgroundRefresh.test.ts

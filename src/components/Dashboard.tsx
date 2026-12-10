@@ -20,6 +20,8 @@ import {
 interface DashboardProps {
   archivedCourseCodes?: string[]
   courseStats: CourseStats[]
+  initialAnalytics?: StudyAnalytics | null
+  onAnalyticsLoaded?: (analytics: StudyAnalytics) => void
   selectedCourseInfo: { courseCode: string; markdown: string | null } | null
   setSelectedCourseInfo: (
     info: { courseCode: string; markdown: string | null } | null
@@ -101,6 +103,8 @@ function formatHoursMinutes(totalSeconds: number): string {
 
 export function Dashboard({
   courseStats: allCourseStats,
+  initialAnalytics = null,
+  onAnalyticsLoaded,
   archivedCourseCodes,
   selectedCourseInfo,
   setSelectedCourseInfo,
@@ -122,8 +126,14 @@ export function Dashboard({
   const [draftExpectedHours, setDraftExpectedHours] = useState('')
 
   // Study Analytics State
-  const [analytics, setAnalytics] = useState<StudyAnalytics | null>(null)
+  const [analytics, setAnalytics] = useState<StudyAnalytics | null>(initialAnalytics)
   const analyticsRevision = React.useRef(0)
+  useEffect(() => {
+    if (initialAnalytics) {
+      setAnalytics(initialAnalytics)
+      setTimelineRevision((n) => n + 1)
+    }
+  }, [initialAnalytics])
   const [showManualModal, setShowManualModal] = useState(false)
   const [showRemovalModal, setShowRemovalModal] = useState(false)
   const [manualCourse, setManualCourse] = useState(
@@ -151,7 +161,11 @@ export function Dashboard({
     if (window.archive?.getStudyAnalytics) {
       try {
         const data = await window.archive.getStudyAnalytics()
-        if (revision === analyticsRevision.current) { setAnalytics(data); setTimelineRevision(n=>n+1) }
+        if (revision === analyticsRevision.current) {
+          setAnalytics(data)
+          onAnalyticsLoaded?.(data)
+          setTimelineRevision(n=>n+1)
+        }
       } catch (err) {
         console.error(
           'Errore nel caricamento delle statistiche di studio:',
@@ -159,12 +173,11 @@ export function Dashboard({
         )
       }
     }
-  }, [])
+  }, [onAnalyticsLoaded])
 
   const invalidateAnalytics = useCallback(() => { analyticsRevision.current++ }, [])
 
   useEffect(() => {
-    setAnalytics(null)
     void loadAnalytics()
     return invalidateAnalytics
   }, [loadAnalytics, invalidateAnalytics, courseStats])

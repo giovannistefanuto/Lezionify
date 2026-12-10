@@ -42,7 +42,17 @@ export function StudyDayTimeline({ courses = [], refreshToken = 0 }: { courses?:
     finally { if (request === revision.current) setLoading(false) }
   }, [date, course, source])
   const invalidate = useCallback(() => { revision.current++ }, [])
-  useEffect(() => { setDay(null); setLimit(100); void load(); return invalidate }, [load, refreshToken, invalidate])
+  const filterKey = `${date}|${course ?? ''}|${source ?? ''}`
+  const lastFilterKey = useRef(filterKey)
+  useEffect(() => {
+    if (lastFilterKey.current !== filterKey) {
+      lastFilterKey.current = filterKey
+      setDay(null)
+      setLimit(100)
+    }
+    void load()
+    return invalidate
+  }, [load, refreshToken, invalidate, filterKey])
   useEffect(() => { const timer = setInterval(() => { if (!document.hidden) void load() }, 30_000); return () => clearInterval(timer) }, [load])
   const segments = useMemo(() => compact(day?.segments ?? []), [day])
   const timed = useMemo(() => day?.credits.filter(c => c.provenance !== 'focus-observed' && c.start && c.end) ?? [], [day])

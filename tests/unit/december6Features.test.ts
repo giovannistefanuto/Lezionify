@@ -197,7 +197,15 @@ describe('timer su tablet o libro', () => {
       ['2026-12-07', 3]
     ])
     f.advance(60000)
-    expect(await timer.tick()).toMatchObject({ status: 'paused', seconds: 5 })
+    expect(await timer.tick()).toMatchObject({
+      status: 'running',
+      seconds: 65,
+      suspendNotice: { addedSeconds: 60, capped: false }
+    })
+    expect(await timer.command({ type: 'discard-suspend' })).toMatchObject({
+      status: 'running',
+      seconds: 5
+    })
   })
   it('elimina solo la sessione corrente, anche dopo checkpoint e riavvio', async () => {
     const f = await fixture(),

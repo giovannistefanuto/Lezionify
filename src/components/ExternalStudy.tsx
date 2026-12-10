@@ -12,6 +12,14 @@ const clock = (seconds: number) =>
     .map((n) => String(n).padStart(2, '0'))
     .join(':')
 
+const formatMinutes = (seconds: number) => {
+  const mins = Math.round(seconds / 60)
+  if (mins < 60) return `${Math.max(1, mins)} min`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
+}
+
 export function ExternalStudy({
   open,
   onClose,
@@ -92,7 +100,11 @@ export function ExternalStudy({
       const next = await window.archive.commandExternalStudy(value)
       setState(next)
       setError(next.error ?? '')
-      if (value.type === 'stop' || value.type === 'discard') {
+      if (
+        value.type === 'stop' ||
+        value.type === 'discard' ||
+        value.type === 'discard-suspend'
+      ) {
         onSessionSaved?.()
       }
       return true
@@ -142,9 +154,11 @@ export function ExternalStudy({
         ? 'Timer recuperato in pausa: il tempo trascorso con l’app chiusa non è stato contato.'
         : state.pauseReason === 'system'
           ? 'Timer messo in pausa automaticamente (PC sospeso o schermo bloccato).'
-          : state.pauseReason === 'stall'
-            ? 'Timer messo in pausa automaticamente dopo un’interruzione prolungata del sistema.'
-            : ''
+          : state.pauseReason === 'suspend-cap'
+            ? 'Timer messo in pausa al limite di sicurezza (6 ore) dopo una sospensione prolungata.'
+            : state.pauseReason === 'stall'
+              ? 'Timer messo in pausa automaticamente dopo un’interruzione prolungata del sistema.'
+              : ''
 
   const controls = (
     <div className="external-study-actions">
@@ -311,9 +325,39 @@ export function ExternalStudy({
             ) : (
               controls
             )}
+            {state.suspendNotice && !confirmation && (
+              <section
+                className="external-study-suspend-notice"
+                role="status"
+                aria-live="polite"
+              >
+                <p>
+                  {state.suspendNotice.capped
+                    ? `Sospensione prolungata: aggiunte ${formatMinutes(state.suspendNotice.addedSeconds)} (limite 6 ore). Vuoi confermare questo tempo?`
+                    : `PC sospeso o bloccato per ${formatMinutes(state.suspendNotice.addedSeconds)}: aggiunti al timer.`}
+                </p>
+                <div className="external-study-actions">
+                  <button
+                    type="button"
+                    className="session-primary"
+                    disabled={busy}
+                    onClick={() => void command({ type: 'confirm-suspend' })}
+                  >
+                    Conferma
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void command({ type: 'discard-suspend' })}
+                  >
+                    Scarta tempo in sospensione
+                  </button>
+                </div>
+              </section>
+            )}
             <small>
-              Il tempo continua anche mentre usi il PC. Pausa e stop sono
-              manuali; sospensione e blocco del PC mettono in pausa. Salvataggio
+              Il tempo continua anche mentre usi il PC o lo metti in sospensione
+              (limite di sicurezza 6 ore, con conferma al risveglio). Salvataggio
               nello storico del corso come studio dichiarato.
             </small>
             {pauseNotice && <p role="status">{pauseNotice}</p>}
@@ -332,6 +376,7 @@ export function ExternalStudy({
               : state.status === 'paused'
                 ? 'In pausa'
                 : 'Fermo'}
+            {state.suspendNotice ? ' · Conferma sospensione' : ''}
           </button>
           {controls}
           {error && <span role="alert">{error}</span>}
