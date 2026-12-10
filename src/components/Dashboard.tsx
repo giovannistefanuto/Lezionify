@@ -11,7 +11,13 @@ import type {
   ScratchpadData
 } from '../../shared/archive'
 import { MarkdownViewer } from './MarkdownViewer'
-import { resolveExamTargets, type SessionArchive } from '../../shared/sessione'
+import {
+  activeExamSession,
+  collectPlanExams,
+  passedExamSteps,
+  resolveExamTargets,
+  type SessionArchive
+} from '../../shared/sessione'
 import {
   calendarDayDifference,
   formatLocalCalendarDate
@@ -183,6 +189,16 @@ export function Dashboard({
   }, [loadAnalytics, invalidateAnalytics, courseStats])
 
   const targets = useMemo(() => resolveExamTargets(sessionArchive, settings, examToday), [sessionArchive, settings, examToday])
+  const hasUnconfirmedSessionChanges = useMemo(() => {
+    const session = activeExamSession(sessionArchive)
+    if (!session?.confirmed) return false
+    const confirmedPlan = session.draft.plans.find(p => p.id === session.confirmed?.planId)
+    if (!confirmedPlan) return false
+    const passed = passedExamSteps(session)
+    const draftExams = collectPlanExams(session.draft, confirmedPlan, passed)
+    const oldExams = session.confirmed.exams.filter(exam => !passed.has(exam.stepId))
+    return JSON.stringify(draftExams) !== JSON.stringify(oldExams)
+  }, [sessionArchive])
   const statsByCourse = useMemo(() => new Map(courseStats.map(stats => [stats.courseCode, stats])), [courseStats])
   // Calcolo countdown per tutti gli esami configurati
   const examCountdowns = useMemo(() => {
@@ -372,6 +388,34 @@ export function Dashboard({
               </button>
             )}
           </div>
+
+          {hasUnconfirmedSessionChanges && (
+            <div className="dashboard-session-sync-notice" role="status" style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              margin: '0 0 12px',
+              padding: '10px 14px',
+              borderRadius: '10px',
+              border: '1px solid var(--border-subtle, #d5e2db)',
+              background: 'var(--bg-soft, rgba(34, 102, 73, 0.06))',
+              fontSize: '13px'
+            }}>
+              <span>
+                In Sessione ci sono date modificate in bozza non ancora confermate: qui vedi l&apos;ultimo piano confermato.
+              </span>
+              {onOpenSessione && (
+                <button
+                  type="button"
+                  className="secondary-button small"
+                  onClick={() => onOpenSessione()}
+                >
+                  Apri Sessione per confermare
+                </button>
+              )}
+            </div>
+          )}
 
           {examCountdowns.length > 0 ? (
             <div className="exam-countdown-grid">

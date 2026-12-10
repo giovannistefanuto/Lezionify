@@ -7669,3 +7669,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353352251 byte SHA256 b5f2568de2b5d8955930d22326a2c9d3f24384b35dea86bad80078f2c319f2ef; tag v0.19.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale, sospensione fisica di Windows e NVDA restano non collaudati.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.19.0.md, DECISIONI.md
+
+## D-0697 — Frasi attrito Memo mirate su ChatGPT/Antigravity e ri-conferma automatica date appelli in Sessione
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** memo-sessione-stats
+- **Decisione:** Sostituite le 24 frasi di attrito in COPY_PHRASES (src/utils/copyGuard.ts) con frasi focalizzate sul rischio di interrompere lo studio per smanettare/aggiornare cose su ChatGPT o Antigravity invece di studiare; aggiornato SessionWorkspace.updatePlan affinche ogni cambio data sul piano unico gia confermato (Scegli questa data, drag-and-drop o rinvio) ri-confermi automaticamente il piano valido sincronizzando subito Statistiche; aggiunto in Dashboard un avviso esplicito con pulsante Apri Sessione per confermare quando restano modifiche in bozza non confermate.
+- **Motivazione:** Richiesta esplicita dell utente: i Memo vengono usati soprattutto per annotare modifiche da chiedere a ChatGPT/Antigravity, e nel profilo reale una data modificata sul piano confermato era rimasta solo in bozza perche updatePlan chiamava solo save-draft senza confirm, lasciando Statistiche disallineata.
+- **Impatto:** Nessuna nuova dipendenza o migrazione dati; tutti i 14 test di copyGuard.test.ts e i test Sessione/Dashboard restano verdi. Incluso nella release Windows 0.20.0.
+- **Follow-up:** Eseguire npm run release:local per 0.20.0, commit/push e pubblicazione verificata su GitHub.
+- **File coinvolti:** src/utils/copyGuard.ts, src/components/sessione/SessionWorkspace.tsx, src/components/Dashboard.tsx, docs/releases/0.20.0.md, electron-builder.yml

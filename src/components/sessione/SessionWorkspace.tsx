@@ -169,8 +169,22 @@ export function SessionWorkspace({ archive, settings, today, busy, error, onAppl
       pending: selected.has(appointment.id) && (attempt?.status === 'pending' || Boolean(attempt && !attempt.status && appointment.date < today))
     }
   })
-  const updatePlan = (next: ExamPlan, close = false) => save({ ...draft,
-    plans: draft.plans.map(row => row.id === plan.id ? next : row) }, close)
+  const updatePlan = async (next: ExamPlan, close = false) => {
+    const nextDraft: ExamSessionDraft = {
+      ...draft,
+      plans: draft.plans.map(row => row.id === plan.id ? next : row)
+    }
+    const ok = await save(nextDraft, close)
+    if (
+      ok &&
+      isConfirmed &&
+      draft.plans.length === 1 &&
+      planProblems(nextDraft, next, passed, attempts, today).length === 0
+    ) {
+      await onApply({ type: 'confirm', sessionId: nextDraft.id, planId: next.id })
+    }
+    return ok
+  }
   const selectPath = (code: string, pathId: string | null) => {
     const previous = plan.choices.find(choice => choice.course === code)
     if (previous?.pathId === pathId) return
