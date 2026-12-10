@@ -73,7 +73,10 @@ export async function runDecember6Scenarios(root: Root, api: any) {
     saveSessionNotes: async (value: any) => {
       notes = structuredClone(value)
     },
-    getExternalStudy: async () => ({ ...external }),
+    getExternalStudy: async () => {
+      if (getExternalFailure) throw new Error('Transient poll failure')
+      return { ...external }
+    },
     commandExternalStudy: async (command: any) => {
       externalCommands.push(command.type)
       if (externalFailure) throw new Error('Synthetic disk failure')
@@ -188,6 +191,8 @@ export async function runDecember6Scenarios(root: Root, api: any) {
       </main>
     )
   }
+  let savedNotifications = 0
+  let getExternalFailure = false
   function Timer() {
     const [open, setOpen] = useState(true)
     return (
@@ -197,6 +202,9 @@ export async function runDecember6Scenarios(root: Root, api: any) {
           onClose={() => setOpen(false)}
           onOpen={() => setOpen(true)}
           courses={Object.values(settings.courses)}
+          onSessionSaved={() => {
+            savedNotifications++
+          }}
         />
       </main>
     )
@@ -367,6 +375,19 @@ export async function runDecember6Scenarios(root: Root, api: any) {
     await click(button('Annulla / elimina'))
     await click(button('Elimina tempo ed esci'))
     check(external.status === 'idle' && external.seconds === 0 && !document.querySelector('.external-study-mini'), 'Explicit delete must discard and dismiss timer')
+    check(savedNotifications >= 2, 'External timer must notify stats refresh after stop and discard')
+    await render(null)
+    getExternalFailure = true
+    external = { status: 'idle', seconds: 0, courseCode: null }
+    await render(<Timer />); await wait()
+    check(Boolean(document.querySelector('[role="alert"]')), 'Initial poll failure must display alert')
+    await closeTimer()
+    check(!document.querySelector('.external-study-focus') && !document.querySelector('.external-study-mini'), 'Idle close must succeed even after initial poll failure without ghost mini widget')
+    getExternalFailure = false
+    await render(null)
+    external = { status: 'paused', seconds: 42, courseCode: 'GAME', pauseReason: 'system' }
+    await render(<Timer />); await wait()
+    check(Boolean(document.querySelector('[role="status"]')?.textContent?.includes('PC sospeso')), 'System auto-pause must explain why timer paused')
     await ipc.invoke('feature-test-window-size', { width: 900, height: 700 })
     await render(
       <div>

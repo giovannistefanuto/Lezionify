@@ -886,7 +886,7 @@ export default function App() {
           }}
         />}
       </Suspense>
-      <ExternalStudy open={externalStudyOpen} onClose={() => setExternalStudyOpen(false)} onOpen={() => setExternalStudyOpen(true)} courses={Object.values(settings.courses || {}).filter(course => !archivedCourseCodes.includes(course.code))} />
+      <ExternalStudy open={externalStudyOpen} onClose={() => setExternalStudyOpen(false)} onOpen={() => setExternalStudyOpen(true)} courses={Object.values(settings.courses || {}).filter(course => !archivedCourseCodes.includes(course.code))} onSessionSaved={refreshCourseStats} />
       {sessione.open && <SessionDialog title={sessione.externalCourse ? `Appelli · ${sessione.externalCourse}` : 'Sessione'}
         onClose={sessione.close} workspace={!sessione.externalCourse}
         alignSidebar={!sessione.externalCourse && !selectedLecture && !courseChatOpen}>

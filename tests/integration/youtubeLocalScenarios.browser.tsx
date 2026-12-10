@@ -12,6 +12,7 @@ export async function runYoutubeLocalScenarios(root: Root, api: any) {
   const oldTracks=localStorage.getItem('lezionify:compilation-tracks:v1'),theme=document.documentElement.getAttribute('data-theme')
   const entry=catalog[0], id=entry.videoId
   let backend:any[]=[{videoId:id,phase:'missing'}],downloads=0,cancels=0
+  let customList:any[]=[]
   const urls:string[]=[]
   const proto=HTMLMediaElement.prototype
   const keys=['src','duration','currentTime','paused','play','pause']
@@ -30,7 +31,25 @@ export async function runYoutubeLocalScenarios(root: Root, api: any) {
       play:{configurable:true,value:function(){value(this).paused=false;this.dispatchEvent(new Event('play'));return Promise.resolve()}},
       pause:{configurable:true,value:function(){value(this).paused=true;this.dispatchEvent(new Event('pause'))}}
     })
-    api.youtubeAudio={status:async()=>structuredClone(backend),download:async(videoId:string)=>{check(videoId===id,'Wrong compilation download');downloads++;backend=[{videoId:id,phase:'downloading',progress:42}];return structuredClone(backend)},cancel:async()=>{cancels++;backend=[{videoId:id,phase:'missing'}];return structuredClone(backend)},playbackUrl:async(videoId:string)=>{urls.push(videoId);return `media://youtube/${videoId}`}}
+    api.youtubeAudio={
+      status:async()=>structuredClone(backend),
+      download:async(videoId:string)=>{downloads++;const others=backend.filter(item=>item.videoId!==videoId);backend=[...others,{videoId,phase:'downloading',progress:42}];return structuredClone(backend)},
+      cancel:async(videoId:string)=>{cancels++;const others=backend.filter(item=>item.videoId!==videoId);backend=[...others,{videoId,phase:'missing'}];return structuredClone(backend)},
+      playbackUrl:async(videoId:string)=>{urls.push(videoId);return `media://youtube/${videoId}`},
+      listCustom:async()=>structuredClone(customList),
+      addCustom:async(url:string,title?:string)=>{
+        const customId='dQw4w9WgXcQ'
+        const item={videoId:customId,title:(title||'').trim()||'Lofi Focus Custom',thumbnailUrl:`https://i.ytimg.com/vi/${customId}/hqdefault.jpg`,addedAt:'2026-12-10T10:00:00.000Z'}
+        customList=[...customList,item]
+        backend=[...backend,{videoId:customId,phase:'missing'}]
+        return structuredClone(customList)
+      },
+      removeCustom:async(videoId:string)=>{
+        customList=customList.filter(item=>item.videoId!==videoId)
+        backend=backend.filter(item=>item.videoId!==videoId)
+        return structuredClone(customList)
+      }
+    }
     window.dispatchEvent(new CustomEvent('lezionify:lecture-playback',{detail:{playing:false}}))
     const render=()=>act(async()=>root.render(<div className="music-studio" style={{width:1000,padding:24,height:700,overflowY:'auto'}}><YoutubeLibrary /></div>))
     const button=(label:string)=>document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
@@ -78,7 +97,23 @@ export async function runYoutubeLocalScenarios(root: Root, api: any) {
     await act(async()=>window.dispatchEvent(new Event('focus')));await flush()
     check([...document.querySelectorAll('[role="alert"]')].some(item=>item.textContent?.includes('Connessione non disponibile')),'Download failure must be visible and retryable')
     check(Boolean(button(`Scarica in locale ${entry.title}`)),'Retry action missing')
-    require('electron').ipcRenderer.send('test-checkpoint','YouTube local download, playback, timestamps, cancel, reopening and exclusions passed')
+    // Aggiunta link YouTube personalizzato con anteprima copertina, selezione automatica, download e rimozione
+    const linkInput=document.querySelector<HTMLInputElement>('input[aria-label="Link YouTube da aggiungere"]')!
+    check(Boolean(linkInput),'Add YouTube link input missing')
+    await act(async()=>{
+      const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!
+      setter.call(linkInput,'https://youtu.be/dQw4w9WgXcQ')
+      linkInput.dispatchEvent(new Event('input',{bubbles:true}))
+    });await flush()
+    check(Boolean(document.querySelector('.youtube-add-preview img[src*="dQw4w9WgXcQ"]')),'Live YouTube cover preview missing')
+    await act(async()=>{document.querySelector<HTMLButtonElement>('.youtube-add-submit')!.click()});await flush()
+    check(document.body.textContent?.includes('Lofi Focus Custom'),'Custom compilation was not added to library')
+    check(Boolean(button('Scarica in locale Lofi Focus Custom')),'Existing download button missing for custom compilation')
+    await act(async()=>{button('Scarica in locale Lofi Focus Custom').click()});await flush()
+    check(document.body.textContent?.includes('Download 42%'),'Custom compilation download did not start')
+    await act(async()=>{document.querySelector<HTMLButtonElement>('.youtube-remove-action')!.click()});await flush()
+    check(!document.body.textContent?.includes('Lofi Focus Custom'),'Custom compilation was not removed')
+    require('electron').ipcRenderer.send('test-checkpoint','YouTube local download, playback, timestamps, cancel, custom links, reopening and exclusions passed')
   } finally {
     await act(async()=>{pauseYoutubeAudio();root.render(null)})
     for(const key of keys) Object.defineProperty(proto,key,descriptors[key])

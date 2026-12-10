@@ -4,7 +4,7 @@ import type { useQuickCapture } from '../hooks/useQuickCapture'
 import { captureGroups, copyCapture } from '../utils/quickCapture'
 import { MemoTodoText } from './MemoTodoText'
 import { CopyGuardDialog } from './CopyGuard'
-import { COPY_PHRASES, isCopyProtected, readCopyGuardHours } from '../utils/copyGuard'
+import { isCopyProtected, readCopyGuardHours, selectCopyPhrase } from '../utils/copyGuard'
 
 type Capture = ReturnType<typeof useQuickCapture>
 export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { capture: Capture; page?: boolean; onClosePage?: () => void }) {
@@ -47,7 +47,7 @@ export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { ca
   const copy = async (id?: string) => {
     const text = copyCapture(capture.data, id)
     if (isCopyProtected(new Date(), readCopyGuardHours())) {
-      setPendingCopy({ text, phrase: COPY_PHRASES[Math.floor(Math.random() * COPY_PHRASES.length)] })
+      setPendingCopy({ text, phrase: selectCopyPhrase() })
       return
     }
     await performCopy(text)

@@ -7592,3 +7592,47 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353345401 byte SHA256 f4dbac6e98fb38fbbe5d225fac62174cd260e42b580930c75f4259dec07619a6; tag v0.17.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.17.0.md, DECISIONI.md
+
+## D-0690 — Risoluzione bug orologio Offline (stato, clock monotonico, polling, recupero)
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** external-study
+- **Decisione:** Rifattorizzati ExternalStudyTimer (shared/externalStudy.ts, electron/main/externalStudy.ts, electron/main/index.ts) ed ExternalStudy.tsx/App.tsx: azzeramento completo di stato/secondi/corso/recovered dopo stop e pulizia di checkpoint legacy idle; discard reso no-op dopo stop salvato; clock monotonico con conservazione sub-secondi e scarto segmenti da 0s a mezzanotte; pause reso no-op in idle con pauseReason esplicito (recovered/system/stall); state() non bloccante e guard anti-accodamento su tick(); quarantena automatica di external-study.json corrotto; azzeramento errori UI su polling riuscito, chiusura X/Escape sbloccata, filtro corsi archiviati, polling adattivo a 250ms in running, refresh Dashboard al salvataggio e titolo STUDIO OFFLINE.
+- **Motivazione:** L'audit mirato ha riprodotto 19 difetti (12 backend/timing e 7 UI Electron): valori residui all'apertura dopo stop, blocco errori/mini-widget fantasma, stallo su lock repository, auto-pausa silenziosa su NTP indietro e congelamento fino a 1.9s del display.
+- **Impatto:** Nessuna nuova dipendenza o migrazione distruttiva; compatibilita preservata con i test esistenti e pulizia automatica dei checkpoint idle residui al primo caricamento. Nessuna release o installer rigenerato su richiesta esplicita dell'utente.
+- **Follow-up:** Includere nella prossima release Windows quando richiesta dall'utente.
+- **File coinvolti:** shared/externalStudy.ts, electron/main/externalStudy.ts, electron/main/index.ts, src/components/ExternalStudy.tsx, src/App.tsx, tests/unit/externalStudy.test.ts, tests/integration/december6Scenarios.browser.tsx
+
+## D-0691 — Aggiunta link YouTube personalizzati con copertina e download offline
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** music-youtube
+- **Decisione:** Aggiunta in Musica per lo studio (YoutubeLibrary) la sezione Aggiungi da YouTube per salvare link YouTube personalizzati: parser URL condiviso (parseYoutubeVideoId in shared/music.ts), recupero automatico di titolo e copertina via oEmbed con fallback offline e persistenza locale in youtube-audio/custom-compilations.json (YoutubeAudioService.listCustom/addCustom/removeCustom), IPC dedicato, anteprima copertina istantanea in UI, badge Personale, integrazione nativa con il pulsante Scarica in locale / Riproduci, player locale e rimozione con pulizia file locali.
+- **Motivazione:** Permette all'utente di ampliare la selezione YouTube in Musica per lo studio senza modificare il catalogo predefinito, riutilizzando interamente la pipeline di download MP3 locale e i controlli di riproduzione gia esistenti.
+- **Impatto:** Nessuna nuova dipendenza o migrazione distruttiva; catalogo predefinito protetto dalla rimozione; la chiamata oEmbed verso youtube.com avviene solo su azione esplicita di aggiunta con fallback offline. Modifiche pronte in locale senza pubblicazione release fino a conferma dell'utente.
+- **Follow-up:** Confermare con l'utente se includere orologio Offline e link YouTube personalizzati nella prossima release Windows.
+- **File coinvolti:** shared/music.ts, shared/youtubeAudio.ts, electron/main/youtubeAudio.ts, electron/main/index.ts, electron/preload/index.ts, src/hooks/useYoutubeAudio.ts, src/components/YoutubeLibrary.tsx, src/components/YoutubeLocalPlayer.tsx, src/components/music.css, tests/unit/music.test.ts, tests/unit/youtubeAudio.test.ts, tests/integration/youtubeLocalScenarios.browser.tsx
+
+## D-0692 — Nuove 24 frasi diversificate e selezione non ripetitiva per copia Memo (voce 175)
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** memo-copy-guard
+- **Decisione:** Sostituite le 4 frasi storiche in COPY_PHRASES (src/utils/copyGuard.ts) con 24 nuove frasi diversificate per tono, struttura e formulazione (19-22 parole, punteggiatura naturale da tastiera italiana) e introdotte pickCopyPhrase/selectCopyPhrase con cronologia di sessione (finestra 8 frasi) usata da QuickCaptureOverlay. Aggiornati i test unitari in tests/unit/copyGuard.test.ts.
+- **Motivazione:** Richiesta operativa voce 175 per evitare assuefazione al controllo di attrito durante la copia in Memo senza indebolire il controllo o introdurre caratteri difficili da digitare.
+- **Impatto:** Nessuna migrazione, nuova dipendenza o chiamata AI; controllo fascia oraria e normalizzazione invariati. 14 test unitari in copyGuard.test.ts verificano unicita, lunghezza 15-25 parole, caratteri digitabili e assenza di ripetizioni ravvicinate.
+- **Follow-up:** Includere nella release Windows 0.18.0.
+- **File coinvolti:** src/utils/copyGuard.ts, src/components/QuickCaptureOverlay.tsx, tests/unit/copyGuard.test.ts, docs/product/idee-future-2026-10-13.md
+
+## D-0693 — Audit completo inventario test e integrazione test:ipad-export nel gate e in CI (voce 174)
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** qualita-test
+- **Decisione:** Verificato l'intero inventario corrente e storico dei test (108 file unitari, 6 Python, 4 Node, 38 scenari browser Electron, test Android/Java): zero test soppressi o eliminati. Riattivato lo scenario isolato tests/integration/ipadExport.browser.tsx tramite npm run test:ipad-export in npm run check e .github/workflows/ci.yml, allineati test:device-notices e test:android-periods in CI, aggiunta pulizia temporanei su PASS in tools/verify_ipad_export.cjs ed esteso tools/audit_test_inventory.cjs con la guardia unreferencedBrowserFiles.
+- **Motivazione:** Richiesta operativa voce 174 per verificare che nessun test utile sia rimasto spento o fuori dai runner e prevenire futuri scenari browser orfani.
+- **Impatto:** Tutti i 38 file .browser.tsx sono ora coperti dal gate completo e verificati dall'audit AST; nessun test indebolito o saltato. I soli test live-API, su dati privati, con pesi modello locali o emulatore Android restano separati come documentato.
+- **Follow-up:** Eseguire il gate completo e preparare la release Windows 0.18.0.
+- **File coinvolti:** package.json, .github/workflows/ci.yml, tools/verify_ipad_export.cjs, tools/audit_test_inventory.cjs, docs/product/idee-future-2026-10-13.md

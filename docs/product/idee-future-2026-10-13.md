@@ -76,8 +76,8 @@ soltanto dopo implementazione e verifiche pertinenti.
 | 118. [x] | Q&A interrompe e riaccoda il background, ripresa dopo tre minuti | 171 | Preemption, ordine, rinnovo attesa, quote condivise e cancellazione. |
 | 119. [x] | Pulsante pausa Home più piccolo e discreto | 172 | Conservare accessibilità e durate. |
 | 120. [x] | Widget Android: periodi correnti anche da cache offline | 173 | Cambio giorno, lunedì, mese e anno; lezioni rimanenti invariate. |
-| 121. [ ] | Verificare che tutti i test utili siano ancora attivi ed eseguiti | 174 | Da fare prima o poi: confrontare inventario, storico e runner; recuperare test disattivati utili e diagnosticare eventuali fallimenti. |
-| 122. [ ] | Cambiare, aumentare e diversificare le frasi di attrito del pulsante copia Memo | 175 | Bassa: rivedere, aumentare e diversificare `COPY_PHRASES` in `src/utils/copyGuard.ts` (attualmente 4 frasi) e relativa scelta in `CopyGuard`. |
+| 121. [x] | Verificare che tutti i test utili siano ancora attivi ed eseguiti | 174 | Completata il 10 dicembre: zero test soppressi/eliminati; riattivato `test:ipad-export` nel gate/CI, allineati `test:device-notices`/`test:android-periods` in CI e aggiunta guardia sui `.browser.tsx` orfani. |
+| 122. [x] | Cambiare, aumentare e diversificare le frasi di attrito del pulsante copia Memo | 175 | Completata il 10 dicembre: sostituite le 4 frasi con 24 frasi diversificate (19–22 parole), selezione senza ripetizioni ravvicinate e test unitari aggiornati. |
 
 **Richieste del 23 novembre:** l'utente autorizza unicamente 169–173,
 con chiarimenti confermati, collaudi e nuova release. Non è LISTA_ORDINE.
@@ -869,37 +869,33 @@ dell'alimentazione. Implementata e collaudata per la 0.4.0 (D-0588).
 
 ### 174. Controllare che tutti i test utili siano ancora attivi ed eseguiti
 
-**Stato:** da fare in futuro, senza avvio immediato. Aggiunta in fondo alla
-coda, mantenendo invariato l'ordine delle attività precedenti.
+**Stato:** completata e verificata il 10 dicembre 2026 (inclusa in 0.18.0).
 
 Comando originale dell'utente:
 
 > Controlla se stai effettivamente controllando TUTTI i test che avevi fatto, e se ne hai "spenti" per sbaglio alcuni vai a controllare se sono utili, se lo sono attivali e se non passano controlla perchè. se già cosi chill.
 
-- [ ] Confrontare test esistenti e storici con quelli effettivamente eseguiti
+- [x] Confrontare test esistenti e storici con quelli effettivamente eseguiti
   dai runner, dal gate locale e dalla CI, includendo esclusioni e test disattivati.
-- [ ] Valutare l'utilità dei test eventualmente spenti o rimasti fuori dai runner;
+- [x] Valutare l'utilità dei test eventualmente spenti o rimasti fuori dai runner;
   riattivare quelli utili e indagare la causa se non passano, senza indebolire
   le asserzioni per ottenere un esito verde.
-- [ ] Se tutti i test utili sono già attivi ed eseguiti, documentare la verifica
+- [x] Se tutti i test utili sono già attivi ed eseguiti, documentare la verifica
   senza introdurre modifiche superflue.
 
-Riutilizzare `tools/audit_test_inventory.cjs` e `npm run test:inventory` come
-punto di partenza, verificandone anche i limiti rispetto allo storico Git.
-La registrazione di questa voce non costituisce esecuzione del controllo.
+Verifica del 10 dicembre: 108/108 file unitari, 6/6 Python, 4/4 Node e 37/38 scenari `.browser.tsx` già attivi con zero `.skip`/`.only`/`.todo` e nessuna rimozione storica (solo `tests/archive.test.ts` spostato in `tests/unit/archive.test.ts` nel commit iniziale). Individuato e riattivato lo scenario isolato `tests/integration/ipadExport.browser.tsx` (`npm run test:ipad-export`) sia in `npm run check` sia in `.github/workflows/ci.yml`, allineati `test:device-notices` e `test:android-periods` in CI ed esteso `tools/audit_test_inventory.cjs` con la guardia `unreferencedBrowserFiles`.
 
 ### 175. Cambiare, aumentare e diversificare le frasi di attrito del pulsante copia Memo
 
-**Stato:** da fare in futuro, senza avvio immediato. Aggiunta in fondo alla
-coda, mantenendo invariato l'ordine delle attività precedenti.
+**Stato:** completata e verificata il 10 dicembre 2026 (inclusa in 0.18.0).
 
 Richiesta originale dell'utente:
 
 > cambiare/aumentare di numero/diversificare frasi di attrito pulsante copia memo.
 
-- [ ] Sostituire o rivedere le 4 frasi attuali di `COPY_PHRASES` in `src/utils/copyGuard.ts`.
-- [ ] Aumentare sensibilmente il numero di frasi disponibili e diversificarne tono, struttura e formulazione per evitare l'assuefazione durante la copia in Memo (`src/components/CopyGuard.tsx`).
-- [ ] Verificare eventuale selezione casuale/non ripetitiva e aggiornare i relativi test unitari senza indebolire il controllo di attrito.
+- [x] Sostituire o rivedere le 4 frasi attuali di `COPY_PHRASES` in `src/utils/copyGuard.ts`.
+- [x] Aumentare sensibilmente il numero di frasi disponibili e diversificarne tono, struttura e formulazione per evitare l'assuefazione durante la copia in Memo (`src/components/CopyGuard.tsx`).
+- [x] Verificare eventuale selezione casuale/non ripetitiva e aggiornare i relativi test unitari senza indebolire il controllo di attrito.
 
 ## Descrizioni delle attività sospese
 

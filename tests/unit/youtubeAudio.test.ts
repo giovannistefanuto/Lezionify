@@ -181,3 +181,53 @@ it('interrompe il processo reale e su Windows termina anche i figli prima di con
     if(descendant){try{process.kill(descendant)}catch{/* Already terminated by the process tree guard. */}}
   }
 })
+
+it('aggiunge link YouTube personalizzati con titolo e copertina, li scarica, li conserva al riavvio e li rimuove', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'youtube-custom-'))
+  const customId = 'dQw4w9WgXcQ'
+  const metaFetcher = vi.fn(async (videoId: string) => ({
+    title: `Studio Lo-Fi (${videoId})`,
+    thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+  }))
+  try {
+    const service = new YoutubeAudioService(root, 'unused', () => 'ffmpeg-fixture', fakeRunner(), [id], resolveTools, metaFetcher)
+    await expect(service.addCustom('https://example.com/video')).rejects.toThrow('link YouTube valido')
+    await expect(service.addCustom(`https://youtu.be/${id}`)).rejects.toThrow('già presente')
+
+    const added = await service.addCustom(`https://youtu.be/${customId}?si=test`)
+    expect(added).toHaveLength(1)
+    expect(added[0]).toMatchObject({
+      videoId: customId,
+      title: `Studio Lo-Fi (${customId})`,
+      thumbnailUrl: `https://i.ytimg.com/vi/${customId}/hqdefault.jpg`
+    })
+    await expect(service.addCustom(`https://www.youtube.com/watch?v=${customId}`)).rejects.toThrow('già presente')
+
+    // Download tramite lo stesso servizio esistente
+    await service.download(customId)
+    const afterDownload = await settled(service)
+    expect(afterDownload.find(item => item.videoId === customId)).toMatchObject({ phase: 'ready', durationSeconds: 1 })
+    expect(await service.playbackUrl(customId)).toBe(`media://youtube/${customId}`)
+
+    // Persistenza dopo riavvio
+    const restarted = new YoutubeAudioService(root, 'unused', () => 'ffmpeg-fixture', fakeRunner(), [id], resolveTools, async () => null)
+    expect(await restarted.listCustom()).toHaveLength(1)
+    expect((await restarted.status()).find(item => item.videoId === customId)?.phase).toBe('ready')
+
+    // Fallback offline se oEmbed non risponde
+    const offlineId = 'jfKfPfyJRdk'
+    const withOffline = await restarted.addCustom(`https://www.youtube.com/watch?v=${offlineId}`)
+    expect(withOffline.find(item => item.videoId === offlineId)).toMatchObject({
+      title: `Video YouTube (${offlineId})`,
+      thumbnailUrl: `https://i.ytimg.com/vi/${offlineId}/hqdefault.jpg`
+    })
+
+    // Rimozione pulisce anche i file locali e non permette di rimuovere compilation predefinite
+    await expect(restarted.removeCustom(id)).rejects.toThrow('predefinite')
+    const afterRemove = await restarted.removeCustom(customId)
+    expect(afterRemove.map(item => item.videoId)).toEqual([offlineId])
+    expect(await restarted.audioPath(customId).catch(() => null)).toBeNull()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

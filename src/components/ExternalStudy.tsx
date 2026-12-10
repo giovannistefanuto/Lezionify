@@ -6,6 +6,7 @@ import type {
 } from '../../shared/externalStudy'
 import { useUpdateSave } from '../hooks/useUpdateSave'
 import './externalStudy.css'
+
 const clock = (seconds: number) =>
   [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map((n) => String(n).padStart(2, '0'))
@@ -15,12 +16,14 @@ export function ExternalStudy({
   open,
   onClose,
   onOpen,
-  courses
+  courses,
+  onSessionSaved
 }: {
   open: boolean
   onClose: () => void
   onOpen: () => void
   courses: CourseDefinition[]
+  onSessionSaved?: () => void
 }) {
   const [state, setState] = useState<ExternalStudyState>({
     status: 'idle',
@@ -30,7 +33,6 @@ export function ExternalStudy({
   const [course, setCourse] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [ready, setReady] = useState(false)
   const [confirmation, setConfirmation] = useState<'close' | 'discard' | null>(
     null
   )
@@ -38,6 +40,7 @@ export function ExternalStudy({
   const confirmButton = useRef<HTMLButtonElement>(null)
   const generation = useRef(0)
   const panel = useRef<HTMLDialogElement>(null)
+
   useLayoutEffect(() => {
     const dialog = panel.current,
       previous = document.activeElement
@@ -48,9 +51,13 @@ export function ExternalStudy({
         previous.focus({ preventScroll: true })
     }
   }, [open])
+
   useEffect(() => {
     if (confirmation) confirmButton.current?.focus()
   }, [confirmation])
+
+  const pollIntervalMs = state.status === 'running' ? 250 : 1000
+
   useEffect(() => {
     if (!window.archive.getExternalStudy) return
     let active = true
@@ -60,8 +67,7 @@ export function ExternalStudy({
         const next = await window.archive.getExternalStudy()
         if (active && version === generation.current && !inFlight.current) {
           setState(next)
-          setReady(true)
-          if (next.error) setError(next.error)
+          setError(next.error ?? '')
         }
       } catch {
         if (active)
@@ -69,12 +75,13 @@ export function ExternalStudy({
       }
     }
     void refresh()
-    const interval = setInterval(() => void refresh(), 1000)
+    const interval = setInterval(() => void refresh(), pollIntervalMs)
     return () => {
       active = false
       clearInterval(interval)
     }
-  }, [])
+  }, [pollIntervalMs, open])
+
   const command = async (value: ExternalStudyCommand) => {
     if (inFlight.current) return false
     inFlight.current = true
@@ -82,8 +89,12 @@ export function ExternalStudy({
     setBusy(true)
     setError('')
     try {
-      setState(await window.archive.commandExternalStudy(value))
-      setReady(true)
+      const next = await window.archive.commandExternalStudy(value)
+      setState(next)
+      setError(next.error ?? '')
+      if (value.type === 'stop' || value.type === 'discard') {
+        onSessionSaved?.()
+      }
       return true
     } catch {
       setError('Operazione non salvata. Riprova prima di chiudere l’app.')
@@ -94,32 +105,57 @@ export function ExternalStudy({
       generation.current++
     }
   }
+
+  const hasUnsavedTime =
+    state.status !== 'idle' || (Boolean(error) && state.seconds > 0)
+
   const close = () => {
-    if (inFlight.current || !ready) return
-    if (state.status !== 'idle' || error) setConfirmation('close')
-    else onClose()
+    if (inFlight.current) return
+    if (hasUnsavedTime) setConfirmation('close')
+    else {
+      setError('')
+      onClose()
+    }
   }
+
   const finish = async (save: boolean) => {
     if (await command({ type: save ? 'stop' : 'discard' })) {
       setConfirmation(null)
       onClose()
     }
   }
+
   useUpdateSave(async () => {
     if (state.status === 'running') {
       setState(await window.archive.commandExternalStudy({ type: 'pause' }))
     }
   })
-  const selected = state.courseCode || course
+
+  const validCourse = courses.some((c) => c.code === course) ? course : ''
+  const selected =
+    state.status !== 'idle' ? state.courseCode || '' : validCourse
   const name = courses.find((c) => c.code === selected)?.name || selected
+  const pauseNotice =
+    state.status !== 'paused'
+      ? ''
+      : state.recovered || state.pauseReason === 'recovered'
+        ? 'Timer recuperato in pausa: il tempo trascorso con l’app chiusa non è stato contato.'
+        : state.pauseReason === 'system'
+          ? 'Timer messo in pausa automaticamente (PC sospeso o schermo bloccato).'
+          : state.pauseReason === 'stall'
+            ? 'Timer messo in pausa automaticamente dopo un’interruzione prolungata del sistema.'
+            : ''
+
   const controls = (
     <div className="external-study-actions">
       {state.status === 'idle' ? (
         <button
           type="button"
           className="session-primary"
-          disabled={busy || !course}
-          onClick={() => void command({ type: 'start', courseCode: course })}
+          disabled={busy || !validCourse}
+          onClick={() =>
+            void command({ type: 'start', courseCode: validCourse })
+          }
         >
           Inizia studio
         </button>
@@ -157,6 +193,7 @@ export function ExternalStudy({
       )}
     </div>
   )
+
   return (
     <div
       data-external-study-running={state.status === 'running' ? '' : undefined}
@@ -174,7 +211,7 @@ export function ExternalStudy({
           aria-label="Studio su tablet o libro"
         >
           <header>
-            <span>STUDIO SU TABLET / LIBRO</span>
+            <span>STUDIO OFFLINE · TABLET / LIBRO</span>
             <div className="external-study-window-actions">
               <button
                 type="button"
@@ -186,7 +223,7 @@ export function ExternalStudy({
               <button
                 type="button"
                 aria-label="Chiudi studio su tablet o libro"
-                disabled={busy || !ready}
+                disabled={busy}
                 onClick={close}
               >
                 ×
@@ -199,7 +236,7 @@ export function ExternalStudy({
               className="external-study-clock"
               aria-label="Tempo di studio esterno"
             >
-              {clock(state.seconds)}
+              {clock(state.status === 'idle' ? 0 : state.seconds)}
             </output>
             <p>
               {state.status === 'running'
@@ -213,7 +250,7 @@ export function ExternalStudy({
                 Corso{' '}
                 <select
                   aria-label="Corso dello studio esterno"
-                  value={course}
+                  value={validCourse}
                   onChange={(event) => setCourse(event.target.value)}
                 >
                   <option value="">Scegli un corso</option>
@@ -279,23 +316,22 @@ export function ExternalStudy({
               manuali; sospensione e blocco del PC mettono in pausa. Salvataggio
               nello storico del corso come studio dichiarato.
             </small>
-            {state.recovered && (
-              <p role="status">
-                Timer recuperato in pausa: il tempo trascorso con l’app chiusa
-                non è stato contato.
-              </p>
-            )}
+            {pauseNotice && <p role="status">{pauseNotice}</p>}
             {error && <p role="alert">{error}</p>}
           </div>
         </dialog>
-      ) : state.status !== 'idle' || error ? (
+      ) : hasUnsavedTime ? (
         <aside
           className="external-study-mini"
           aria-label="Timer studio esterno"
         >
           <button type="button" onClick={onOpen}>
             {name} · {clock(state.seconds)} ·{' '}
-            {state.status === 'running' ? 'In corso' : 'In pausa'}
+            {state.status === 'running'
+              ? 'In corso'
+              : state.status === 'paused'
+                ? 'In pausa'
+                : 'Fermo'}
           </button>
           {controls}
           {error && <span role="alert">{error}</span>}

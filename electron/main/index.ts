@@ -151,7 +151,7 @@ function createWindow(): void {
   const systemEmitter = powerMonitor as NodeJS.EventEmitter
   const systemListeners = systemEvents.map(([event, reason, active]) => {
     const listener = () => {
-      if (active) void archive.externalStudy.command({ type: 'pause' }).catch(() => logger.warn('external-study', 'Pausa di sistema non salvata.'))
+      if (active) void archive.externalStudy.command({ type: 'pause', reason: 'system' }).catch(() => logger.warn('external-study', 'Pausa di sistema non salvata.'))
       void archive.noteStudySystem(reason,active).catch(()=>logger.warn('study-history','Evento di sistema non salvato.'))
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('study:system-state', { reason, active })
     }
@@ -490,6 +490,9 @@ function registerIpcHandlers(): void {
   handle('archive:youtube-download', (_event, id) => youtubeAudio.download(id))
   handle('archive:youtube-cancel', (_event, id) => youtubeAudio.cancel(id))
   handle('archive:youtube-url', (_event, id) => youtubeAudio.playbackUrl(id))
+  handle('archive:youtube-list-custom', () => youtubeAudio.listCustom())
+  handle('archive:youtube-add-custom', (_event, url, title) => youtubeAudio.addCustom(url, title))
+  handle('archive:youtube-remove-custom', (_event, id) => youtubeAudio.removeCustom(id))
   handle('archive:ambient-status', () => ambientSounds.status())
   handle('archive:ambient-install', (_event, soundIds: unknown) =>
     ambientSounds.install(soundIds)

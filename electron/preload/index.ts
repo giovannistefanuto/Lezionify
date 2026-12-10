@@ -105,7 +105,10 @@ const archiveApi: ArchiveApi = {
     status: () => ipcRenderer.invoke('archive:youtube-status'),
     download: videoId => ipcRenderer.invoke('archive:youtube-download', videoId),
     cancel: videoId => ipcRenderer.invoke('archive:youtube-cancel', videoId),
-    playbackUrl: videoId => ipcRenderer.invoke('archive:youtube-url', videoId)
+    playbackUrl: videoId => ipcRenderer.invoke('archive:youtube-url', videoId),
+    listCustom: () => ipcRenderer.invoke('archive:youtube-list-custom'),
+    addCustom: (url, title) => ipcRenderer.invoke('archive:youtube-add-custom', url, title),
+    removeCustom: videoId => ipcRenderer.invoke('archive:youtube-remove-custom', videoId)
   },
   openCompilation: (videoId, start) => ipcRenderer.invoke('archive:open-compilation', videoId, start),
   spotifyConnection: () => ipcRenderer.invoke('archive:spotify-connection'),

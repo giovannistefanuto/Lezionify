@@ -2,6 +2,19 @@
 
 ## Stato attuale
 
+Preparazione Windows 0.18.0 (10 dicembre, D-0690–D-0693): risolti 19 difetti
+dell'orologio *Studio Offline* (`ExternalStudyTimer` ed `ExternalStudy.tsx` con
+clock monotonico, azzeramento completo, polling adattivo, quarantena checkpoint
+corrotti e test in `tests/unit/externalStudy.test.ts`); aggiunta sezione
+*Aggiungi da YouTube* in `YoutubeLibrary` con parser condiviso, copertina/titolo
+oEmbed con fallback offline, persistenza in `youtube-audio/custom-compilations.json`,
+download MP3 locale e rimozione; voce 175 con 24 nuove frasi diversificate e
+selezione anti-ripetizione in `src/utils/copyGuard.ts` (`pickCopyPhrase` /
+`selectCopyPhrase`); voce 174 con audit completo dei test, integrazione di
+`test:ipad-export` in `npm run check` e CI, allineamento CI di
+`test:device-notices` e `test:android-periods`, e guardia
+`unreferencedBrowserFiles` in `tools/audit_test_inventory.cjs`.
+
 Windows 0.17.0 pubblicata e verificata il 9 dicembre (D-0687–D-0689), commit dei
 binari `e18be612d9a0f4150a40dcf7589348f071ceb9d9`: Sidebar attività
 compatta 2×2 (`Audio`, `Offline`, `Chiedi`) con icone SVG uniformi; `ArchivePipelinePanel`

@@ -51,6 +51,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Android study periods Java tests
+        run: npm run test:android-periods
+
+      - name: Device notices read-only smoke check
+        run: npm run test:device-notices
+
       - name: Offline public RAG retrieval gate (no model or API)
         run: node tools/evaluate_course_rag.mjs --gate
 
@@ -65,6 +71,9 @@ jobs:
 
       - name: App updater transport and consent regression tests
         run: npm run test:app-update
+
+      - name: iPad Mermaid export isolated Electron check
+        run: npm run test:ipad-export
 
       - name: Release version and notes contract
         run: npm run release:validate

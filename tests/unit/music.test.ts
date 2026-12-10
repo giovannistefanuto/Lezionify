@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { compilationUrl, formatMusicTimestamp, parseMusicTracks, validateMusicTracks } from '../../shared/music'
+import { compilationUrl, formatMusicTimestamp, parseMusicTracks, parseYoutubeVideoId, validateMusicTracks, youtubeThumbnailUrl } from '../../shared/music'
 import catalog from '../../shared/musicCatalog.json'
 
 it('conserva i sei video e le 54 tracce originali, con timestamp crescenti e URL limitati a YouTube', () => {
@@ -18,4 +18,18 @@ it('salva correzioni e titoli originali senza inventare fine o durata delle trac
   expect(tracks).toEqual([{ start: 0, title: '銀河の旋律' }, { start: 156, title: '별들의 속삭임' }, { start: 3600, title: 'Finale' }])
   expect(parseMusicTracks(tracks.map(item => `${formatMusicTimestamp(item.start)} ${item.title}`).join('\n'))).toEqual(tracks)
   for (const text of ['00:99 Errore', '00:00 A\n00:00 B', '02:00 A\n01:00 B', '00:00', 'No timestamp']) expect(() => parseMusicTracks(text)).toThrow()
+})
+
+it('estrae correttamente l’ID da tutti i formati di link YouTube e rifiuta URL estranei', () => {
+  expect(parseYoutubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s')).toBe('dQw4w9WgXcQ')
+  expect(parseYoutubeVideoId('https://youtu.be/dQw4w9WgXcQ?si=abc123')).toBe('dQw4w9WgXcQ')
+  expect(parseYoutubeVideoId('https://music.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ')
+  expect(parseYoutubeVideoId('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ')
+  expect(parseYoutubeVideoId('https://www.youtube.com/live/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ')
+  expect(parseYoutubeVideoId('youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ')
+  expect(parseYoutubeVideoId('dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ')
+  expect(youtubeThumbnailUrl('dQw4w9WgXcQ')).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
+  for (const bad of ['', 'https://vimeo.com/12345678901', 'javascript:alert(1)', 'https://youtube.com/watch?v=short', 'not-a-link']) {
+    expect(parseYoutubeVideoId(bad)).toBeNull()
+  }
 })

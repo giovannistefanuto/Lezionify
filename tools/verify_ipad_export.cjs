@@ -1,5 +1,5 @@
 // Isolated Electron check: never touches the user's iCloud folder or profile.
-const { mkdtempSync, writeFileSync, mkdirSync, copyFileSync } = require('node:fs')
+const { mkdtempSync, writeFileSync, mkdirSync, copyFileSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const { spawnSync } = require('node:child_process')
@@ -43,4 +43,5 @@ const environment = { ...process.env }; delete environment.ELECTRON_RUN_AS_NODE
 const result = spawnSync(require('electron'), [join(directory, 'main.cjs')], { env: environment, encoding: 'utf8', timeout: 110000, windowsHide: true })
 console.log(result.stdout || '')
 if (result.status !== 0) console.error(result.stderr || result.error || '')
+else rmSync(directory, { recursive: true, force: true })
 process.exitCode = result.status === 0 ? 0 : 1
