@@ -2,6 +2,13 @@
 
 ## Stato attuale
 
+Windows 0.20.0 pubblicata e verificata il 10 dicembre (D-0697–D-0698), commit dei
+binari `53c0d6e7a249aa05621df14e3a8f025060d7582f`: 24 nuove frasi di attrito copia Memo
+in `src/utils/copyGuard.ts` focalizzate sul non distrarsi su ChatGPT/Antigravity invece di
+studiare; ri-conferma automatica in `SessionWorkspace.updatePlan` su piano unico già
+confermato per tenere sincronizzate le date appelli tra Sessione e Statistiche, con
+avviso diretto in `Dashboard.tsx` in presenza di modifiche in bozza non confermate.
+
 Windows 0.19.0 pubblicata e verificata il 10 dicembre (D-0695–D-0696), commit dei
 binari `b2ffac9ed1cee77e6d28fdfbbe8ffa1b0dcee7ec`: `AppUpdateHomeBanner` fissato in
 alto (`position: fixed`, allineato rispetto alla sidebar); `ExternalStudyTimer` ed

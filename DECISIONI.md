@@ -7680,3 +7680,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza o migrazione dati; tutti i 14 test di copyGuard.test.ts e i test Sessione/Dashboard restano verdi. Incluso nella release Windows 0.20.0.
 - **Follow-up:** Eseguire npm run release:local per 0.20.0, commit/push e pubblicazione verificata su GitHub.
 - **File coinvolti:** src/utils/copyGuard.ts, src/components/sessione/SessionWorkspace.tsx, src/components/Dashboard.tsx, docs/releases/0.20.0.md, electron-builder.yml
+
+## D-0698 — Windows 0.20.0 pubblicata e verificata
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.20.0 sul commit 53c0d6e7a249aa05621df14e3a8f025060d7582f, con installer, blockmap e latest.yml verificati tramite API GitHub e manifesto pubblico anonimo identico.
+- **Motivazione:** Completate e verificate le modifiche alle frasi di attrito Memo e alla sincronizzazione automatica delle date appelli tra Sessione e Statistiche (D-0697); preparazione completa release-20261210-164927 superata su tutti e cinque i passaggi con 109 file unitari, gate completo, payload NSIS e verify_installer --app-update verdi.
+- **Impatto:** Setup 353352999 byte SHA256 75d67939929a4877e782c8edb8b46c9701eefa66c2f7ac995ecc3a69835c8bc4; tag v0.20.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.20.0.md, DECISIONI.md

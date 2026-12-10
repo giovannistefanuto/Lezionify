@@ -1,5 +1,36 @@
 # Aggiornamenti Windows
 
+## Windows 0.20.0 — 10 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.20.0),
+commit dei binari `53c0d6e7a249aa05621df14e3a8f025060d7582f` presente su `origin/main`.
+Sostituite le 24 frasi di attrito per la copia in Memo (`src/utils/copyGuard.ts`) con
+messaggi mirati contro l'interruzione dello studio per smanettare o giochicchiare su
+ChatGPT/Antigravity, e introdotta la ri-conferma automatica in `SessionWorkspace.updatePlan`
+quando si modifica una data appello sul piano unico già confermato (più avviso diretto
+in `Dashboard` per eventuali modifiche in bozza non confermate), D-0697–D-0698.
+[Note](../releases/0.20.0.md).
+
+Preparazione completa `release-20261210-164927`: cinque passaggi verdi, impronta dei
+sorgenti `2f7c680c77f30ef7e0748161d0d724b1708626bf4b344cabb1af5eb40c529e0a`. 109 file
+unitari, inventario, typecheck, lint senza warning, Android, avvisi nativi, retrieval
+RAG, Python, Node, updater reale e UI, `test:ipad-export`, suite React/Electron con
+riavvio, raccolte, Sessione compilata con riavvio e PDF reali superati. Build unica,
+compressione invariata, backup `local-artifacts/installer-backups/20261210-164927`
+integro, validazione asset, payload NSIS e `verify_installer.cjs --app-update` superati.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.20.0.exe` | 353352999 | `75d67939929a4877e782c8edb8b46c9701eefa66c2f7ac995ecc3a69835c8bc4` |
+| `Lezionify-Setup-0.20.0.exe.blockmap` | 361763 | `d8c3a10d4ce9f43c59dd3ccd95757f6d3fbf1787d5c5e0ddf3a35cb8a3845a28` |
+| `latest.yml` | 1843 | `28ef5044e15b16545f8e53c6fd9f5c2c9e963fa7198c07cdd029dd18b3d30e86` |
+
+Tre asset uploaded verificati tramite API GitHub, tag `v0.20.0` ancorato al commit dei
+binari, release stabile latest e manifesto pubblico anonimo identico byte per byte. Firma
+effettiva `NotSigned`; upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e
+NVDA non collaudati. Nessuna installazione personale automatica; archivio e fonti originali
+restano locali.
+
 ## Windows 0.19.0 — 10 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.19.0),
