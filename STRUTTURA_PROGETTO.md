@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Preparazione Windows 0.18.0 (10 dicembre, D-0690–D-0693): risolti 19 difetti
+Windows 0.18.0 pubblicata e verificata il 10 dicembre (D-0690–D-0694), commit dei
+binari `62e22bc9db0147a94f4c8da9edda472063f8d1dd`: risolti 19 difetti
 dell'orologio *Studio Offline* (`ExternalStudyTimer` ed `ExternalStudy.tsx` con
 clock monotonico, azzeramento completo, polling adattivo, quarantena checkpoint
 corrotti e test in `tests/unit/externalStudy.test.ts`); aggiunta sezione

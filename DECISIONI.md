@@ -7636,3 +7636,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Tutti i 38 file .browser.tsx sono ora coperti dal gate completo e verificati dall'audit AST; nessun test indebolito o saltato. I soli test live-API, su dati privati, con pesi modello locali o emulatore Android restano separati come documentato.
 - **Follow-up:** Eseguire il gate completo e preparare la release Windows 0.18.0.
 - **File coinvolti:** package.json, .github/workflows/ci.yml, tools/verify_ipad_export.cjs, tools/audit_test_inventory.cjs, docs/product/idee-future-2026-10-13.md
+
+## D-0694 — Windows 0.18.0 pubblicata e verificata
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.18.0 sul commit 62e22bc9db0147a94f4c8da9edda472063f8d1dd, con installer, blockmap e latest.yml verificati tramite API GitHub e manifesto pubblico anonimo identico.
+- **Motivazione:** Completate e verificate le voci 175 e 174 insieme a D-0690 (orologio Studio Offline) e D-0691 (link YouTube personalizzati); preparazione completa release-20261210-122110 superata su tutti e cinque i passaggi con 108 file unitari, test:ipad-export integrato nel gate, payload NSIS e verify_installer --app-update verdi.
+- **Impatto:** Setup 353350453 byte SHA256 4bbc291651897b7540d72da629a33366bcc5c1be85d5195b650e784e550fb4eb; tag v0.18.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.18.0.md, DECISIONI.md
