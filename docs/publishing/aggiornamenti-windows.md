@@ -1,5 +1,38 @@
 # Aggiornamenti Windows
 
+## Windows 0.19.0 — 10 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.19.0),
+commit dei binari `b2ffac9ed1cee77e6d28fdfbbe8ffa1b0dcee7ec` presente su `origin/main`.
+Notifica aggiornamenti `AppUpdateHomeBanner` fissata in alto (`position: fixed`,
+allineata all'area Home rispetto alla sidebar), timer *Studio Offline* (`ExternalStudyTimer`)
+continuo in wall-clock durante sospensione/blocco PC con tetto di sicurezza di 6 ore e
+avviso non bloccante di conferma/scarto al risveglio, blocco dello scorrimento della
+pagina/scheda sottostante per tutte le schede, dialoghi e drawer sovrapposti (inclusi
+gli stack annidati), e cache per giorno in `StudyHistory` con ricalcolo parallelo in
+background e push IPC `archive:stats-updated` in `ArchiveService`/`App`/`Dashboard` per
+aprire Statistiche senza attesa (D-0695–D-0696). [Note](../releases/0.19.0.md).
+
+Preparazione completa `release-20261210-161944`: cinque passaggi verdi, impronta dei
+sorgenti `dff442e7eaaf85f7c5f9d00153dc7efe9ebae3c896a42e9e3922da40f3464014`. 109 file
+unitari, inventario, typecheck, lint senza warning, Android, avvisi nativi, retrieval
+RAG, Python, Node, updater reale e UI, `test:ipad-export`, suite React/Electron con
+riavvio, raccolte, Sessione compilata con riavvio e PDF reali superati. Build unica,
+compressione invariata, backup `local-artifacts/installer-backups/20261210-161944`
+integro, validazione asset, payload NSIS e `verify_installer.cjs --app-update` superati.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.19.0.exe` | 353352251 | `b5f2568de2b5d8955930d22326a2c9d3f24384b35dea86bad80078f2c319f2ef` |
+| `Lezionify-Setup-0.19.0.exe.blockmap` | 361905 | `4bdd00b9f493440bd78e357c71555a82468c31ea9f542a645face5c8d56651fd` |
+| `latest.yml` | 2518 | `2d2e78bf2f55882b985b5743cb39143540698a9edb47f5b25b7dfe6eab4f40da` |
+
+Tre asset uploaded verificati tramite API GitHub, tag `v0.19.0` ancorato al commit dei
+binari, release stabile latest e manifesto pubblico anonimo identico byte per byte. Firma
+effettiva `NotSigned`; upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale,
+sospensione fisica di Windows e NVDA non collaudati. Nessuna installazione personale
+automatica; archivio e fonti originali restano locali.
+
 ## Windows 0.18.0 — 10 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.18.0),

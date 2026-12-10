@@ -2,6 +2,17 @@
 
 ## Stato attuale
 
+Windows 0.19.0 pubblicata e verificata il 10 dicembre (D-0695–D-0696), commit dei
+binari `b2ffac9ed1cee77e6d28fdfbbe8ffa1b0dcee7ec`: `AppUpdateHomeBanner` fissato in
+alto (`position: fixed`, allineato rispetto alla sidebar); `ExternalStudyTimer` ed
+`ExternalStudy.tsx` continui in wall-clock durante sospensione/blocco PC con tetto
+di sicurezza di 6 ore e avviso di conferma/scarto al risveglio (`confirm-suspend` /
+`discard-suspend`); blocco universale dello scroll del documento e `overscroll-behavior:
+contain` per tutte le schede, dialoghi e drawer sovrapposti (inclusi stack annidati);
+cache giornaliera in `StudyHistory.concentrationRecord` e ricalcolo parallelo in
+background con debounce e push IPC `archive:stats-updated` in `ArchiveService`, `App.tsx`
+e `Dashboard.tsx` (test in `tests/unit/statsBackgroundRefresh.test.ts`).
+
 Windows 0.18.0 pubblicata e verificata il 10 dicembre (D-0690–D-0694), commit dei
 binari `62e22bc9db0147a94f4c8da9edda472063f8d1dd`: risolti 19 difetti
 dell'orologio *Studio Offline* (`ExternalStudyTimer` ed `ExternalStudy.tsx` con

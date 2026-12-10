@@ -7658,3 +7658,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza o migrazione distruttiva; nuove verifiche unitarie in tests/unit/externalStudy.test.ts e tests/unit/statsBackgroundRefresh.test.ts. Incluso nella preparazione della release Windows 0.19.0.
 - **Follow-up:** Eseguire gate completo, build unica, verifica installer, commit/push e pubblicazione release v0.19.0.
 - **File coinvolti:** src/components/appUpdates.css, shared/externalStudy.ts, electron/main/externalStudy.ts, electron/main/index.ts, src/components/ExternalStudy.tsx, src/components/externalStudy.css, src/styles.css, shared/archive.ts, electron/preload/index.ts, electron/main/studyHistory.ts, electron/main/archive.ts, src/App.tsx, src/components/Dashboard.tsx, src/components/StudyDayTimeline.tsx, tests/unit/externalStudy.test.ts, tests/unit/statsBackgroundRefresh.test.ts
+
+## D-0696 — Windows 0.19.0 pubblicata e verificata
+
+- **Data:** 2026-12-10
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.19.0 sul commit b2ffac9ed1cee77e6d28fdfbbe8ffa1b0dcee7ec, con installer, blockmap e latest.yml verificati tramite API GitHub e manifesto pubblico anonimo identico.
+- **Motivazione:** Completate e verificate tutte e quattro le richieste operative (D-0695); preparazione completa release-20261210-161944 superata su tutti e cinque i passaggi con 109 file unitari, gate completo, payload NSIS e verify_installer --app-update verdi.
+- **Impatto:** Setup 353352251 byte SHA256 b5f2568de2b5d8955930d22326a2c9d3f24384b35dea86bad80078f2c319f2ef; tag v0.19.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale, sospensione fisica di Windows e NVDA restano non collaudati.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.19.0.md, DECISIONI.md
