@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Windows 0.22.0 in preparazione: `ExternalStudy` separa Timer e Aggiungi minuti,
+Windows 0.22.0 pubblicata e verificata il 14 dicembre (D-0702–D-0705),
+commit dei binari `5621651c3423e5eebe49425cdb64fd5e68d3f791`: `ExternalStudy` separa Timer e Aggiungi minuti,
 `overlayHost` ospita traduttore e impostazioni nel top layer nativo. `StudyGoalControl`
 e `studyGoal` aggiungono traguardi locali per lezione, condivisi tra anteprima e
 Focus, riga nella dispensa, storico e completamento su 30 secondi accreditati.

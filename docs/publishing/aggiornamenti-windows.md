@@ -1,5 +1,35 @@
 # Aggiornamenti Windows
 
+## Windows 0.22.0 — 14 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.22.0),
+commit dei binari `5621651c3423e5eebe49425cdb64fd5e68d3f791` presente su `origin/main`.
+Offline a viste separate, Ctrl+T e impostazioni nel top layer nativo, riduzione
+primaria, Focus in evidenza, obiettivo giornaliero nella dispensa con storico e
+correttivo lessicale subordinato al modello di stima esistente (D-0702–D-0705).
+[Note](../releases/0.22.0.md) e [collaudi e limiti](../quality/offline-obiettivi-2026-12-14.md).
+
+Preparazione completa `release-20261214-172525`: tutti e cinque i passaggi verdi,
+1.131 test unitari in 111 file, inventario, typecheck, lint senza warning,
+controlli Java/Android e avvisi nativi, retrieval RAG, Python, benchmark Node,
+updater reale e UI, iPad, suite React/Electron con riavvio, raccolte, Sessione
+compilata e PDF reali. Build unica riutilizzata per packaging, compressione
+invariata; 386 file build e tre backup verificati, payload NSIS e controllo
+installer `--app-update` verdi. Impronta sorgenti:
+`5181ac8262a3e8e4d2f7278f222a08ee8e40a0cfe7db6660d4138501121bbef0`.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.22.0.exe` | 353284861 | `23320eaa49967f3cf9a30396663651329d439495b517f6df31fb36909b3dbc3f` |
+| `Lezionify-Setup-0.22.0.exe.blockmap` | 361668 | `74e0b2cb01c55556f0ea91f8f5d84fef310c5bfde391a39a1aac438342eef76d` |
+| `latest.yml` | 3384 | `6921b5cfa583343d6b6264898be4f81f523dfb3f3d157d2336b51229fd24f561` |
+
+Tre asset uploaded verificati tramite API GitHub, release stabile latest e
+manifesto pubblico anonimo identico byte per byte (`publicManifestIdentical=true`).
+Authenticode `NotSigned`; AuditShell Windows passato. Nessuna installazione
+personale o modifica delle fonti. Upgrade su Windows temporaneo, UAC, SmartScreen,
+hardware reale e NVDA restano non collaudati.
+
 ## Windows 0.20.0 — 10 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.20.0),

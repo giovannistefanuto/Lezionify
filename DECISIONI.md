@@ -7757,3 +7757,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Campioni precedenti compatibili; nuovi campioni arricchiti localmente, massimo 96 identificatori per paragrafo, 128 candidati e 4 effetti per previsione. Nessun testo persistito o inviato e nessuna nuova dipendenza; gli hash non garantiscono anonimizzazione.
 - **Follow-up:** Gate completo e release 0.22.0; la calibrazione personale richiede nuove osservazioni reali.
 - **File coinvolti:** src/utils/paragraphEstimate.ts, src/utils/paragraphObservation.ts, src/components/StudyEstimateSettings.tsx, tests/unit/studyGoalsAndLexical.test.ts, docs/releases/0.22.0.md
+
+## D-0705 — Windows 0.22.0 pubblicata e verificata
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.22.0 sul commit 5621651c3423e5eebe49425cdb64fd5e68d3f791 con installer, blockmap e latest.yml verificati tramite API GitHub e manifesto pubblico anonimo identico byte per byte.
+- **Motivazione:** Completate tutte le sei richieste concordate su Offline, traduttore, gerarchia Focus, obiettivi e stima lessicale di supporto; preparazione completa release-20261214-172525 con tutti e cinque i passaggi verdi, 1131 unitari in 111 file e collaudi Electron e installer superati.
+- **Impatto:** Setup 353284861 byte SHA256 23320eaa49967f3cf9a30396663651329d439495b517f6df31fb36909b3dbc3f. Tag v0.22.0 sul commit dei binari, sorgenti presenti sul remoto; nessun dato personale negli asset e nessuna installazione sul profilo personale. Firma NotSigned, AuditShell Windows passato.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA non collaudati; la nuova calibrazione lessicale resta subordinata a dati personali sufficienti e beneficio verificato.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.22.0.md, docs/quality/offline-obiettivi-2026-12-14.md, DECISIONI.md
