@@ -7790,3 +7790,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna modifica ai pesi o alla calibrazione del modello; aggiunto un valore strutturato nel hook e un riquadro nel pannello. Verifiche su modello reale, pausa e invalidazione, screenshot sintetico.
 - **Follow-up:** Gate completo e release 0.23.0; la stima resta indicativa e puo essere provvisoria.
 - **File coinvolti:** src/hooks/useStudyEstimate.ts, src/components/FocusLockModal.tsx, src/components/LectureDrawer.tsx, src/styles.css, tests/integration/memoImagesScenarios.browser.tsx
+
+## D-0708 — Windows 0.23.0 pubblicata e verificata
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata la release stabile v0.23.0 sul commit 8099ec1e84d91369e2e319facc20d8a2c857aae4 con installer, blockmap e latest.yml verificati tramite API GitHub e manifesto pubblico anonimo identico byte per byte.
+- **Motivazione:** Completate le richieste su immagini nei Memo e tempo residuo in Focus Lock, con scelta esplicita di Memo.txt e PNG nello stesso incolla. Preparazione completa release-20261214-181207 verde su tutti e cinque i passaggi dopo la correzione di isolamento della fixture; 1132 unitari in 111 file, integrazioni Electron e verifiche installer superate.
+- **Impatto:** Setup 353289935 byte SHA256 47eef490055323032951ed28bde056cc5b8a09388e3e4315d84bfc855326007b. Tag v0.23.0 sul commit dei binari e sorgenti pubblicati; nessun materiale personale negli asset. Authenticode NotSigned, AuditShell Windows passato, nessuna installazione sul profilo personale.
+- **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA non collaudati. Incolla combinato verificato in Chromium nativo, non in ogni chat esterna.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.23.0.md, docs/quality/memo-immagini-focus-lock-2026-12-14.md, DECISIONI.md

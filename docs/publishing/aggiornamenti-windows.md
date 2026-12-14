@@ -1,5 +1,37 @@
 # Aggiornamenti Windows
 
+## Windows 0.23.0 — 14 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.23.0),
+commit dei binari `8099ec1e84d91369e2e319facc20d8a2c857aae4` presente su `origin/main`.
+Immagini nei Memo con Ctrl+V, marcatori e miniature locali, copia unica di Memo.txt
+e PNG numerati; tempo residuo della lezione in Focus Lock dalla stima esistente.
+Decisioni D-0706–D-0708; [note](../releases/0.23.0.md) e
+[collaudi e limiti](../quality/memo-immagini-focus-lock-2026-12-14.md).
+
+Preparazione completa `release-20261214-181207`: tutti e cinque i passaggi verdi,
+1.132 test unitari in 111 file, inventario, typecheck, lint senza warning,
+controlli Java/Android e avvisi nativi, retrieval RAG, Python, benchmark Node,
+updater reale e UI, iPad, suite React/Electron con riavvio, raccolte, Sessione
+compilata e PDF reali. Corretto prima del gate finale l’isolamento della fixture
+clipboard che interferiva con il test CopyGuard nel tentativo precedente.
+Build unica riutilizzata per packaging, compressione invariata, 386 file build,
+payload NSIS e tre backup verificati; nessun materiale personale nel setup.
+Impronta sorgenti `1c2d3b157a074d07b6ef16ff64e6c2aff190ea5a272c92f72d767faba99e2a84`.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.23.0.exe` | 353289935 | `47eef490055323032951ed28bde056cc5b8a09388e3e4315d84bfc855326007b` |
+| `Lezionify-Setup-0.23.0.exe.blockmap` | 361754 | `c0401f54c2189b6b1e361336f38a274dedb3ec19c8cee9528418dc29c469ef3b` |
+| `latest.yml` | 2662 | `d428c08d3016b1a04c7de723b1ca539666c3dc561a32e7aa97f5271ea9d9c029` |
+
+Tre asset uploaded verificati tramite API GitHub, release stabile latest e
+manifesto pubblico anonimo identico (`publicManifestIdentical=true`).
+Authenticode `NotSigned`, AuditShell Windows passato. Nessuna installazione
+personale. Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e
+NVDA non collaudati; la compatibilità di ogni chat esterna non è garantita,
+mentre l’incolla Chromium nativo di Memo.txt e PNG è stato verificato.
+
 ## Windows 0.22.0 — 14 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.22.0),

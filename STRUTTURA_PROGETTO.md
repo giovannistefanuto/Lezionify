@@ -2,7 +2,8 @@
 
 ## Stato attuale
 
-Windows 0.23.0 in preparazione: `MemoImages` archivia PNG locali e prepara clipboard
+Windows 0.23.0 pubblicata e verificata il 14 dicembre (D-0706–D-0708),
+commit dei binari `8099ec1e84d91369e2e319facc20d8a2c857aae4`: `MemoImages` archivia PNG locali e prepara clipboard
 con Memo.txt e file numerati; `useQuickCapture` e `QuickCaptureOverlay` gestiscono
 incolla, riferimenti, miniature e copia per gruppo. I contratti Memo estesi
 restano in `shared/archive.ts`; `shared/quickCapture.ts` possiede il testo comune

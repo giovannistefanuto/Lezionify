@@ -39,3 +39,9 @@ condiviso: la successiva regressione CopyGuard di ottobre usava involontariament
 il backend nativo temporaneo. Ripristinate anche le proprietà inizialmente
 assenti; lo scenario mirato include ora la successiva suite CopyGuard per
 verificare l’isolamento oltre al flusso immagini.
+
+Gate completo finale e cinque fasi della preparazione
+`local-artifacts/release-20261214-181207/report.json` superati: 1.132 unitari in
+111 file e tutte le integrazioni previste. Release pubblica v0.23.0 verificata
+con asset identici e manifesto pubblico anonimo identico; D-0708. Nessuna
+installazione sul profilo personale.
