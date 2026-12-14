@@ -7713,3 +7713,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Flusso USB piu chiaro e accessibile (role=progressbar, aria-live), registrazione manuale minuti disponibile sia in Statistiche sia in Modalita Offline senza duplicare backend, nessun impatto sui dati esistenti.
 - **Follow-up:** Includere queste modifiche e la D-0699 nella prossima release quando richiesto dall utente; approfondire voce 176 in sessione dedicata.
 - **File coinvolti:** src/components/UsbRecorderModal.tsx, src/styles.css, src/components/ExternalStudy.tsx, src/components/externalStudy.css, docs/product/idee-future-2026-10-13.md, tests/unit/usbAndOfflineUi.test.ts
+
+## D-0701 — Pubblicazione Release Windows v0.21.0
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata e verificata la Release GitHub stabile v0.21.0 (https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.21.0) dal commit 8249940f105e208e1b899dba53045c3260745810 con tutti e tre gli asset verificati (Lezionify-Setup-0.21.0.exe, Lezionify-Setup-0.21.0.exe.blockmap, latest.yml; publicManifestIdentical=true).
+- **Motivazione:** Distribuire controllo completo di tutti i passaggi della pipeline (D-0699), miglioramenti UX/barre di caricamento Registratore USB e riquadro minuti in Modalita Offline (D-0700).
+- **Impatto:** Aggiornamento disponibile via updater Windows; installazione automatica sul PC locale non eseguita perche pubblicazione conclusa alle 12:40 (prima della soglia 13:00 indicata dall utente).
+- **Follow-up:** Aggiornare l app locale tramite Aggiorna ora o su richiesta esplicita.
+- **File coinvolti:** DECISIONI.md, docs/releases/0.21.0.md, package.json, package-lock.json, electron-builder.yml
