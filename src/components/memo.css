@@ -383,3 +383,17 @@
 .memo-text-preview { font: inherit; }
 
 .memo-page{padding:24px;min-height:100%;box-sizing:border-box}.memo-page .quick-capture-deck{width:100%;max-width:1120px;max-height:none;overflow:visible;margin:0 auto;padding:28px;border-radius:20px;background:var(--bg-surface);color:var(--text-main);box-sizing:border-box}@media(max-width:600px){.memo-page{padding:10px}.memo-page .quick-capture-deck{padding:16px}}
+
+.memo-image-gallery { border-top: 1px solid var(--border-card); margin-top: 16px; padding-top: 12px; }
+.memo-image-gallery > div { display: flex; flex-wrap: wrap; gap: 12px; }
+.memo-image-gallery figure { margin: 0; width: 150px; padding: 8px; border: 1px solid var(--border-card); border-radius: 10px; background: var(--bg-card); }
+.memo-image-gallery img { width: 100%; height: 100px; object-fit: contain; background: var(--bg-content); }
+.memo-image-gallery figcaption { display: flex; align-items: center; justify-content: space-between; font-size: .8rem; }
+.memo-view-buttons { flex-wrap: wrap; }
+
+.postit-todo .memo-image-gallery { margin-top: 12px; padding-top: 10px; }
+.postit-todo .memo-image-gallery h3 { font-size: .9rem; margin: 0 0 8px; }
+.postit-todo .memo-image-gallery p { display: none; }
+.postit-todo .memo-image-gallery > div { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 5px; }
+.postit-todo .memo-image-gallery figure { flex: 0 0 150px; }
+.postit-todo .memo-image-gallery img { height: 65px; }

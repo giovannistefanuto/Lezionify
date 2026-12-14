@@ -84,3 +84,23 @@ it('conserva gruppi, note, assegnazioni e selezione dopo un nuovo avvio del serv
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+it('conserva allegati e numeri dopo riavvio e rifiuta riferimenti immagine ambigui', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'lezionify-memo-images-'))
+  const image = { id: '00000000-0000-4000-8000-000000000001', number: 7, groupId: 'g1', todoId: 'new', width: 60, height: 40, byteSize: 120 }
+  const data = { ...grouped, images: [image], nextImageNumber: 8 }
+  try {
+    const first = new ArchiveService(directory)
+    await first.initialize()
+    await first.saveScratchpad(data)
+    const second = new ArchiveService(directory)
+    await second.initialize()
+    expect(await second.getScratchpad()).toMatchObject(data)
+    expect(() => validateScratchpad({ ...data, images: [{ ...image, id: '../private-file' }] })).toThrow()
+    expect(() => validateScratchpad({ ...data, images: [image, { ...image, id: '00000000-0000-4000-8000-000000000002' }] })).toThrow()
+    expect(() => validateScratchpad({ ...data, images: [{ ...image, groupId: 'missing' }] })).toThrow()
+    expect(() => validateScratchpad({ ...data, images: [{ ...image, todoId: 'missing' }] })).toThrow()
+    expect(() => validateScratchpad({ ...data, images: [{ ...image, width: 20000, height: 20000 }] })).toThrow()
+    expect(await second.getScratchpad()).toMatchObject(data)
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})

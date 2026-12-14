@@ -7768,3 +7768,25 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353284861 byte SHA256 23320eaa49967f3cf9a30396663651329d439495b517f6df31fb36909b3dbc3f. Tag v0.22.0 sul commit dei binari, sorgenti presenti sul remoto; nessun dato personale negli asset e nessuna installazione sul profilo personale. Firma NotSigned, AuditShell Windows passato.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA non collaudati; la nuova calibrazione lessicale resta subordinata a dati personali sufficienti e beneficio verificato.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.22.0.md, docs/quality/offline-obiettivi-2026-12-14.md, DECISIONI.md
+
+## D-0706 — Allegati locali nei Memo e copia unica con Memo.txt
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** memo-immagini
+- **Decisione:** Aggiungere Ctrl+V di PNG JPEG WebP in attivita e note con marcatori IMMAGINE numerati, miniature e persistenza separata locale. Con allegati, Copia tutto e Copia gruppo preparano Memo.txt e PNG numerati come file nativi Windows; mantenere copia testo e copia immagini separate. Limiti 10 MB per immagine, 20 megapixel e 200 allegati; nessuna sincronizzazione Android delle immagini.
+- **Motivazione:** Realizzare la richiesta A senza perdere testo nel singolo incolla: una prova nativa ha mostrato che Chromium privilegia i file. L utente ha scelto esplicitamente Memo.txt e immagini nello stesso incolla. Numerazione stabile e metadati retrocompatibili preservano il collegamento fra testo e immagini.
+- **Impatto:** Nessuna nuova dipendenza o chiamata AI. Nuove directory locali memo-images e memo-exports, IPC validati e salvataggio prima della copia. Test con clipboard nativa e componenti reali, ripristino clipboard corretto dopo un primo errore comunicato nella chat.
+- **Follow-up:** Gate completo e release Windows 0.23.0; compatibilita di ogni chat esterna non garantita, provato incolla Chromium reale.
+- **File coinvolti:** electron/main/memoImages.ts, shared/archive.ts, shared/quickCapture.ts, electron/main/archiveValidation.ts, electron/main/fileStorage.ts, electron/main/index.ts, electron/preload/index.ts, src/hooks/useQuickCapture.ts, src/components/QuickCaptureOverlay.tsx, src/components/MemoTodoText.tsx, tests/integration/memoImagesScenarios.browser.tsx
+
+## D-0707 — Tempo residuo della lezione in Focus Lock
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** focus-stime
+- **Decisione:** Mostrare il residuo fino alla fine della lezione dal modello gia esistente, conservando l ultima stima valida durante Focus Lock senza conteggiare il tempo della pausa. Invalidare il dato su cambio fonte lingua lezione o preferenza; mostrare calibrazione o disattivazione quando il valore non e disponibile.
+- **Motivazione:** La richiesta B vuole un riferimento motivante prima di abbandonare lo studio, senza confondere tempo gia studiato e previsione restante o inventare nuovi tempi.
+- **Impatto:** Nessuna modifica ai pesi o alla calibrazione del modello; aggiunto un valore strutturato nel hook e un riquadro nel pannello. Verifiche su modello reale, pausa e invalidazione, screenshot sintetico.
+- **Follow-up:** Gate completo e release 0.23.0; la stima resta indicativa e puo essere provvisoria.
+- **File coinvolti:** src/hooks/useStudyEstimate.ts, src/components/FocusLockModal.tsx, src/components/LectureDrawer.tsx, src/styles.css, tests/integration/memoImagesScenarios.browser.tsx

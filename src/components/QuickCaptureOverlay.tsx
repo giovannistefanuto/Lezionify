@@ -8,7 +8,7 @@ import { isCopyProtected, readCopyGuardHours, selectCopyPhrase } from '../utils/
 
 type Capture = ReturnType<typeof useQuickCapture>
 export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { capture: Capture; page?: boolean; onClosePage?: () => void }) {
-  const [pendingCopy, setPendingCopy] = useState<{ text: string; phrase: string } | null>(null)
+  const [pendingCopy, setPendingCopy] = useState<{ text: string; phrase: string; groupId?: string; mode?: 'all' | 'text' | 'images' } | null>(null)
   const [editing, setEditing] = useState<string | null | undefined>(undefined)
   const [name, setName] = useState('')
   const [letter, setLetter] = useState('')
@@ -33,24 +33,25 @@ export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { ca
       if (previous?.isConnected) previous.focus({ preventScroll: true })
     }
   }, [capture.selectedGroupId, capture.isLoaded])
-  const performCopy = async (text: string) => {
+  const performCopy = async (text: string, groupId?: string, mode: 'all' | 'text' | 'images' = 'all') => {
     try {
-      await navigator.clipboard.writeText(text)
+      const count = capture.copyMemo ? await capture.copyMemo(groupId, mode) : 0
+      if (!capture.copyMemo) await navigator.clipboard.writeText(text)
       setPendingCopy(null)
-      setFeedback('Copiato negli appunti.')
+      setFeedback(count ? mode === 'images' ? `Copiate ${count} immagini. Incolla nella chat.` : `Copiati Memo.txt e ${count} immagini. Incolla nella chat per allegare tutto insieme.` : 'Copiato negli appunti.')
       return true
     } catch {
       setFeedback('Copia non riuscita. Riprova.')
       return false
     }
   }
-  const copy = async (id?: string) => {
+  const copy = async (id?: string, mode: 'all' | 'text' | 'images' = 'all') => {
     const text = copyCapture(capture.data, id)
     if (isCopyProtected(new Date(), readCopyGuardHours())) {
-      setPendingCopy({ text, phrase: selectCopyPhrase() })
+      setPendingCopy({ text, phrase: selectCopyPhrase(), groupId: id, mode })
       return
     }
-    await performCopy(text)
+    await performCopy(text, id, mode)
   }
   const groups = captureGroups(capture.data)
   return (
@@ -84,7 +85,7 @@ export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { ca
           <div>
             <span className="memo-eyebrow">IL TUO SPAZIO</span>
             <h2>Memo</h2>
-            <p>Attività e appunti, organizzati per gruppo. Scorciatoie: Ctrl+M o Ctrl+P.</p>
+            <p>Attività e appunti, organizzati per gruppo. Ctrl+V per aggiungere immagini; Ctrl+M o Ctrl+P per aprire Memo.</p>
           </div>
           <div className="memo-heading-actions">
             <span className="memo-progress">
@@ -166,6 +167,10 @@ export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { ca
                 ? 'Copia tutto'
                 : 'Copia gruppo'}
             </button>
+            {(capture.images?.length ?? 0) > 0 && <>
+              <button type="button" onClick={() => void copy(capture.selectedGroupId === 'all' ? undefined : capture.selectedGroupId, 'text')}>Copia solo testo</button>
+              <button type="button" onClick={() => void copy(capture.selectedGroupId === 'all' ? undefined : capture.selectedGroupId, 'images')}>Copia immagini</button>
+            </>}
             {capture.selectedGroupId !== 'all' && (
               <details
                 className="memo-group-actions"
@@ -325,7 +330,7 @@ export function QuickCaptureOverlay({ capture, page = false, onClosePage }: { ca
             </section>
           ))}
       </div>
-      {pendingCopy && <CopyGuardDialog phrase={pendingCopy.phrase} onCancel={() => setPendingCopy(null)} onConfirm={() => performCopy(pendingCopy.text)} />}
+      {pendingCopy && <CopyGuardDialog phrase={pendingCopy.phrase} onCancel={() => setPendingCopy(null)} onConfirm={() => performCopy(pendingCopy.text, pendingCopy.groupId, pendingCopy.mode)} />}
     </div>
   )
 }
@@ -351,6 +356,20 @@ function CaptureGroup({
     <fieldset
       className={`quick-capture-grid capture-fields${all || notesOnly ? ' memo-compact-fields' : ''}`}
       disabled={!capture.isLoaded}
+      onPaste={event => {
+        if (capture.scope === 'session') return
+        const files = Array.from(event.clipboardData.files).filter(file => file.type.startsWith('image/'))
+        if (!files.length) return
+        const field = event.target
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return
+        event.preventDefault()
+        const todoId = field.closest<HTMLElement>('[data-memo-todo]')?.dataset.memoTodo
+        const targetGroup = todoId ? capture.todos.find(todo => todo.id === todoId)?.groupId ?? '' : all ? newGroup : groupId
+        const text = field.value, start = field.selectionStart ?? text.length, end = field.selectionEnd ?? start
+        if (todoId) capture.updateTodoText(todoId, text)
+        void capture.attachImages(files, targetGroup, todoId, field.matches('.postit-textarea') ? undefined : text, start, end)
+          .then(() => { if (field.matches('.postit-input')) setDraft(previous => previous === text ? '' : previous) }).catch(() => {})
+      }}
     >
       {!notesOnly && (
         <div className="postit-card postit-todo">
@@ -407,6 +426,7 @@ function CaptureGroup({
               +
             </button>
           </form>
+          <MemoImageGallery capture={capture} />
           <div className="postit-todo-list">
             {!todos.length && (
               <p className="memo-empty">
@@ -416,6 +436,7 @@ function CaptureGroup({
             {todos.map((todo) => (
               <div
                 key={todo.id}
+                data-memo-todo={todo.id}
                 className={`todo-item-row ${todo.completed ? 'is-completed' : ''}`}
               >
                 <button
@@ -500,6 +521,29 @@ function CaptureGroup({
       )}
     </fieldset>
   )
+}
+
+function MemoImageGallery({ capture }: { capture: Capture }) {
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const images = (capture.images ?? []).filter(image => capture.selectedGroupId === 'all' || (image.groupId ?? '') === capture.selectedGroupId)
+  const ids = images.map(image => image.id).join(',')
+  useEffect(() => {
+    let alive = true
+    for (const id of ids.split(',').filter(Boolean)) {
+      void window.archive.readMemoImage(id).then(url => { if (alive) setUrls(previous => ({ ...previous, [id]: url })) }).catch(() => { if (alive) setError('Una immagine non è disponibile. Aggiungila nuovamente prima di copiare.') })
+    }
+    return () => { alive = false }
+  }, [ids])
+  if (!images.length) return null
+  return <section className="memo-image-gallery" aria-label="Immagini nei Memo"><h3>Immagini · {images.length}</h3>
+    <p>Incolla immagini con Ctrl+V in un’attività o nelle note. I numeri corrispondono ai riferimenti nel testo.</p>
+    {error && <p role="alert">{error}</p>}
+    <div>{images.map(image => <figure key={image.id}>
+      {urls[image.id] ? <img src={urls[image.id]} alt={`IMMAGINE ${image.number}`} /> : <span>Caricamento…</span>}
+      <figcaption>[IMMAGINE {image.number}] <button type="button" aria-label={`Rimuovi IMMAGINE ${image.number}`} onClick={() => capture.removeImage(image.id)}>×</button></figcaption>
+    </figure>)}</div>
+  </section>
 }
 
 import './memo.css'

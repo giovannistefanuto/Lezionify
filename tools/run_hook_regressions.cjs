@@ -27,6 +27,7 @@ const focusPdfOnly = process.argv.includes('--focus-pdf-only')
 const dictionaryOnly = process.argv.includes('--dictionary-only')
 const mathRenderingOnly = process.argv.includes('--math-rendering-only')
 const collectionsOnly = process.argv.includes('--collections-only')
+const memoImagesOnly = process.argv.includes('--memo-images-only')
 const studyGoalsOnly = process.argv.includes('--study-goals-only')
 const productAuditOnly = process.argv.includes('--product-audit-only')
 const december4Only = process.argv.includes('--december4-only')
@@ -36,6 +37,7 @@ const languageShortcutOnly = process.argv.includes('--language-shortcut-only')
 if (screenshotDirectory) mkdirSync(screenshotDirectory, { recursive: true })
 async function run() {
 try {
+  buildSync({ entryPoints: ['./electron/main/memoImages.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: join(directory, 'memo-images.cjs') })
   buildSync({ entryPoints: ['./electron/main/focusScreenshot.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: join(directory, 'focus-screenshot.cjs') })
   buildSync({ entryPoints: ['./electron/main/studyHistory.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: join(directory, 'study-history.cjs') })
   buildSync({ entryPoints: ['./electron/main/collections/service.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: join(directory, 'collections.cjs') })
@@ -78,6 +80,35 @@ try {
       let studySessions = [], studyOperations = new Map();
       const StudyHistory = require(${JSON.stringify(join(directory, 'study-history.cjs'))}).StudyHistory;
       const makeStudyHistory = () => new StudyHistory(studyRoot, { readSessions: async () => structuredClone(studySessions), writeSessions: async value => { studySessions = value; studyFs.writeFileSync(studyPath.join(studyRoot,'sessions.json'), JSON.stringify(value)) }, completionOperation: async lesson => studyOperations.get(lesson) });
+      const memoImages = new (require(${JSON.stringify(join(directory, 'memo-images.cjs'))}).MemoImages)(${JSON.stringify(join(directory, 'memo-fixture'))});
+      const memoPath = require('node:path').join(${JSON.stringify(directory)}, 'memo-fixture', 'scratchpad.json');
+      ipcMain.handle('memo-image-test', async (_, action, ...args) => {
+        if (action === 'put') return memoImages.put(args[0]);
+        if (action === 'read') return memoImages.read(args[0]);
+        if (action === 'save') { require('node:fs').mkdirSync(require('node:path').dirname(memoPath), {recursive:true}); require('node:fs').writeFileSync(memoPath, JSON.stringify(args[0])); return; }
+        if (action === 'load') return require('node:fs').existsSync(memoPath) ? JSON.parse(require('node:fs').readFileSync(memoPath,'utf8')) : {todos:[],notes:'',updatedAt:''};
+        if (action === 'probe-copy') {
+          const { clipboard, ClipboardItem } = require('electron');
+          const before = await Promise.all((await clipboard.read()).map(async entry => new ClipboardItem(Object.fromEntries(await Promise.all(entry.types.map(async type => [type, await entry.getType(type)]))))));
+          // Verify that the snapshot can be restored before placing any fixture in the system clipboard.
+          if (before.length) await clipboard.write(before); else clipboard.clear();
+          try {
+            await memoImages.copy(args[0], args[1], args[2]);
+            const items = await clipboard.read();
+            const types = items.flatMap(item => item.types);
+            const text = await clipboard.readText();
+            const filesItem = items.find(item => item.types.includes('text/uri-list'));
+            const files = filesItem ? await (await filesItem.getType('text/uri-list')).text() : '';
+            await win.webContents.executeJavaScript('window.__memoNativePaste = null; document.querySelector("[data-native-paste]").focus()');
+            win.webContents.paste();
+            await new Promise(resolve => setTimeout(resolve,150));
+            const paste = await win.webContents.executeJavaScript('window.__memoNativePaste');
+            console.log('Memo native paste: ' + JSON.stringify({files:paste?.files?.length ?? 0, text: Boolean(paste?.text)}));
+            return {types,text,files,paste};
+          } finally { if (before.length) await clipboard.write(before); else clipboard.clear(); }
+        }
+        throw new Error('Invalid Memo test action');
+      });
       const screenshotDestination = require('node:path').join(${JSON.stringify(directory)}, 'screenshots');
       require('node:fs').mkdirSync(screenshotDestination, { recursive: true });
       const { FocusScreenshotService } = require(${JSON.stringify(join(directory, 'focus-screenshot.cjs'))});
@@ -221,7 +252,7 @@ try {
         const screenshot = await win.webContents.capturePage();
         require('node:fs').writeFileSync(require('node:path').join(directory, name + '.png'), screenshot.toPNG());
       });
-      win.loadFile(${JSON.stringify(join(directory, 'index.html'))}, process.argv.includes('--resume-collections') ? { query: { collectionsResume: '1' } } : process.argv.includes('--resume-reading') ? { query: { resumeReading: '1' } } : ${JSON.stringify(studyGoalsOnly ? { query: { studyGoalsOnly: '1' } } : productAuditOnly ? { query: { productAuditOnly: '1' } } : december4Only ? { query: { december4Only: '1' } } : november27Only ? { query: { november27Only: '1' } } : youtubeOnly ? { query: { youtubeLocalOnly: '1' } } : november20Only ? { query: { november20Only: '1' } } : collectionsOnly ? { query: { collectionsOnly: '1' } } : sidebarMenuOnly ? { query: { sidebarMenuOnly: '1' } } : october28Only ? { query: { 'october28-only': '1' } } : repetitionOnly ? { query: { 'repetition-only': '1' } } : october22Only ? { query: { 'october22-only': '1' } } : interfacePolishOnly ? { query: { 'interface-polish-only': '1' } } : todayOnly ? { query: { 'today-only': '1' } } : memoLogsExportOnly ? { query: { 'memo-logs-export-only': '1' } } : lectureListOnly ? { query: { 'lecture-list-only': '1' } } : courseRagOnly ? { query: { 'course-rag-only': '1' } } : studyToolsOnly ? { query: { 'study-tools-only': '1' } } : languageShortcutOnly ? { query: { languageShortcutOnly: '1' } } : focusPdfOnly ? { query: { focusPdfOnly: '1' } } : musicOnly ? { query: { musicOnly: '1' } } : mathRenderingOnly ? { query: { mathRenderingOnly: '1' } } : dictionaryOnly ? { query: { dictionaryOnly: '1' } } : studyPauseOnly ? { query: { studyPauseOnly: '1' } } : readingPositionOnly ? { query: { readingPositionOnly: '1' } } : readingRestartOnly ? { query: { readingRestartOnly: '1' } } : {})});
+      win.loadFile(${JSON.stringify(join(directory, 'index.html'))}, process.argv.includes('--resume-collections') ? { query: { collectionsResume: '1' } } : process.argv.includes('--resume-reading') ? { query: { resumeReading: '1' } } : ${JSON.stringify(memoImagesOnly ? { query: { memoImagesOnly: '1' } } : studyGoalsOnly ? { query: { studyGoalsOnly: '1' } } : productAuditOnly ? { query: { productAuditOnly: '1' } } : december4Only ? { query: { december4Only: '1' } } : november27Only ? { query: { november27Only: '1' } } : youtubeOnly ? { query: { youtubeLocalOnly: '1' } } : november20Only ? { query: { november20Only: '1' } } : collectionsOnly ? { query: { collectionsOnly: '1' } } : sidebarMenuOnly ? { query: { sidebarMenuOnly: '1' } } : october28Only ? { query: { 'october28-only': '1' } } : repetitionOnly ? { query: { 'repetition-only': '1' } } : october22Only ? { query: { 'october22-only': '1' } } : interfacePolishOnly ? { query: { 'interface-polish-only': '1' } } : todayOnly ? { query: { 'today-only': '1' } } : memoLogsExportOnly ? { query: { 'memo-logs-export-only': '1' } } : lectureListOnly ? { query: { 'lecture-list-only': '1' } } : courseRagOnly ? { query: { 'course-rag-only': '1' } } : studyToolsOnly ? { query: { 'study-tools-only': '1' } } : languageShortcutOnly ? { query: { languageShortcutOnly: '1' } } : focusPdfOnly ? { query: { focusPdfOnly: '1' } } : musicOnly ? { query: { musicOnly: '1' } } : mathRenderingOnly ? { query: { mathRenderingOnly: '1' } } : dictionaryOnly ? { query: { dictionaryOnly: '1' } } : studyPauseOnly ? { query: { studyPauseOnly: '1' } } : readingPositionOnly ? { query: { readingPositionOnly: '1' } } : readingRestartOnly ? { query: { readingRestartOnly: '1' } } : {})});
     });
     setTimeout(() => { console.error('Hook tests timed out'); app.exit(1) }, ${hookTimeoutMs});
   `
@@ -245,7 +276,7 @@ try {
     process.stderr.write(restarted.stderr || '')
     process.exitCode = restarted.status ?? 1
   }
-  if (result.status === 0 && !studyGoalsOnly && !productAuditOnly && !december4Only && !november27Only && !youtubeOnly && !november20Only && !collectionsOnly && !sidebarMenuOnly && !october28Only && !repetitionOnly && !october22Only && !interfacePolishOnly && !todayOnly && !memoLogsExportOnly && !lectureListOnly && !courseRagOnly && !studyToolsOnly && !focusPdfOnly && !musicOnly && !readingPositionOnly && !studyPauseOnly && !dictionaryOnly && !mathRenderingOnly && !languageShortcutOnly) {
+  if (result.status === 0 && !memoImagesOnly && !studyGoalsOnly && !productAuditOnly && !december4Only && !november27Only && !youtubeOnly && !november20Only && !collectionsOnly && !sidebarMenuOnly && !october28Only && !repetitionOnly && !october22Only && !interfacePolishOnly && !todayOnly && !memoLogsExportOnly && !lectureListOnly && !courseRagOnly && !studyToolsOnly && !focusPdfOnly && !musicOnly && !readingPositionOnly && !studyPauseOnly && !dictionaryOnly && !mathRenderingOnly && !languageShortcutOnly) {
     const restarted = spawnSync(require('electron'), [join(directory, 'main.cjs'), '--resume-reading'], { env, encoding: 'utf8', windowsHide: true, timeout: 190000 })
     process.stdout.write(restarted.stdout || '')
     process.stderr.write(restarted.stderr || '')

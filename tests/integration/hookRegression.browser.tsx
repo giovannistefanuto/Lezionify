@@ -1,3 +1,4 @@
+import { runMemoImagesScenarios } from './memoImagesScenarios.browser'
 import { runStudyGoalsScenarios } from './studyGoalsScenarios.browser'
 import { runProductAuditScenarios } from './productAuditScenarios.browser'
 import { runDecember4Scenarios } from './december4Scenarios.browser'
@@ -386,6 +387,12 @@ async function runFinalLectureScenario() {
 }
 
 async function run() {
+  if (new URLSearchParams(location.search).has('memoImagesOnly')) {
+    await runMemoImagesScenarios(root, api)
+    await runOctober22Scenarios(root, api)
+    require('electron').ipcRenderer.send('done', 'PASS: Memo image paste, persistence, native clipboard files/text and Focus Lock remainder')
+    return
+  }
   if (new URLSearchParams(location.search).has('studyGoalsOnly')) {
     await runStudyGoalsScenarios(root, api)
     require('electron').ipcRenderer.send('done', 'PASS: offline layout, translator top layer, study goals and completion')
@@ -2065,6 +2072,7 @@ flowchart TD
   await runNovember27Scenarios(root, api)
   await runDecember1Scenarios(root, api)
   await runDecember4Scenarios(root, api)
+  await runMemoImagesScenarios(root, api)
   await runStudyGoalsScenarios(root, api)
   await runProductAuditScenarios(root, api)
   await runNovember20Scenarios(root, api)

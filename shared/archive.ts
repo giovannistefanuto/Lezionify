@@ -531,11 +531,23 @@ export interface ScratchpadTodoItem {
 }
 
 export interface ScratchpadData {
+  images?: MemoImage[]
+  nextImageNumber?: number
   groups?: ScratchpadGroup[]
   selectedGroupId?: string
   todos: ScratchpadTodoItem[]
   notes: string
   updatedAt: string
+}
+
+export interface MemoImage {
+  id: string
+  number: number
+  groupId?: string
+  todoId?: string
+  width: number
+  height: number
+  byteSize: number
 }
 
 export type ReminderKind = 'timer' | 'alarm'
@@ -795,6 +807,9 @@ export interface ArchiveApi extends StudyHistoryApi, CourseRagApi, RepetitionApi
   deleteUsbRecorderFiles: (filePaths: string[]) => Promise<UsbDeleteFilesResult>
   getSessionNotes: () => Promise<ScratchpadData>
   saveSessionNotes: (data: ScratchpadData) => Promise<void>
+  putMemoImage: (data: string) => Promise<{ id: string; width: number; height: number; byteSize: number }>
+  readMemoImage: (id: string) => Promise<string>
+  copyMemo: (groupId?: string, mode?: 'all' | 'text' | 'images') => Promise<number>
   getScratchpad: () => Promise<ScratchpadData>
   saveScratchpad: (data: ScratchpadData) => Promise<void>
   getReminders: () => Promise<Reminder[]>

@@ -2,6 +2,15 @@
 
 ## Stato attuale
 
+Windows 0.23.0 in preparazione: `MemoImages` archivia PNG locali e prepara clipboard
+con Memo.txt e file numerati; `useQuickCapture` e `QuickCaptureOverlay` gestiscono
+incolla, riferimenti, miniature e copia per gruppo. I contratti Memo estesi
+restano in `shared/archive.ts`; `shared/quickCapture.ts` possiede il testo comune
+per copia renderer/main. `useStudyEstimate.remaining` conserva l’ultima stima
+valida per il nuovo riquadro di `FocusLockModal`. Prove e limiti in
+[Memo immagini e Focus Lock](docs/quality/memo-immagini-focus-lock-2026-12-14.md).
+
+
 Windows 0.22.0 pubblicata e verificata il 14 dicembre (D-0702–D-0705),
 commit dei binari `5621651c3423e5eebe49425cdb64fd5e68d3f791`: `ExternalStudy` separa Timer e Aggiungi minuti,
 `overlayHost` ospita traduttore e impostazioni nel top layer nativo. `StudyGoalControl`

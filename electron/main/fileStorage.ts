@@ -416,6 +416,8 @@ export class FileStorageService {
       const raw = await readRecoverable(session ? path.join(this.rootDirectory, 'session-notes.json') : this.scratchpadPath)
       const parsed = JSON.parse(raw)
       return {
+        ...(parsed?.images !== undefined ? { images: parsed.images } : {}),
+        ...(parsed?.nextImageNumber !== undefined ? { nextImageNumber: parsed.nextImageNumber } : {}),
         ...(parsed?.groups !== undefined ? { groups: parsed.groups } : {}),
         ...(parsed?.selectedGroupId !== undefined ? { selectedGroupId: parsed.selectedGroupId } : {}),
         todos: Array.isArray(parsed?.todos) ? parsed.todos : [],

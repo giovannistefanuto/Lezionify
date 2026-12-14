@@ -1,6 +1,8 @@
+import { copyCapture } from '../utils/quickCapture'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { registerUpdatePreparation } from '../utils/updatePreparation'
 import type {
+  MemoImage,
   ScratchpadData,
   ScratchpadTodoItem,
   ScratchpadGroup
@@ -10,6 +12,8 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
   const [isOpen, setIsOpen] = useState(false)
   const [todos, setTodos] = useState<ScratchpadTodoItem[]>([])
   const [notes, setNotes] = useState('')
+  const [images, setImages] = useState<MemoImage[]>([])
+  const imageQueue = useRef<Promise<void>>(Promise.resolve())
   const [groups, setGroups] = useState<ScratchpadGroup[]>([])
   const [selectedGroupId, setSelectedGroupId] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +46,7 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
             latestDataRef.current = loaded
             setGroups(loaded.groups ?? [])
             setSelectedGroupId(loaded.selectedGroupId ?? '')
+            setImages(loaded.images ?? [])
             setTodos(loaded.todos)
             setNotes(loaded.notes)
             setIsLoaded(true)
@@ -97,6 +102,7 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
 
   // Trigger di salvataggio debouncato (300ms)
   useEffect(() => registerUpdatePreparation(async () => {
+    await imageQueue.current
     await flushSave()
     await saveQueueRef.current
     if (revisionRef.current > persistedRevisionRef.current) throw new Error('Memo non salvato')
@@ -126,7 +132,13 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
         notes: nextNotes,
         updatedAt: new Date().toISOString()
       }
+      snapshot.images = snapshot.images?.map(image => {
+        const todo = nextTodos.find(todo => todo.id === image.todoId)
+        const groupId = todo ? todo.groupId : image.groupId
+        return { ...image, todoId: todo?.id, groupId: snapshot.groups?.some(group => group.id === groupId) ? groupId : undefined }
+      })
       latestDataRef.current = snapshot
+      setImages(snapshot.images ?? [])
       revisionRef.current += 1
       setGroups(snapshot.groups ?? [])
       setSelectedGroupId(snapshot.selectedGroupId ?? '')
@@ -295,6 +307,63 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
     [updateData]
   )
 
+  const attachImages = useCallback((files: File[], groupId: string, todoId?: string, text?: string, start?: number, end?: number) => {
+    const operation = imageQueue.current.then(async () => {
+      if (!isLoaded || scope !== 'memo') throw new Error('Attendi il caricamento dei Memo.')
+      if ((latestDataRef.current.images?.length ?? 0) + files.length > 200) throw new Error('Massimo 200 immagini nei Memo.')
+      if (files.some(file => !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 10_000_000)) throw new Error('Usa immagini PNG, JPEG o WebP fino a 10 MB.')
+      const added: MemoImage[] = []
+      for (const file of files) {
+        const data = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onerror = () => reject(new Error('Immagine non leggibile.')); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(file) })
+        const image = await window.archive.putMemoImage(data)
+        const number = Math.max(latestDataRef.current.nextImageNumber ?? 1, ...((latestDataRef.current.images ?? []).map(image => image.number + 1))) + added.length
+        added.push({ ...image, number, groupId: groupId || undefined, todoId })
+      }
+      const current = latestDataRef.current
+      if (groupId && !current.groups?.some(group => group.id === groupId)) throw new Error('Il gruppo non esiste più. Incolla nuovamente nel gruppo desiderato.')
+      const todo = todoId ? current.todos.find(todo => todo.id === todoId) : undefined
+      if (todoId && !todo) throw new Error('L’attività è stata eliminata. Incolla nuovamente l’immagine.')
+      const source = todo?.text ?? (text !== undefined ? text : groupId ? current.groups?.find(group => group.id === groupId)?.notes ?? '' : current.notes)
+      const marker = added.map(image => `[IMMAGINE ${image.number}]`).join(' ')
+      const next = start !== undefined && text === source ? source.slice(0,start) + marker + source.slice(end ?? start) : [source, marker].filter(Boolean).join(' ')
+      if (next.length > (todo || text !== undefined ? 10000 : 1000000)) throw new Error('Testo troppo lungo per inserire il riferimento immagine.')
+      let todos = current.todos
+      let notes = current.notes
+      let groups = current.groups
+      if (todo) todos = todos.map(item => item.id === todoId ? { ...item, text: next } : item)
+      else if (text !== undefined) {
+        const id = crypto.randomUUID()
+        todos = [...todos, { id, text: next, completed: false, createdAt: new Date().toISOString(), groupId: groupId || undefined }]
+        added.forEach(image => { image.todoId = id })
+      } else if (groupId) groups = groups?.map(group => group.id === groupId ? { ...group, notes: next } : group)
+      else notes = next
+      updateData(todos, notes, { groups, images: [...(current.images ?? []), ...added], nextImageNumber: Math.max(...added.map(image => image.number)) + 1 })
+      await flushSave()
+    }).catch(error => { setError(error instanceof Error ? error.message : 'Immagine non salvata. Riprova.'); throw error })
+    imageQueue.current = operation.catch(() => {})
+    return operation
+  }, [isLoaded, scope, updateData, flushSave])
+
+  const removeImage = useCallback((id: string) => {
+    const data = latestDataRef.current, image = data.images?.find(image => image.id === id)
+    if (!image) return
+    const marker = `[IMMAGINE ${image.number}]`
+    updateData(data.todos.map(todo => ({ ...todo, text: todo.text.replaceAll(marker, '') })), data.notes.replaceAll(marker, ''), {
+      images: data.images?.filter(image => image.id !== id), groups: data.groups?.map(group => ({ ...group, notes: group.notes.replaceAll(marker, '') }))
+    })
+  }, [updateData])
+
+  const copyMemo = useCallback(async (groupId?: string, mode: 'all' | 'text' | 'images' = 'all') => {
+    await imageQueue.current
+    await flushSave()
+    if (revisionRef.current > persistedRevisionRef.current) throw new Error('Salva i Memo prima di copiarli.')
+    if (!window.archive.copyMemo) {
+      if ((latestDataRef.current.images?.length ?? 0) > 0) throw new Error('Copia immagini non disponibile.')
+      await navigator.clipboard.writeText(copyCapture(latestDataRef.current, groupId)); return 0
+    }
+    return window.archive.copyMemo(groupId, mode)
+  }, [flushSave])
+
   const selectGroup = useCallback(
     (id: string) => {
       updateData(latestDataRef.current.todos, latestDataRef.current.notes, {
@@ -407,6 +476,7 @@ export function useQuickCapture(scope: 'memo' | 'session' = 'memo') {
   }, [isOpen, groups, selectGroup])
 
   return {
+    scope, images, attachImages, removeImage, copyMemo,
     isOpen,
     groups,
     selectedGroupId,

@@ -955,6 +955,9 @@ export function LectureDrawer({
           </FocusWorkspace>
 
           <FocusLockModal
+            remainingSeconds={studyEstimate.remaining?.seconds}
+            remainingProvisional={studyEstimate.remaining?.provisional}
+            estimateEnabled={studyEstimate.preference}
             inactivity={inactivityPrompt}
             onStudyWithoutInput={studyWithoutInput}
             show={showFocusLock}

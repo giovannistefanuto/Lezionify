@@ -10615,3 +10615,7 @@ body:has(.app-shell > .sidebar.is-collapsed) :is(.home-pause-backdrop, .settings
 .course-assign-footer { position: sticky; bottom: 0; background: var(--bg-surface); padding: .75rem 0; z-index: 1; }
 .sidebar-collections-access { margin-top: .7rem; border-top: 1px solid var(--border-card); padding-top: .5rem; }
 .repetition-reference select { max-width: 100%; min-width: 0; }
+
+.focus-lock-remaining { display: grid; gap: 5px; text-align: center; padding: 12px 16px; border: 1px solid #285240; background: #12392c; color: #d1fae5; border-radius: 12px; margin-block: 12px; }
+.focus-lock-remaining strong { font-size: 1.15rem; color: #6ee7b7; }
+.focus-lock-remaining small { color: #a7c7b7; font-size: .78rem; }

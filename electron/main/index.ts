@@ -702,6 +702,9 @@ function registerIpcHandlers(): void {
   )
   handle('archive:get-session-notes', () => archive.getScratchpad(true))
   handle('archive:save-session-notes', (_event, data: unknown) => archive.saveScratchpad(data, true))
+  handle('archive:put-memo-image', (_event, data: unknown) => archive.memoImages.put(data))
+  handle('archive:read-memo-image', (_event, id: string) => archive.memoImages.read(id))
+  handle('archive:copy-memo', async (_event, groupId?: string, mode?: 'all' | 'text' | 'images') => archive.memoImages.copy(await archive.getScratchpad(), groupId, mode))
   handle('archive:get-scratchpad', () => archive.getScratchpad())
   handle('archive:save-scratchpad', (_event, data: unknown) =>
     archive.saveScratchpad(data)

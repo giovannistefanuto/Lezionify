@@ -173,6 +173,18 @@ export function validateScratchpad(value: unknown): asserts value is ScratchpadD
   }
   if (value.selectedGroupId !== undefined && value.selectedGroupId !== '' && value.selectedGroupId !== 'all' &&
     !ids.has(value.selectedGroupId as string)) throw new Error('Gruppo selezionato non valido.')
+  if (value.nextImageNumber !== undefined && (!Number.isSafeInteger(value.nextImageNumber) || (value.nextImageNumber as number) < 1)) throw new Error('Numerazione immagini Memo non valida.')
+  const images = value.images ?? []
+  if (!Array.isArray(images) || images.length > 200) throw new Error('Massimo 200 immagini nei Memo.')
+  const imageIds = new Set<string>(), imageNumbers = new Set<number>()
+  for (const image of images) {
+    if (!isRecord(image) || typeof image.id !== 'string' || !/^[a-f0-9-]{36}$/.test(image.id) || imageIds.has(image.id) || !Number.isSafeInteger(image.number) || (image.number as number) < 1 || imageNumbers.has(image.number as number) ||
+      (image.groupId !== undefined && image.groupId !== '' && !ids.has(image.groupId as string)) ||
+      (image.todoId !== undefined && !value.todos.some((todo: {id: string}) => todo.id === image.todoId)) ||
+      !Number.isInteger(image.width) || !Number.isInteger(image.height) || (image.width as number) < 1 || (image.height as number) < 1 || (image.width as number) * (image.height as number) > 20_000_000 ||
+      !Number.isInteger(image.byteSize) || (image.byteSize as number) < 1 || (image.byteSize as number) > 10_000_000) throw new Error('Immagine Memo non valida.')
+    imageIds.add(image.id); imageNumbers.add(image.number as number)
+  }
   for (const todo of value.todos) {
     if (
       !isRecord(todo) ||

@@ -88,6 +88,7 @@ export function useStudyEstimate({
 }) {
   const [preference, setPreference] = useState(isStudyEstimateEnabled)
   const [label, setLabel] = useState<string | null>(null)
+  const [remaining, setRemaining] = useState<{lectureId: string; language: string; source: string; seconds: number; provisional: boolean} | null>(null)
   const [uncertainty, setUncertainty] = useState<string | null>(null)
   const [historyError, setHistoryError] = useState<string | null>(null)
   const recalculateRef = useRef<() => void>(() => {})
@@ -124,6 +125,7 @@ export function useStudyEstimate({
   }, [])
   useEffect(() => {
     setLabel(null)
+    setRemaining(null)
     setUncertainty(null)
     const client = getStudyHistoryClient(lectureId)
     client?.setSource(`${fingerprint}:${englishFingerprint}`, collecting && enabled && preference)
@@ -190,6 +192,7 @@ export function useStudyEstimate({
       history.length = 0
       lastDisplay = 0
       setLabel(null)
+      setRemaining(null)
       setUncertainty(null)
       persist()
     }
@@ -233,6 +236,7 @@ export function useStudyEstimate({
       const paragraphLabel = activity === 'reading' || activity === 'qna' ? paragraphs.tick(root, delta, activity, activity === 'qna' ? anchorRef.current : '') : null
       const prediction = paragraphs.prediction()
       if (prediction && paragraphLabel) {
+        setRemaining({ lectureId, language, source: `${fingerprint}:${englishFingerprint}`, seconds: prediction.remaining, provisional: prediction.provisional })
         uncertaintyFor(prediction.remaining, prediction.position, 'paragraph-v2')
       }
       if (paragraphLabel) { setLabel(paragraphLabel); lastDisplay = now }
@@ -253,6 +257,7 @@ export function useStudyEstimate({
           Math.floor(history.length / 2)
         ]
         setLabel(studyEstimateLabel(median))
+        setRemaining({ lectureId, language, source: `${fingerprint}:${englishFingerprint}`, seconds: median * 60, provisional: true })
         const position = visibleRange ? visibleRange.start / STUDY_BINS : 0
         uncertaintyFor(median * 60, position, 'viewport-v2')
         lastDisplay = now
@@ -292,6 +297,7 @@ export function useStudyEstimate({
     managedActivity
   ])
   return {
+    remaining: preference && enabled && remaining?.lectureId === lectureId && remaining.language === language && remaining.source === `${fingerprint}:${englishFingerprint}` ? remaining : null,
     label: enabled && !paused && preference ? label : null,
     uncertainty,
     historyError,

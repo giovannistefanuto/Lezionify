@@ -9,6 +9,9 @@ function formatStudyTime(seconds: number): string {
 }
 
 interface FocusLockModalProps {
+  remainingSeconds?: number | null
+  remainingProvisional?: boolean
+  estimateEnabled?: boolean
   inactivity?: boolean
   onStudyWithoutInput?: () => void
   show: boolean
@@ -21,6 +24,9 @@ interface FocusLockModalProps {
 }
 
 export function FocusLockModal({
+  remainingSeconds = null,
+  remainingProvisional = false,
+  estimateEnabled = true,
   inactivity = false,
   onStudyWithoutInput,
   show,
@@ -104,6 +110,14 @@ export function FocusLockModal({
         <div className="focus-lock-study-times">
           <div><span>Totale della lezione</span><strong>{lectureTotalSeconds === null ? 'Non disponibile' : formatStudyTime(lectureTotalSeconds)}</strong></div>
           <div><span>Sessione attuale</span><strong>{formatStudyTime(sessionSeconds)}</strong></div>
+        </div>
+
+        <div className="focus-lock-remaining" role="status">
+          {remainingSeconds !== null && Number.isFinite(remainingSeconds) && remainingSeconds >= 0 ? <>
+            <span>Alla fine della lezione</span>
+            <strong>{remainingSeconds < 60 ? 'Ti manca meno di 1 minuto' : `Ti mancano circa ${formatStudyTime(Math.ceil(remainingSeconds / 60) * 60)}`}</strong>
+            <small>{remainingProvisional ? 'Stima provvisoria dal tuo ritmo di studio.' : 'Stima dal tuo ritmo di studio, ferma al punto lasciato.'}</small>
+          </> : <span>{estimateEnabled ? 'Tempo restante ancora in calibrazione: continua a studiare per affinare la stima.' : 'Stima del tempo restante disattivata nelle Impostazioni.'}</span>}
         </div>
 
         <p className="focus-lock-subtext">

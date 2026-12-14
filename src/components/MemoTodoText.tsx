@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, useEffect } from 'react'
 import { MemoActivityPreview } from './MemoActivityPreview'
 
 export function MemoTodoText({
@@ -12,6 +12,7 @@ export function MemoTodoText({
   const textId = useId()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(text)
+  useEffect(() => setDraft(text), [text])
   const cancelled = useRef(false)
   const start = () => {
     cancelled.current = false

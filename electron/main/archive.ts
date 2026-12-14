@@ -1,3 +1,4 @@
+import { MemoImages } from './memoImages'
 import { brokenFormulas, repairMathDocument } from './ai/mathRepair'
 import { ExternalStudyTimer } from './externalStudy'
 import { prepareTranslation } from './ai/translationIntegrity'
@@ -175,6 +176,7 @@ export class ArchiveService {
   public readonly repetition: RepetitionService
   private readonly wordCountCache = new Map<string, { signature: string; words: number }>()
   private readonly rootDirectory: string
+  readonly memoImages: MemoImages
   readonly qnaImages: QnaImageStore
   private readonly storage: FileStorageService
   readonly studyHistory: StudyHistory
@@ -240,6 +242,7 @@ export class ArchiveService {
         await this.saveMarkdown(id, content, { expected, preserveEnglish: true })
       }
     })
+    this.memoImages = new MemoImages(this.rootDirectory)
     this.qnaImages = new QnaImageStore(this.rootDirectory, bytes => nativeImage.createFromBuffer(bytes).getSize())
     this.videoImporter = new VideoImporter(this.rootDirectory)
     this.repository = new LibraryRepository(this.rootDirectory)
