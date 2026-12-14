@@ -34,6 +34,10 @@ export function StudyEstimateSettings() {
         Tempo per paragrafo, residuo e totale dal ritmo osservato localmente.
         I primi campioni danno una stima provvisoria; numeri e formule ricevono
         un peso diverso solo se migliorano il confronto su lezioni separate.
+        Le parole ricorrenti possono aggiungere un correttivo locale massimo
+        del 15% alla stima esistente, solo dopo almeno 40 paragrafi in 5 lezioni
+        e un miglioramento verificato su lezioni escluse dall’apprendimento.
+        Si conservano identificatori locali delle parole, senza il testo dei paragrafi.
         Non misura la comprensione. Le scorse rapide non sono campioni validi.
         Il Q&amp;A contribuisce al tempo del blocco di riferimento; Memo,
         traduttore, pause e altre finestre sono esclusi. Il margine statistico

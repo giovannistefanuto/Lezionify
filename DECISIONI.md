@@ -7724,3 +7724,36 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Aggiornamento disponibile via updater Windows; installazione automatica sul PC locale non eseguita perche pubblicazione conclusa alle 12:40 (prima della soglia 13:00 indicata dall utente).
 - **Follow-up:** Aggiornare l app locale tramite Aggiorna ora o su richiesta esplicita.
 - **File coinvolti:** DECISIONI.md, docs/releases/0.21.0.md, package.json, package-lock.json, electron-builder.yml
+
+## D-0702 — Offline a viste separate, riduzione primaria e traduttore nel top layer
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** offline-ux
+- **Decisione:** Separare Timer e Aggiungi minuti conservando la bozza; promuovere Riduci e continua sopra la chiusura; ospitare traduttore e impostazioni nel dialogo modale nativo; promuovere Focus e raccogliere gli strumenti secondari nell anteprima.
+- **Motivazione:** Eliminare il secondo riquadro tagliato e lo scroll involontario, favorire la riduzione del timer e rendere utilizzabile Ctrl+T nella modalita Offline, come concordato con l utente.
+- **Impatto:** Nessuna dipendenza o modifica al backend del timer; layout verificato a 1440, 768 e 390 pixel e regressioni Electron dedicate.
+- **Follow-up:** Gate completo e release Windows 0.22.0.
+- **File coinvolti:** src/components/ExternalStudy.tsx, src/components/externalStudy.css, src/components/DictionaryOverlay.tsx, src/components/SettingsModal.tsx, src/utils/overlayHost.ts, src/components/LectureDrawer.tsx
+
+## D-0703 — Obiettivo giornaliero nella dispensa con storico locale
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** studio-obiettivi
+- **Decisione:** Aggiungere un traguardo per lezione e giorno condiviso fra anteprima e Focus, ancorato al paragrafo per quantita di parole e sezione; offrire paragrafo, meta, fine e 25 o 50 per cento del residuo; completamento manuale annullabile oppure dopo 30 secondi continui accreditati con riga sopra viewport, storico ultimi 500 esclusi i sostituiti dal rapporto, ripresa giornaliera esplicita e riposizionamento se fonte o lingua non allineabili.
+- **Motivazione:** Consentire di scegliere un impegno di studio realistico e riconoscibile e registrare quante volte viene raggiunto senza confonderlo con comprensione o completamento della lezione.
+- **Impatto:** Persistenza locale nel profilo app; nessuna modifica delle fonti. Riga e spazio finale esclusi dagli ancoraggi della posizione di lettura. Test unitari e React/Electron su persistenza, sostituzione, annullamento, pausa, fine dispensa e cambio lingua.
+- **Follow-up:** Verificare gate completo e distribuire 0.22.0; upgrade e accessibilita NVDA restano limiti dichiarati.
+- **File coinvolti:** src/components/StudyGoalControl.tsx, src/components/studyGoal.css, src/utils/studyGoal.ts, src/hooks/useReadingPosition.ts, tests/unit/studyGoalsAndLexical.test.ts, tests/integration/studyGoalsScenarios.browser.tsx
+
+## D-0704 — Correttivo lessicale locale subordinato alla stima esistente
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** stime-studio
+- **Decisione:** Mantenere invariata la base del modello esistente e aggiungere un moltiplicatore lessicale fra 0.85 e 1.15 solo con almeno 40 campioni da 5 lezioni e riduzione errore di almeno 5 per cento in validazione leave-one-lesson-out; lingue e revisioni della stessa lezione restano nello stesso gruppo. Usare identificatori hash locali delle parole ricorrenti senza lista prestabilita, con pesi ridotti e nessuna chiamata AI.
+- **Motivazione:** Applicare la conferma esplicita dell utente: le parole devono essere solo un aiuto alla stima attuale, con effetto limitato e sostenuto dai dati, senza sostituire ritmo, lunghezza o fattori esistenti.
+- **Impatto:** Campioni precedenti compatibili; nuovi campioni arricchiti localmente, massimo 96 identificatori per paragrafo, 128 candidati e 4 effetti per previsione. Nessun testo persistito o inviato e nessuna nuova dipendenza; gli hash non garantiscono anonimizzazione.
+- **Follow-up:** Gate completo e release 0.22.0; la calibrazione personale richiede nuove osservazioni reali.
+- **File coinvolti:** src/utils/paragraphEstimate.ts, src/utils/paragraphObservation.ts, src/components/StudyEstimateSettings.tsx, tests/unit/studyGoalsAndLexical.test.ts, docs/releases/0.22.0.md

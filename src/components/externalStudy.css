@@ -4,13 +4,13 @@
   z-index: 110;
   background: var(--bg-content);
   color: var(--text-main);
-  padding: clamp(20px, 4vw, 60px);
+  padding: clamp(16px, 3vw, 36px);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  overflow: auto;
+  overflow: hidden;
 }
-.external-study-focus header {
+.external-study-focus > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -22,7 +22,8 @@
   margin: auto;
   text-align: center;
   max-width: 640px;
-  padding-block: 35px;
+  padding-block: 16px;
+  width: 100%;
 }
 .external-study-window-actions {
   display: flex;
@@ -50,7 +51,7 @@
 }
 .external-study-center small {
   display: block;
-  margin-top: 40px;
+  margin-top: 20px;
   line-height: 1.8;
   color: var(--text-muted);
 }
@@ -61,7 +62,9 @@
   margin-top: 20px;
   flex-wrap: wrap;
 }
-.external-study-focus :is(button, select),
+.external-study-focus > header :is(button, select),
+.external-study-tabs button,
+.external-study-body :is(button, select),
 .external-study-mini button {
   font: inherit;
   padding: 10px 18px;
@@ -121,7 +124,7 @@
 }
 
 .external-study-manual-card {
-  margin-top: 32px;
+  margin: 20px auto;
   padding: 20px 22px;
   border-radius: 14px;
   border: 1px solid var(--border-card);
@@ -129,6 +132,20 @@
   text-align: left;
   width: 100%;
   box-sizing: border-box;
+  max-width: 560px;
+}
+
+.external-study-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.external-study-tabs { display: flex; justify-content: center; gap: 4px; padding: 18px 0 8px; flex-shrink: 0; }
+.external-study-tabs button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.external-study-focus .external-study-reduce, .external-study-body .session-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 700; }
+.external-study-window-actions button[aria-label] { border-color: transparent; background: transparent; color: var(--text-muted); }
+.external-study-body [hidden] { display: none; }
+@media (max-width: 680px) {
+  .external-study-focus > header { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .external-study-window-actions { width: 100%; justify-content: flex-end; gap: 4px; }
+  .external-study-focus .external-study-window-actions button { padding: 9px 10px; }
+  .external-study-clock { font-size: clamp(48px, 14vw, 80px); }
 }
 
 .external-study-manual-card h2 {

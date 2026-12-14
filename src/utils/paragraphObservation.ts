@@ -18,7 +18,7 @@ export function observeParagraphs(documentId: string, language: string) {
   let lastReadingKey: string | null = null
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    if (Array.isArray(saved)) samples = saved.slice(-300).filter(item => item && typeof item.document === 'string' && typeof item.day === 'string').map(item => ({ document: item.document, day: item.day, words: item.words, numbers: item.numbers, formulas: item.formulas, seconds: item.seconds, boldWords: item.boldWords, position: item.position, note: item.note, key: item.key }))
+    if (Array.isArray(saved)) samples = saved.slice(-300).filter(item => item && typeof item.document === 'string' && typeof item.day === 'string').map(item => ({ document: item.document, day: item.day, words: item.words, numbers: item.numbers, formulas: item.formulas, seconds: item.seconds, boldWords: item.boldWords, position: item.position, note: item.note, key: item.key, tokens: Array.isArray(item.tokens) ? item.tokens.filter((token: unknown) => typeof token === 'string' && /^[a-f0-9]{8}$/.test(token)).slice(0, 96) : undefined }))
   } catch { /* Optional. */ }
   const progressKey = `lezionify.paragraph-progress.v1:${documentId}:${language}`
   try {
@@ -62,7 +62,7 @@ export function observeParagraphs(documentId: string, language: string) {
           const bounds = node.getBoundingClientRect()
           const start = Math.max(0, Math.min(1, (top - bounds.top) / Math.max(1, bounds.height)))
           const end = Math.max(0, Math.min(1, (bottom - bounds.top) / Math.max(1, bounds.height)))
-          return { node, key: `${index}:${cached.fingerprint}`, bounds, start, end, features: { words: cached.words, numbers: cached.numbers, formulas: cached.formulas, boldWords: cached.boldWords, note: cached.note, position: Math.max(0, Math.min(1, (bounds.top - (documentBounds?.top ?? bounds.top)) / Math.max(1, documentBounds?.height ?? 1))) } }
+          return { node, key: `${index}:${cached.fingerprint}`, bounds, start, end, features: { words: cached.words, numbers: cached.numbers, formulas: cached.formulas, boldWords: cached.boldWords, tokens: cached.tokens, note: cached.note, position: Math.max(0, Math.min(1, (bounds.top - (documentBounds?.top ?? bounds.top)) / Math.max(1, documentBounds?.height ?? 1))) } }
         }).filter(item => item.bounds.height > 0 && item.features.words >= 8)
       const visible = blocks.filter(item => item.end > item.start)
       if (mode === 'reading' && visible[0]) lastReadingKey = visible[0].key

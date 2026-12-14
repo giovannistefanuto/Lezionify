@@ -14,6 +14,7 @@ import { SpotifyPanel } from './SpotifyPanel'
 import { OfflineTranslationSettings } from './OfflineTranslationSettings'
 import { YoutubeLibrary } from './YoutubeLibrary'
 import type { ToolSettingsSection } from './ToolSettingsContext'
+import { overlayHost } from '../utils/overlayHost'
 
 export const AVAILABLE_MODELS: {
   value: GeminiModel
@@ -497,6 +498,6 @@ export function SettingsModal({
           </div>
         </div>
       </div>
-    </div>, document.fullscreenElement ?? document.body
+    </div>, overlayHost()
   )
 }

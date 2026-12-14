@@ -166,6 +166,11 @@ export async function runProductAuditScenarios(root: Root, api: any) {
     const toolbar = document.querySelector<HTMLElement>('.markdown-card .card-actions')!
     check(toolbar.scrollWidth <= toolbar.clientWidth + 1, 'C03: toolbar senza overflow a 900px')
     await ipc.invoke('capture-video-import', 'audit-drawer-900')
+    scroller().scrollTop = 0
+    await wait()
+    check(document.querySelector('.markdown-card .lecture-preview-focus'), 'Focus deve avere un comando primario nell anteprima')
+    check(document.querySelector('.lecture-preview-tools summary')?.textContent === 'Strumenti', 'Strumenti secondari raggruppati')
+    await ipc.invoke('capture-video-import', 'audit-drawer-toolbar-900')
     await render(null)
     const exams: CalendarExam[] = [
       { id: 'first', date: '2027-01-06', code: 'A', course: 'Primo esame', label: 'Scritto', status: 'chosen' },

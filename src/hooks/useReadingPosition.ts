@@ -14,7 +14,7 @@ export function useReadingPosition(rootRef: RefObject<HTMLDivElement | null>, ke
     let restoredScroll: { element: HTMLElement; top: number } | null = null
     const fallback = fallbackRef?.current
     const scrollRoot = () => fallback && root.scrollHeight <= root.clientHeight + 1 ? fallback : root
-    const blocks = () => Array.from(body.children) as HTMLElement[]
+    const blocks = () => Array.from(body.children).filter(node => !node.matches('[data-study-goal-marker]')) as HTMLElement[]
     const restore = () => {
       if (!root.clientHeight || !root.clientWidth) return
       const scroller = scrollRoot()
@@ -56,7 +56,10 @@ export function useReadingPosition(rootRef: RefObject<HTMLDivElement | null>, ke
     observer.observe(body)
     if (fallback) observer.observe(fallback)
     // Mermaid renders later; update geometry without changing the saved block.
-    const mutations = new MutationObserver(restore)
+    const mutations = new MutationObserver(records => {
+      if (records.some(record => !(record.target instanceof Element && record.target.closest('[data-study-goal-marker]')) &&
+        [...record.addedNodes, ...record.removedNodes].some(node => !(node instanceof Element && node.matches('[data-study-goal-marker]'))))) restore()
+    })
     mutations.observe(body, { childList: true, subtree: true })
     return () => {
       root.removeEventListener('scroll', track)

@@ -8,6 +8,7 @@ import { useStudyEstimate } from '../hooks/useStudyEstimate'
 import { useIpadAnticipation } from '../hooks/useIpadAnticipation'
 import { IpadExportNotice } from './IpadExportSettings'
 import { StudyEstimateDetails } from './StudyEstimateDetails'
+import { StudyGoalControl } from './StudyGoalControl'
 import { getStudyHistoryClient } from '../utils/studyHistoryClient'
 import { completeStudyForecast } from '../utils/studyForecast'
 import { contentFingerprint } from '../utils/readingPosition'
@@ -758,6 +759,8 @@ export function LectureDrawer({
               </span>
             </div>
             <div className="focus-toolbar-right">
+              <StudyGoalControl key={`goal:${selectedLecture.id}`} lectureId={selectedLecture.id} language={effectiveLanguage}
+                markdown={currentMarkdown ?? ''} rootRef={contentRef} focus active={!trackingPaused && !showFocusLock && !pauseTimerActive && !isLoadingContent && !isReturningToList} />
               {studyEstimate.historyError && <button type="button" className="secondary-button small"
                 title={studyEstimate.historyError}
                 onClick={() => { void getStudyHistoryClient(selectedLecture.id)?.flush().catch(() => {}) }}>
@@ -1083,7 +1086,7 @@ export function LectureDrawer({
           <div className="drawer-floating-focus">
             <button
               type="button"
-              className="secondary-button small print-btn"
+              className="primary-button lecture-preview-focus"
               onClick={enterFocusMode}
               title="Modalità studio immersiva"
             >
@@ -1148,12 +1151,22 @@ export function LectureDrawer({
                       ))}
                     {markdownText && (
                       <>
+                        <button
+                          className="primary-button lecture-preview-focus"
+                          onClick={enterFocusMode}
+                          title="Modalità studio immersiva"
+                        >
+                          ⛶ Focus Mode
+                        </button>
+                        <StudyGoalControl key={`goal:${selectedLecture.id}`} lectureId={selectedLecture.id} language={effectiveLanguage}
+                          markdown={currentMarkdown ?? ''} rootRef={detailBodyRef} focus={false} active={false} />
                         {renderLanguageToggle()}
                         {studyEstimate.preference && <StudyEstimateDetails label={studyPreview} uncertainty={null} paused={false}
                           readOnly onRecalculate={() => {}} />}
                         {highlightError && <small role="alert">{highlightError}</small>}
                         <SectionRegenerator key={selectedLecture.id} lectureId={selectedLecture.id} markdown={markdownText} english={effectiveLanguage === 'en'} disabled={isGenerating || isTranscribing || isTranslating} hideTrigger openRequestToken={sectionRegeneratorToken} />
 
+                        <details className="lecture-preview-tools"><summary>Strumenti</summary><div>
                         <button
                           className={`highlighter-toolbar-btn ${isHighlightMode ? 'active' : ''}`}
                           onMouseDown={(e) => e.preventDefault()}
@@ -1179,13 +1192,7 @@ export function LectureDrawer({
                             <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" />
                           </svg>
                         </button>
-                        <button
-                          className="secondary-button small print-btn"
-                          onClick={enterFocusMode}
-                          title="Modalità studio immersiva"
-                        >
-                          ⛶ Focus Mode
-                        </button>
+
                         <button type="button" className="secondary-button small" onClick={reopenQna} aria-label="Apri domande Q&A">Q&amp;A · {threads.length}</button>
                         <button type="button" className="highlighter-toolbar-btn" aria-label="Sottolineatura" aria-pressed={isHighlightMode && annotationStyle === 'underline'} onMouseDown={event => event.preventDefault()} onClick={() => activateAnnotationTool('underline')}>U̲</button>
                         <button type="button" className="secondary-button small" onClick={() => window.dispatchEvent(new Event('open-dictionary'))}>Dizionario</button>
@@ -1194,6 +1201,7 @@ export function LectureDrawer({
                           { label: 'Stampa', onClick: onPrintNotes },
                           { label: 'Copia Markdown', onClick: () => onCopyMarkdown(currentMarkdown ?? undefined) }
                         ]} />
+                        </div></details>
                         {showRegenerateConfirm && <span className="regenerate-confirm-box">Sostituire la dispensa? <button onClick={() => { onGenerateLectureNotes(); setShowRegenerateConfirm(false) }}>Conferma</button><button onClick={() => setShowRegenerateConfirm(false)}>Annulla</button></span>}
                       </>
                     )}

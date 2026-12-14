@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { overlayHost } from '../utils/overlayHost'
 import { useToolSettings } from './ToolSettingsContext'
 import { useOfflineTranslationStatus } from '../hooks/useOfflineTranslationStatus'
 import { detectDictionaryDirection, dictionaryPartOfSpeech, type DictionaryDirection, type DictionaryResult } from '../../shared/dictionary'
@@ -35,7 +36,7 @@ export function DictionaryOverlay({ onClose, selection }: { onClose: () => void;
   const [retry, setRetry] = useState(0)
   const { status, statusError } = useOfflineTranslationStatus(!settings.isOpen, retry)
   const modelsReady = Boolean(status?.installed && !status.installing)
-  const [host, setHost] = useState<Element>(document.fullscreenElement ?? document.body)
+  const [host, setHost] = useState<Element>(overlayHost)
   const panel = useRef<HTMLElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const [copyStatus, setCopyStatus] = useState('')
@@ -64,7 +65,9 @@ export function DictionaryOverlay({ onClose, selection }: { onClose: () => void;
       if (settingsOpen.current) return
       if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); onClose() }
     }
-    const fullscreen = () => setHost(document.fullscreenElement ?? document.body)
+    const fullscreen = () => setHost(overlayHost())
+    const observer = new MutationObserver(fullscreen)
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
     window.addEventListener('keydown', escape, true)
     document.addEventListener('pointerdown', outside, true)
     document.addEventListener('fullscreenchange', fullscreen)
@@ -72,6 +75,7 @@ export function DictionaryOverlay({ onClose, selection }: { onClose: () => void;
       window.removeEventListener('keydown', escape, true)
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('fullscreenchange', fullscreen)
+      observer.disconnect()
       if (restoreFocus.current && previous?.isConnected) previous.focus({ preventScroll: true })
     }
   }, [onClose])

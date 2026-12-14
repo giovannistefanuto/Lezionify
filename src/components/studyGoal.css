@@ -1,0 +1,23 @@
+.study-goal-trigger { white-space: nowrap; }
+.study-goal-marker-host { position: absolute; left: 0; right: 0; z-index: 2; display: block; }
+.study-goal-line { display: block; width: 100%; min-height: 36px; border: 0; border-radius: 4px; background: #eab43e; color: #281d08; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.5; letter-spacing: .06em; padding: 8px 12px; cursor: pointer; box-shadow: 0 2px 6px #0002; transform: translateY(-50%); }
+.study-goal-line span { font-weight: 400; letter-spacing: normal; }
+.study-goal-line.is-completed { background: #256c50; color: white; }
+.study-goal-dialog { background: var(--bg-content); color: var(--text-main); border: 1px solid var(--border-card); border-radius: 16px; padding: 24px; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box; }
+.study-goal-dialog::backdrop { background: #0007; }
+.study-goal-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.study-goal-dialog h2 { font-size: 1.2rem; margin: 0; }
+.study-goal-dialog p { font-size: .9rem; line-height: 1.5; color: var(--text-muted); }
+.study-goal-dialog label { display: grid; gap: 8px; margin-block: 16px; }
+.study-goal-dialog :is(button,select) { font: inherit; padding: 10px 12px; border: 1px solid var(--border-card); border-radius: 8px; background: var(--bg-card); color: var(--text-main); cursor: pointer; max-width: 100%; }
+.study-goal-dialog select { width: 100%; }
+.study-goal-dialog button:focus-visible, .study-goal-line:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.study-goal-dialog .primary-button { background: var(--primary); color: var(--on-primary); }
+.study-goal-menu { display: grid; gap: 8px; }
+.study-goal-history { border-top: 1px solid var(--border-card); margin-top: 20px; padding-top: 16px; font-size: .85rem; }
+.study-goal-history li { margin-block: 6px; }
+.lecture-preview-focus { background: var(--primary) !important; color: var(--on-primary) !important; border-color: var(--primary) !important; font-weight: 700; padding: 10px 18px !important; }
+
+.lecture-preview-tools { position: relative; font-size: .85rem; }
+.lecture-preview-tools summary { cursor: pointer; padding: 8px 12px; color: var(--text-muted); }
+.lecture-preview-tools > div { position: absolute; right: 0; top: 100%; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; width: min(320px, 70vw); padding: 12px; border: 1px solid var(--border-card); border-radius: 10px; background: var(--bg-card); box-shadow: 0 8px 24px #0002; }

@@ -1,3 +1,4 @@
+import { runStudyGoalsScenarios } from './studyGoalsScenarios.browser'
 import { runProductAuditScenarios } from './productAuditScenarios.browser'
 import { runDecember4Scenarios } from './december4Scenarios.browser'
 import { runNovember27Scenarios } from './november27Scenarios.browser'
@@ -385,6 +386,11 @@ async function runFinalLectureScenario() {
 }
 
 async function run() {
+  if (new URLSearchParams(location.search).has('studyGoalsOnly')) {
+    await runStudyGoalsScenarios(root, api)
+    require('electron').ipcRenderer.send('done', 'PASS: offline layout, translator top layer, study goals and completion')
+    return
+  }
   if (new URLSearchParams(location.search).has('productAuditOnly')) {
     await runProductAuditScenarios(root, api)
     require('electron').ipcRenderer.send('done', 'PASS: product audit regressions')
@@ -2059,6 +2065,7 @@ flowchart TD
   await runNovember27Scenarios(root, api)
   await runDecember1Scenarios(root, api)
   await runDecember4Scenarios(root, api)
+  await runStudyGoalsScenarios(root, api)
   await runProductAuditScenarios(root, api)
   await runNovember20Scenarios(root, api)
   await runLanguageShortcutScenarios(root)
@@ -2072,5 +2079,5 @@ flowchart TD
   )
 }
 run().catch((error) =>
-  require('electron').ipcRenderer.send('done', `FAIL: ${error.stack || error}`)
+  require('electron').ipcRenderer.send('done', `FAIL: ${error.stack || error}${error instanceof AggregateError ? '\n' + error.errors.map(item => item?.stack ?? String(item)).join('\n') : ''}`)
 )

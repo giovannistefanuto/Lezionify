@@ -2,6 +2,16 @@
 
 ## Stato attuale
 
+Windows 0.22.0 in preparazione: `ExternalStudy` separa Timer e Aggiungi minuti,
+`overlayHost` ospita traduttore e impostazioni nel top layer nativo. `StudyGoalControl`
+e `studyGoal` aggiungono traguardi locali per lezione, condivisi tra anteprima e
+Focus, riga nella dispensa, storico e completamento su 30 secondi accreditati.
+`paragraphEstimate` e `paragraphObservation` estendono il modello esistente con
+un correttivo lessicale locale limitato e validato per lezione. Collaudi dedicati:
+`studyGoalsAndLexical.test.ts`, `studyGoalsScenarios.browser.tsx` (runner completo
+oppure `node tools/run_hook_regressions.cjs --study-goals-only`).
+
+
 Windows 0.20.0 pubblicata e verificata il 10 dicembre (D-0697–D-0698), commit dei
 binari `53c0d6e7a249aa05621df14e3a8f025060d7582f`: 24 nuove frasi di attrito copia Memo
 in `src/utils/copyGuard.ts` focalizzate sul non distrarsi su ChatGPT/Antigravity invece di

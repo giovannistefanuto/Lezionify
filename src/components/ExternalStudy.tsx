@@ -41,6 +41,7 @@ export function ExternalStudy({
   })
   const [course, setCourse] = useState('')
   const [busy, setBusy] = useState(false)
+  const [view, setView] = useState<'timer' | 'manual'>('timer')
   const [error, setError] = useState('')
   const [confirmation, setConfirmation] = useState<'close' | 'discard' | null>(
     null
@@ -301,12 +302,14 @@ export function ExternalStudy({
           <header>
             <span>STUDIO OFFLINE · TABLET / LIBRO</span>
             <div className="external-study-window-actions">
+              <button type="button" onClick={() => window.dispatchEvent(new Event('open-dictionary'))}>Traduttore</button>
               <button
                 type="button"
+                className="external-study-reduce"
                 disabled={busy || Boolean(confirmation)}
                 onClick={onClose}
               >
-                Riduci
+                ↘ Riduci e continua
               </button>
               <button
                 type="button"
@@ -318,7 +321,12 @@ export function ExternalStudy({
               </button>
             </div>
           </header>
-          <div className="external-study-center">
+          <nav className="external-study-tabs" aria-label="Attività offline">
+            <button type="button" aria-pressed={view === 'timer'} onClick={() => setView('timer')}>Timer</button>
+            <button type="button" aria-pressed={view === 'manual'} disabled={Boolean(confirmation)} onClick={() => setView('manual')}>Aggiungi minuti</button>
+          </nav>
+          <div className="external-study-body">
+          <div className="external-study-center" hidden={view !== 'timer' && !confirmation}>
             <p>{name || 'Il tuo prossimo blocco di studio'}</p>
             <output
               className="external-study-clock"
@@ -436,9 +444,11 @@ export function ExternalStudy({
             </small>
             {pauseNotice && <p role="status">{pauseNotice}</p>}
             {error && <p role="alert">{error}</p>}
+          </div>
             {!confirmation && (
               <section
                 className="external-study-manual-card"
+                hidden={view !== 'manual'}
                 aria-labelledby="external-study-manual-title"
               >
                 <h2 id="external-study-manual-title">
