@@ -57,9 +57,10 @@ export function makeMobileProcessing(status: ArchivePipelineStatus): MobileProce
   const stages: Record<ArchivePipelineStage, MobileProcessingStage> = {
     transcription: summarizeStage(status.stageSummaries?.transcription),
     notes: summarizeStage(status.stageSummaries?.notes),
+    logistics: summarizeStage(status.stageSummaries?.logistics),
     translation: summarizeStage(status.stageSummaries?.translation)
   }
-  const all = [stages.transcription, stages.notes, stages.translation]
+  const all = [stages.transcription, stages.notes, stages.logistics, stages.translation]
   const totalTasks = all.reduce((sum, stage) => sum + stage.total, 0)
   const doneTasks = all.reduce((sum, stage) => sum + stage.done, 0)
   const remainingTasks = all.reduce((sum, stage) => sum + stage.remaining, 0)

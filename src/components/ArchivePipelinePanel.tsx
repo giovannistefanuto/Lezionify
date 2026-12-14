@@ -239,7 +239,15 @@ export function ArchivePipelinePanel({
         <summary>Dettagli tecnici per fase</summary>
         <div className="archive-pipeline-stages">
           {(Object.keys(PIPELINE_STAGE_LABELS) as ArchivePipelineStage[]).map((stage) => {
-            const stageSummary = status.stageSummaries[stage]
+            const stageSummary = status.stageSummaries?.[stage] ?? {
+              total: 0,
+              pending: 0,
+              running: 0,
+              succeeded: 0,
+              failed: 0,
+              blocked: 0,
+              skipped: 0
+            }
             return (
               <div key={stage} className="archive-pipeline-stage">
                 <span>{PIPELINE_STAGE_LABELS[stage]}</span>

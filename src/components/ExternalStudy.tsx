@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CourseDefinition } from '../../shared/archive'
+import { formatLocalCalendarDate } from '../../shared/calendarDate'
 import type {
   ExternalStudyCommand,
   ExternalStudyState
@@ -44,6 +45,16 @@ export function ExternalStudy({
   const [confirmation, setConfirmation] = useState<'close' | 'discard' | null>(
     null
   )
+  const [manualCourse, setManualCourse] = useState<string>(
+    () => courses[0]?.code || 'Generale'
+  )
+  const [manualMinutes, setManualMinutes] = useState('')
+  const [manualDate, setManualDate] = useState(() => formatLocalCalendarDate())
+  const [manualStart, setManualStart] = useState('')
+  const [manualTimeError, setManualTimeError] = useState<string | null>(null)
+  const [manualTimeSuccess, setManualTimeSuccess] = useState<string | null>(null)
+  const [isSavingManualTime, setIsSavingManualTime] = useState(false)
+  const manualCourseTouchedRef = useRef(false)
   const inFlight = useRef(false)
   const confirmButton = useRef<HTMLButtonElement>(null)
   const generation = useRef(0)
@@ -63,6 +74,69 @@ export function ExternalStudy({
   useEffect(() => {
     if (confirmation) confirmButton.current?.focus()
   }, [confirmation])
+
+  useEffect(() => {
+    if (open) {
+      setManualDate(formatLocalCalendarDate())
+      setManualTimeError(null)
+      setManualTimeSuccess(null)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (manualCourseTouchedRef.current) return
+    const preferred =
+      (state.status !== 'idle' ? state.courseCode : course) ||
+      courses[0]?.code ||
+      'Generale'
+    setManualCourse(preferred)
+  }, [courses, course, state.status, state.courseCode])
+
+  const handleAddManualTime = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isSavingManualTime) return
+    const mins = parseInt(manualMinutes, 10)
+    if (
+      !manualCourse ||
+      !manualDate ||
+      !Number.isInteger(mins) ||
+      mins < 1 ||
+      mins > 720
+    ) {
+      setManualTimeError(
+        'Seleziona un corso, una data valida e una durata tra 1 e 720 minuti.'
+      )
+      setManualTimeSuccess(null)
+      return
+    }
+    if (!window.archive?.addManualStudyTime) {
+      setManualTimeError('Il salvataggio del tempo di studio non è disponibile.')
+      setManualTimeSuccess(null)
+      return
+    }
+    setIsSavingManualTime(true)
+    setManualTimeError(null)
+    setManualTimeSuccess(null)
+    try {
+      await window.archive.addManualStudyTime(
+        manualCourse,
+        mins,
+        manualDate,
+        manualStart || undefined
+      )
+      onSessionSaved?.()
+      setManualMinutes('')
+      setManualStart('')
+      setManualTimeSuccess(
+        `Aggiunti ${mins} min per ${manualCourse === 'Generale' ? 'Studio Generale / Altro' : manualCourse} (${manualDate}).`
+      )
+    } catch (err) {
+      console.error('Errore nel salvataggio del tempo di studio:', err)
+      setManualTimeError('Salvataggio non riuscito. Riprova.')
+    } finally {
+      setIsSavingManualTime(false)
+    }
+  }
 
   const pollIntervalMs = state.status === 'running' ? 250 : 1000
 
@@ -362,6 +436,106 @@ export function ExternalStudy({
             </small>
             {pauseNotice && <p role="status">{pauseNotice}</p>}
             {error && <p role="alert">{error}</p>}
+            {!confirmation && (
+              <section
+                className="external-study-manual-card"
+                aria-labelledby="external-study-manual-title"
+              >
+                <h2 id="external-study-manual-title">
+                  Aggiungi minuti di studio offline
+                </h2>
+                <p className="external-study-manual-subtitle">
+                  Registra il tempo dedicato allo studio cartaceo, libri o
+                  esercizi svolti offline.
+                </p>
+                <form
+                  onSubmit={(event) => void handleAddManualTime(event)}
+                  className="manual-study-form external-study-manual-form"
+                >
+                  <label className="input-label">
+                    Materia / Corso:
+                    <select
+                      className="select-input"
+                      aria-label="Materia / Corso per aggiunta minuti"
+                      value={manualCourse}
+                      onChange={(e) => {
+                        manualCourseTouchedRef.current = true
+                        setManualCourse(e.target.value)
+                      }}
+                    >
+                      {courses.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.name ? `${c.code} · ${c.name}` : c.code}
+                        </option>
+                      ))}
+                      <option value="Generale">Studio Generale / Altro</option>
+                    </select>
+                  </label>
+
+                  <div className="external-study-manual-grid">
+                    <label className="input-label">
+                      Durata (in minuti):
+                      <input
+                        type="number"
+                        min="1"
+                        max="720"
+                        className="text-input"
+                        value={manualMinutes}
+                        onChange={(e) => setManualMinutes(e.target.value)}
+                        placeholder="Es. 60"
+                        required
+                      />
+                    </label>
+
+                    <label className="input-label">
+                      Data dello studio:
+                      <input
+                        type="date"
+                        className="text-input"
+                        value={manualDate}
+                        onChange={(e) => setManualDate(e.target.value)}
+                        required
+                      />
+                    </label>
+                  </div>
+
+                  <label className="input-label">
+                    Orario di inizio (facoltativo):
+                    <input
+                      type="time"
+                      className="text-input"
+                      value={manualStart}
+                      onChange={(e) => setManualStart(e.target.value)}
+                    />
+                    <span className="external-study-manual-hint">
+                      Se lo lasci vuoto, registriamo solo il giorno. L’orario
+                      compilato resta dichiarato da te.
+                    </span>
+                  </label>
+
+                  {manualTimeError && <p role="alert">{manualTimeError}</p>}
+                  {manualTimeSuccess && (
+                    <p
+                      className="external-study-manual-success"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {manualTimeSuccess}
+                    </p>
+                  )}
+
+                  <div className="external-study-manual-actions">
+                    <button
+                      type="submit"
+                      className="session-primary"
+                      disabled={isSavingManualTime}
+                    >
+                      {isSavingManualTime ? 'Salvataggio…' : 'Salva Sessione'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
           </div>
         </dialog>
       ) : hasUnsavedTime ? (

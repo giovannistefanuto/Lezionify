@@ -7691,3 +7691,25 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353352999 byte SHA256 75d67939929a4877e782c8edb8b46c9701eefa66c2f7ac995ecc3a69835c8bc4; tag v0.20.0 ancorato al commit dei binari. Firma NotSigned, nessuna installazione personale automatica o modifica ai dati locali.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA restano non collaudati.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.20.0.md, DECISIONI.md
+
+## D-0699 — Tracciamento e controllo completo di tutti i passaggi della pipeline
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** archive-pipeline
+- **Decisione:** Promuovere la logistica/note del corso a fase dedicata (logistics) in ArchivePipeline con stato persistente courseLogisticsStatus su Lecture (pending, updated, absent, failed); includere nella verifica della pipeline anche examNotesStatus=failed (riprovando solo note esame) e markdownEnNeedsUpdate=true; riconciliare i passaggi incompleti su tutte le lezioni al riavvio (initialize) e alla ripresa (resume).
+- **Motivazione:** In precedenza course-logistics era eseguita dentro generateLectureNotes in un try/catch silenzioso senza stato persistente; uno stop o annullamento durante il merge lasciava la dispensa ITA salvata e faceva saltare definitivamente le note del corso al riavvio. Anche note esame fallite e traduzioni ENG obsolete potevano essere saltate dalla pipeline.
+- **Impatto:** Nessun passaggio viene saltato dopo stop, svuotamento o riavvio dell'app; le 75 lezioni storiche senza courseLogisticsStatus restano retrocompatibili senza rilanci non richiesti; visibilita anche in ArchivePipelinePanel, mobileStatistics e lectureRowStatus.
+- **Follow-up:** Rigenerare e installare una nuova release di Lezionify quando pronto per attivare le modifiche nell'app installata.
+- **File coinvolti:** shared/archive.ts, shared/mobileStatistics.ts, electron/main/ai/archivePipeline.ts, electron/main/archive.ts, src/components/ArchivePipelinePanel.tsx, src/utils/archivePipelineSummary.ts, src/utils/lectureRowStatus.ts, tests/unit/archivePipeline.test.ts, tests/unit/archivePipelinePanel.test.ts
+
+## D-0700 — UX Registratore USB, riquadro minuti in Modalita Offline e idea RAG ChatGPT
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** ui-ux
+- **Decisione:** Rimuovere il pulsante duplicato nell header di UsbRecorderModal quando il registratore non e connesso (mantenendo solo Aggiorna elenco quando connesso), aggiungere barre di caricamento e feedback espliciti per scansione/errore/importazione e guida d uso in 3 passi; aggiungere il riquadro Aggiungi minuti di studio offline dentro ExternalStudy con stessa validazione e API addManualStudyTime di Statistiche; registrare come voce 176 in docs/product/idee-future-2026-10-13.md l idea RAG online per ChatGPT con domande aperte.
+- **Motivazione:** Ridurre ambiguita tra i pulsanti di rilevamento USB, rendere evidenti stato di scansione/importazione e passaggi d uso, consentire l inserimento rapido di minuti di studio direttamente nella vista Offline e pianificare il RAG online per ChatGPT in una futura deep research dedicata.
+- **Impatto:** Flusso USB piu chiaro e accessibile (role=progressbar, aria-live), registrazione manuale minuti disponibile sia in Statistiche sia in Modalita Offline senza duplicare backend, nessun impatto sui dati esistenti.
+- **Follow-up:** Includere queste modifiche e la D-0699 nella prossima release quando richiesto dall utente; approfondire voce 176 in sessione dedicata.
+- **File coinvolti:** src/components/UsbRecorderModal.tsx, src/styles.css, src/components/ExternalStudy.tsx, src/components/externalStudy.css, docs/product/idee-future-2026-10-13.md, tests/unit/usbAndOfflineUi.test.ts

@@ -322,7 +322,9 @@ export class ArchiveService {
       hasConfiguredKey: async () => (await this.getManagedKeys()).length > 0,
       transcribe: (lectureId, jobId, signal) => this.transcribeAudio(lectureId, jobId, signal),
       generateNotes: (lectureId, jobId, signal) =>
-        this.generateLectureNotes(lectureId, jobId, signal),
+        this.generateLectureNotes(lectureId, jobId, signal, { skipCourseLogistics: true }),
+      syncLogistics: (lectureId, jobId, signal) =>
+        this.syncCourseLogistics(lectureId, jobId, signal),
       translate: (lectureId, jobId, signal) =>
         this.translateLectureNotes(lectureId, jobId, signal)
     })
@@ -1283,15 +1285,32 @@ export class ArchiveService {
     return this.geminiService.testApiKey(apiKey)
   }
 
-  async generateLectureNotes(id: string, jobId: string = randomUUID(), signal?: AbortSignal): Promise<GenerationResult> {
-    return this.runAiOperation(s => this.generateLectureNotesWork(id, jobId, s), signal)
+  async generateLectureNotes(
+    id: string,
+    jobId: string = randomUUID(),
+    signal?: AbortSignal,
+    options?: { skipCourseLogistics?: boolean }
+  ): Promise<GenerationResult> {
+    return this.runAiOperation(
+      s => this.generateLectureNotesWork(id, jobId, s, options),
+      signal
+    )
   }
 
-  private async generateLectureNotesWork(id: string, jobId: string, signal: AbortSignal): Promise<GenerationResult> {
+  private async generateLectureNotesWork(
+    id: string,
+    jobId: string,
+    signal: AbortSignal,
+    options?: { skipCourseLogistics?: boolean }
+  ): Promise<GenerationResult> {
     const library = await this.repository.readLibrary()
     const lecture = library.lectures.find((item) => item.id === id)
     if (!lecture) {
       return { success: false, failureKind: 'not_found', error: 'Lezione non trovata.' }
+    }
+
+    if (lecture.markdownFileName && lecture.examNotesStatus === 'failed') {
+      return this.retryExamNotesWork(id, signal)
     }
 
     if (!lecture.transcriptFileName) {
@@ -1361,57 +1380,20 @@ export class ArchiveService {
       await this.repository.runExclusive(async () => {
         const library = await this.repository.readLibrary()
         const current = library.lectures.find(item => item.id === id)
-        if (current) { current.examNotesStatus = examNotesStatus; await this.repository.writeLibrary(library) }
+        if (current) {
+          current.examNotesStatus = examNotesStatus
+          if (current.courseCode) current.courseLogisticsStatus = 'pending'
+          await this.repository.writeLibrary(library)
+        }
       })
 
-      // La logistica è accessoria: un errore non invalida la dispensa già
-      // salvata e il gestore centrale applica comunque quota e fallback.
-      if (lecture.courseCode) {
-        try {
-          logger.info('course-logistics', 'Estrazione delle informazioni sul corso e sull’esame.', JSON.stringify({ lectureId: id, jobId }))
-          this.progressCallback?.({
-            jobId,
-            lectureId: id,
-            phase: 'logistics',
-            message: 'Estrazione nozioni logistiche d’esame per la materia…',
-            percent: 95
-          })
-
-          const extractedInfo = await this.geminiService.extractCourseLogistics({
-            signal,
-            keys: managedKeys,
-            model: settings.model,
-            transcript
-          })
-
-          if (extractedInfo) {
-            const mutex = this.getCourseLogisticsMutex(lecture.courseCode)
-            await mutex.runExclusive(async () => {
-              const existingInfo = await this.readCourseInfo(lecture.courseCode!)
-              if (!existingInfo) {
-                await this.writeCourseInfo(
-                  lecture.courseCode!,
-                  `# Informazioni sul Corso e l'Esame: ${lecture.courseCode}\n\n${extractedInfo}`
-                )
-              } else {
-                logger.info('course-logistics', 'Unione delle nuove informazioni con le note del corso esistenti.', JSON.stringify({ lectureId: id, jobId }))
-                const mergedInfo = await this.geminiService.mergeCourseLogistics({
-                  signal,
-                  keys: managedKeys,
-                  model: settings.model,
-                  existingInfo,
-                  newExtractedInfo: extractedInfo
-                })
-                await this.writeCourseInfo(lecture.courseCode!, mergedInfo)
-              }
-            })
-          }
-          logger.info('course-logistics', extractedInfo ? 'Informazioni del corso aggiornate.' : 'Nessuna nuova informazione sul corso rilevata.', JSON.stringify({ lectureId: id, jobId }))
-        } catch (error) {
+      if (lecture.courseCode && !options?.skipCourseLogistics) {
+        const logisticsResult = await this.syncCourseLogisticsWork(id, jobId, signal)
+        if (!logisticsResult.success) {
           logger.warn(
             'course-logistics',
-            'Informazioni del corso non aggiornate; la dispensa resta salvata.',
-            JSON.stringify({ lectureId: id, jobId, failureKind: pipelineFailureFromError(error).failureKind })
+            'Informazioni del corso non aggiornate; la dispensa resta salvata e la fase resta da completare.',
+            JSON.stringify({ lectureId: id, jobId, failureKind: logisticsResult.failureKind })
           )
         }
       }
@@ -1441,6 +1423,139 @@ export class ArchiveService {
         message,
         percent: 0
       })
+      return failure
+    }
+  }
+
+  async syncCourseLogistics(
+    id: string,
+    jobId: string = randomUUID(),
+    signal?: AbortSignal
+  ): Promise<GenerationResult> {
+    return this.runAiOperation(
+      s => this.syncCourseLogisticsWork(id, jobId, s),
+      signal
+    )
+  }
+
+  private async syncCourseLogisticsWork(
+    id: string,
+    jobId: string,
+    signal: AbortSignal
+  ): Promise<GenerationResult> {
+    const library = await this.repository.readLibrary()
+    const lecture = library.lectures.find((item) => item.id === id)
+    if (!lecture) {
+      return { success: false, failureKind: 'not_found', error: 'Lezione non trovata.' }
+    }
+    if (!lecture.courseCode) {
+      return { success: true }
+    }
+    if (!lecture.transcriptFileName) {
+      return {
+        success: false,
+        failureKind: 'input',
+        error: 'Trascrizione non disponibile per aggiornare le note del corso.'
+      }
+    }
+    const transcript = await this.readTranscript(id)
+    if (!transcript || !transcript.trim()) {
+      return { success: false, failureKind: 'input', error: 'Il file di trascrizione è vuoto.' }
+    }
+    const settings = await this.settingsService.getSettings()
+    const managedKeys = await this.getManagedKeys()
+    if (managedKeys.length === 0) {
+      return {
+        success: false,
+        failureKind: 'authentication',
+        error:
+          'Nessuna chiave API Gemini configurata. Inseriscila nelle Impostazioni (⚙️).'
+      }
+    }
+
+    try {
+      logger.info(
+        'course-logistics',
+        'Estrazione delle informazioni sul corso e sull’esame.',
+        JSON.stringify({ lectureId: id, jobId })
+      )
+      this.progressCallback?.({
+        jobId,
+        lectureId: id,
+        phase: 'logistics',
+        message: 'Estrazione nozioni logistiche d’esame per la materia…',
+        percent: 95
+      })
+
+      const extractedInfo = await this.geminiService.extractCourseLogistics({
+        signal,
+        keys: managedKeys,
+        model: settings.model,
+        transcript
+      })
+
+      if (extractedInfo) {
+        const mutex = this.getCourseLogisticsMutex(lecture.courseCode)
+        await mutex.runExclusive(async () => {
+          const existingInfo = await this.readCourseInfo(lecture.courseCode!)
+          if (!existingInfo) {
+            await this.writeCourseInfo(
+              lecture.courseCode!,
+              `# Informazioni sul Corso e l'Esame: ${lecture.courseCode}\n\n${extractedInfo}`
+            )
+          } else {
+            logger.info(
+              'course-logistics',
+              'Unione delle nuove informazioni con le note del corso esistenti.',
+              JSON.stringify({ lectureId: id, jobId })
+            )
+            const mergedInfo = await this.geminiService.mergeCourseLogistics({
+              signal,
+              keys: managedKeys,
+              model: settings.model,
+              existingInfo,
+              newExtractedInfo: extractedInfo
+            })
+            await this.writeCourseInfo(lecture.courseCode!, mergedInfo)
+          }
+        })
+      }
+
+      const nextStatus: Lecture['courseLogisticsStatus'] = extractedInfo ? 'updated' : 'absent'
+      await this.repository.runExclusive(async () => {
+        const currentLibrary = await this.repository.readLibrary()
+        const current = currentLibrary.lectures.find((item) => item.id === id)
+        if (current) {
+          current.courseLogisticsStatus = nextStatus
+          await this.repository.writeLibrary(currentLibrary)
+        }
+      })
+
+      logger.info(
+        'course-logistics',
+        extractedInfo
+          ? 'Informazioni del corso aggiornate.'
+          : 'Nessuna nuova informazione sul corso rilevata.',
+        JSON.stringify({ lectureId: id, jobId })
+      )
+      return { success: true }
+    } catch (error) {
+      const failure = pipelineFailureFromError(error)
+      const nextStatus: Lecture['courseLogisticsStatus'] =
+        failure.failureKind === 'cancelled' ? 'pending' : 'failed'
+      await this.repository.runExclusive(async () => {
+        const currentLibrary = await this.repository.readLibrary()
+        const current = currentLibrary.lectures.find((item) => item.id === id)
+        if (current) {
+          current.courseLogisticsStatus = nextStatus
+          await this.repository.writeLibrary(currentLibrary)
+        }
+      }).catch(() => {})
+      logger.warn(
+        'course-logistics',
+        'Informazioni del corso non aggiornate; la dispensa resta salvata.',
+        JSON.stringify({ lectureId: id, jobId, failureKind: failure.failureKind })
+      )
       return failure
     }
   }
@@ -1511,7 +1626,7 @@ export class ArchiveService {
     const library = await this.repository.readLibrary()
     return this.sortLectures(
       library.lectures.filter(
-        (l) => l.markdownFileName && !l.markdownEnFileName
+        (l) => l.markdownFileName && (!l.markdownEnFileName || Boolean(l.markdownEnNeedsUpdate))
       )
     )
   }
@@ -1526,8 +1641,11 @@ export class ArchiveService {
     return { completed: Object.keys(saved.sections ?? {}).length, total: saved.total, stale: saved.sourceHash !== hash, error: saved.error, updatedAt: saved.updatedAt }
   }
 
-  async retryExamNotes(id: string): Promise<GenerationResult> {
-    return this.runAiOperation(async signal => {
+  async retryExamNotes(id: string, signal?: AbortSignal): Promise<GenerationResult> {
+    return this.runAiOperation(s => this.retryExamNotesWork(id, s), signal)
+  }
+
+  private async retryExamNotesWork(id: string, signal: AbortSignal): Promise<GenerationResult> {
       try {
         const lecture = (await this.repository.readLibrary()).lectures.find(item => item.id === id)
         if (!lecture?.markdownFileName || !lecture.transcriptFileName) throw new Error('Dispensa o trascrizione non disponibile.')
@@ -1550,7 +1668,6 @@ export class ArchiveService {
         })
         return { success: true, markdown }
       } catch (error) { return pipelineFailureFromError(error) }
-    })
   }
 
   async getMathRepairStatus(id: string) {

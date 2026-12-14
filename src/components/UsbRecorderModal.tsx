@@ -75,6 +75,10 @@ export function UsbRecorderModal({
 }: UsbRecorderModalProps) {
   const [isScanning, setIsScanning] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
+  const [importingCount, setImportingCount] = useState(0)
+  const [scanError, setScanError] = useState<string | null>(null)
+  const [lastScanAt, setLastScanAt] = useState<string | null>(null)
+  const [scanAttempts, setScanAttempts] = useState(0)
   const [recorderInfo, setRecorderInfo] = useState<UsbRecorderInfo | null>(null)
   const [selectedFileIndex, setSelectedFileIndex] = useState<number>(0)
   const [decisions, setDecisions] = useState<Record<string, ItemDecision>>({})
@@ -92,9 +96,18 @@ export function UsbRecorderModal({
 
   const scanRecorder = useCallback(async () => {
     setIsScanning(true)
+    setScanError(null)
     try {
       const info = await window.archive.detectUsbRecorder()
       setRecorderInfo(info)
+      setLastScanAt(
+        new Date().toLocaleTimeString('it-IT', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        })
+      )
+      setScanAttempts((prev) => prev + 1)
 
       // Inizializza le decisioni in base all'analisi euristica
       const initialDecisions: Record<string, ItemDecision> = {}
@@ -113,6 +126,9 @@ export function UsbRecorderModal({
       setSelectedFileIndex(firstValidIdx >= 0 ? firstValidIdx : 0)
     } catch (err) {
       console.error('Errore scansione registratore:', err)
+      setScanError(
+        'Impossibile completare la scansione delle unità USB. Verifica il collegamento e riprova.'
+      )
       onNotice('Errore durante la scansione del registratore USB.')
     } finally {
       setIsScanning(false)
@@ -122,6 +138,8 @@ export function UsbRecorderModal({
   useEffect(() => {
     if (isOpen) {
       setPostImportInfo(null)
+      setScanAttempts(0)
+      setScanError(null)
       void scanRecorder()
     } else {
       if (audioRef.current) {
@@ -243,6 +261,7 @@ export function UsbRecorderModal({
       return
     }
 
+    setImportingCount(selectedItems.length)
     setIsImporting(true)
     try {
       const result = await window.archive.importUsbRecorderFiles(selectedItems)
@@ -273,6 +292,7 @@ export function UsbRecorderModal({
       onNotice('Errore durante l’importazione dei file dal registratore.')
     } finally {
       setIsImporting(false)
+      setImportingCount(0)
     }
   }
 
@@ -328,7 +348,11 @@ export function UsbRecorderModal({
               <h2 className="usb-title">Registratore USB</h2>
               {onOpenRepetition && <button type="button" className="text-button" onClick={onOpenRepetition}>Usa invece l’ultimo audio per Ripasso</button>}
               <p className="usb-subtitle">
-                {recorderInfo?.detected ? (
+                {isScanning ? (
+                  <span className="usb-status-scanning">
+                    ● Controllo unità USB in corso…
+                  </span>
+                ) : recorderInfo?.detected ? (
                   <>
                     <span className="usb-status-connected">● Connesso</span>
                     {' · '}
@@ -342,21 +366,22 @@ export function UsbRecorderModal({
                 ) : (
                   <span className="usb-status-disconnected">
                     Nessun registratore rilevato
+                    {lastScanAt ? ` · ultimo controllo alle ${lastScanAt}` : ''}
                   </span>
                 )}
               </p>
             </div>
           </div>
           <div className="usb-header-actions">
-            {!postImportInfo && (
+            {!postImportInfo && recorderInfo?.detected && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => void scanRecorder()}
                 disabled={isScanning || isImporting}
-                title="Aggiorna scansione unità USB"
+                title="Rilegge i file attualmente presenti sul registratore collegato"
               >
-                {isScanning ? 'Scansione in corso…' : '🔄 Riscansiona'}
+                {isScanning ? 'Aggiornamento…' : '🔄 Aggiorna elenco'}
               </button>
             )}
             <button
@@ -450,21 +475,75 @@ export function UsbRecorderModal({
           </div>
         ) : (
           <div className="usb-modal-body">
-          {!recorderInfo?.detected ? (
+          {(isScanning || isImporting) && recorderInfo?.detected && (
+            <div className="usb-progress-banner" role="status" aria-live="polite">
+              <div className="usb-progress-banner-text">
+                <strong>
+                  {isImporting
+                    ? `Importazione di ${importingCount} ${importingCount === 1 ? 'registrazione' : 'registrazioni'} in corso…`
+                    : 'Controllo delle registrazioni sul registratore in corso…'}
+                </strong>
+                <span>
+                  {isImporting
+                    ? 'Copia sicura nella libreria locale, calcolo impronta e accodamento elaborazione.'
+                    : 'Verifica di durata, data, corso suggerito ed eventuali file già importati.'}
+                </span>
+              </div>
+              <div
+                className="usb-progress-track"
+                role="progressbar"
+                aria-label={isImporting ? 'Importazione registrazioni in corso' : 'Scansione registratore in corso'}
+              >
+                <div className="usb-progress-bar is-indeterminate" />
+              </div>
+            </div>
+          )}
+          {isScanning && !recorderInfo?.detected ? (
+            <div className="usb-empty-state usb-scanning-state" role="status" aria-live="polite">
+              <div className="usb-empty-icon">🔍</div>
+              <h3>Ricerca del registratore USB in corso…</h3>
+              <p>
+                Sto controllando le unità rimovibili collegate al PC alla ricerca della cartella{' '}
+                <code>RECORD</code> e delle nuove registrazioni audio.
+              </p>
+              <div
+                className="usb-progress-track usb-progress-track-centered"
+                role="progressbar"
+                aria-label="Ricerca registratore USB in corso"
+              >
+                <div className="usb-progress-bar is-indeterminate" />
+              </div>
+            </div>
+          ) : !recorderInfo?.detected ? (
             <div className="usb-empty-state">
               <div className="usb-empty-icon">🔌</div>
               <h3>Registratore non trovato</h3>
               <p>
-                Collega il registratore vocale tramite porta USB e assicurati che contenga
-                la cartella <code>RECORD</code> (es. <code>D:\RECORD</code>).
+                Nessun dispositivo rimovibile con cartella <code>RECORD</code> (es. <code>D:\RECORD</code>) risulta collegato.
               </p>
+              {lastScanAt && (
+                <p className="usb-scan-feedback" role="status" aria-live="polite">
+                  Controllo eseguito alle <strong>{lastScanAt}</strong>
+                  {scanAttempts > 1 ? ` (tentativo ${scanAttempts})` : ''}: nessun registratore rilevato.
+                </p>
+              )}
+              {scanError && (
+                <p className="usb-scan-error" role="alert">
+                  {scanError}
+                </p>
+              )}
+              <ol className="usb-how-to-steps">
+                <li><strong>Collega il registratore</strong> alla porta USB del PC e attendi che appaia in Esplora File.</li>
+                <li><strong>Verifica la cartella</strong> <code>RECORD</code> con i file audio (<code>.mp3</code>, <code>.wav</code>, <code>.m4a</code>).</li>
+                <li><strong>Premi il pulsante qui sotto</strong> per rilevare e importare le nuove lezioni.</li>
+              </ol>
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary usb-detect-primary-btn"
                 onClick={() => void scanRecorder()}
                 disabled={isScanning}
               >
-                {isScanning ? 'Scansione in corso…' : 'Rileva registratore adesso'}
+                {isScanning ? 'Ricerca in corso…' : '🔍 Rileva registratore adesso'}
               </button>
             </div>
           ) : files.length === 0 ? (
@@ -474,9 +553,23 @@ export function UsbRecorderModal({
               <p>
                 L&apos;unità <code>{recorderInfo.recordPath}</code> è connessa, ma non contiene file audio supportati (.mp3, .wav, .m4a).
               </p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => void scanRecorder()}
+                disabled={isScanning}
+              >
+                🔄 Controlla di nuovo
+              </button>
             </div>
           ) : (
-            <div className="usb-split-view">
+            <>
+              <div className="usb-usage-strip" aria-label="Come importare le registrazioni">
+                <span><strong>1.</strong> Scegli un file a sinistra</span>
+                <span><strong>2.</strong> Verifica corso, data e anteprima a destra</span>
+                <span><strong>3.</strong> Premi <strong>Importa</strong> in basso a destra</span>
+              </div>
+              <div className="usb-split-view">
               {/* Colonna Sinistra: Elenco File sul Registratore */}
               <div className="usb-panel-left">
                 <div className="usb-panel-left-toolbar">
@@ -796,6 +889,7 @@ export function UsbRecorderModal({
                 )}
               </div>
             </div>
+            </>
           )}
         </div>
       )}
@@ -804,12 +898,20 @@ export function UsbRecorderModal({
       {!postImportInfo && (
         <div className="usb-modal-footer">
           <div className="usb-footer-stats">
-            {recorderInfo?.detected && (
+            {isImporting ? (
+              <span role="status" aria-live="polite">
+                Copia in corso di <strong>{importingCount}</strong>{' '}
+                {importingCount === 1 ? 'registrazione' : 'registrazioni'}… non scollegare il registratore.
+              </span>
+            ) : recorderInfo?.detected ? (
               <span>
                 <strong>{importCount}</strong> di {files.length} registrazioni selezionate per
                 l’importazione
+                {files.length > 0 && importCount === 0
+                  ? ' · imposta «Importa» su almeno una registrazione'
+                  : ''}
               </span>
-            )}
+            ) : null}
           </div>
           <div className="usb-footer-buttons">
             <button

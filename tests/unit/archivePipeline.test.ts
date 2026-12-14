@@ -858,4 +858,156 @@ describe('ArchivePipeline', () => {
     releaseTranscription?.()
     await pipeline.waitForCompletion()
   })
+
+  it('non salta la fase logistics (note del corso) dopo uno stop/annullamento durante il merge', async () => {
+    const store = await createStore()
+    const item = lecture('01', {
+      transcriptFileName: '01.txt',
+      status: 'transcript-available'
+    })
+    const lectures = [item]
+    const ops = {
+      ...operationsFor(lectures),
+      generateNotes: vi.fn(async (id: string) => {
+        const current = lectures.find((l) => l.id === id)!
+        current.markdownFileName = `${id}.md`
+        current.courseLogisticsStatus = 'pending'
+        return { success: true }
+      }),
+      syncLogistics: vi.fn(async (id: string) => {
+        const current = lectures.find((l) => l.id === id)!
+        current.courseLogisticsStatus = 'updated'
+        return { success: true }
+      })
+    }
+    const logisticsStarted = deferred<void>()
+    ops.syncLogistics.mockImplementationOnce(async (_id, _job, signal) => {
+      logisticsStarted.resolve()
+      return new Promise((resolve) =>
+        signal!.addEventListener(
+          'abort',
+          () =>
+            resolve({
+              success: false,
+              failureKind: 'cancelled',
+              error: 'Annullato.'
+            }),
+          { once: true }
+        )
+      )
+    })
+
+    const pipeline = new ArchivePipeline(store, ops)
+    await pipeline.start({ trigger: 'manual', includeTranslation: true })
+    await logisticsStarted.promise
+    await pipeline.clear()
+    await pipeline.waitForCompletion()
+
+    expect(item.markdownFileName).toBe('01.md')
+    expect(item.courseLogisticsStatus).toBe('pending')
+    expect(item.markdownEnFileName).toBeNull()
+
+    const restarted = new ArchivePipeline(store, ops)
+    await restarted.initialize()
+    await restarted.start({ trigger: 'manual', includeTranslation: true })
+    await restarted.waitForCompletion()
+
+    expect(ops.generateNotes).toHaveBeenCalledTimes(1)
+    expect(ops.syncLogistics).toHaveBeenCalledTimes(2)
+    expect(ops.translate).toHaveBeenCalledTimes(1)
+    expect(item.courseLogisticsStatus).toBe('updated')
+    expect(item.markdownEnFileName).toBe('01_en.md')
+    expect(restarted.getStatus().status).toBe('completed')
+  })
+
+  it('ripianifica note esame fallite e traduzione ENG obsoleta (markdownEnNeedsUpdate)', async () => {
+    const store = await createStore()
+    const examFailed = lecture('01', {
+      transcriptFileName: '01.txt',
+      markdownFileName: '01.md',
+      markdownEnFileName: '01_en.md',
+      examNotesStatus: 'failed',
+      courseLogisticsStatus: 'absent',
+      status: 'transcript-available'
+    })
+    const staleEng = lecture('02', {
+      transcriptFileName: '02.txt',
+      markdownFileName: '02.md',
+      markdownEnFileName: '02_en.md',
+      markdownEnNeedsUpdate: true,
+      examNotesStatus: 'present',
+      courseLogisticsStatus: 'updated',
+      status: 'transcript-available'
+    })
+    const lectures = [examFailed, staleEng]
+    const ops = {
+      ...operationsFor(lectures),
+      generateNotes: vi.fn(async (id: string) => {
+        const current = lectures.find((l) => l.id === id)!
+        current.examNotesStatus = 'present'
+        current.markdownEnNeedsUpdate = true
+        return { success: true }
+      }),
+      syncLogistics: vi.fn(async () => ({ success: true })),
+      translate: vi.fn(async (id: string) => {
+        const current = lectures.find((l) => l.id === id)!
+        current.markdownEnFileName = `${id}_en.md`
+        current.markdownEnNeedsUpdate = false
+        return { success: true }
+      })
+    }
+
+    const pipeline = new ArchivePipeline(store, ops)
+    await pipeline.start({ trigger: 'manual', includeTranslation: true })
+    await pipeline.waitForCompletion()
+
+    expect(ops.generateNotes).toHaveBeenCalledTimes(1)
+    expect(ops.generateNotes.mock.calls[0][0]).toBe('01')
+    expect(ops.syncLogistics).not.toHaveBeenCalled()
+    expect(ops.translate.mock.calls.map(([id]) => id)).toEqual(['01', '02'])
+    expect(examFailed.examNotesStatus).toBe('present')
+    expect(examFailed.markdownEnNeedsUpdate).toBe(false)
+    expect(staleEng.markdownEnNeedsUpdate).toBe(false)
+    expect(pipeline.getStatus().status).toBe('completed')
+  })
+
+  it('controlla tutte le lezioni al riavvio e segnala passaggi incompleti anche se lo stato salvato era completed', async () => {
+    const store = await createStore()
+    const item = lecture('01', {
+      transcriptFileName: '01.txt',
+      markdownFileName: '01.md',
+      markdownEnFileName: '01_en.md',
+      examNotesStatus: 'present',
+      courseLogisticsStatus: 'updated',
+      status: 'transcript-available'
+    })
+    const lectures = [item]
+    const ops = {
+      ...operationsFor(lectures),
+      syncLogistics: vi.fn(async (id: string) => {
+        lectures.find((l) => l.id === id)!.courseLogisticsStatus = 'updated'
+        return { success: true }
+      })
+    }
+
+    const first = new ArchivePipeline(store, ops)
+    await first.start({ trigger: 'manual', includeTranslation: true })
+    await first.waitForCompletion()
+    expect(first.getStatus().status).toBe('completed')
+
+    // Simula un passaggio rimasto incompleto su disco (es. note corso fallite)
+    item.courseLogisticsStatus = 'failed'
+
+    const restarted = new ArchivePipeline(store, ops)
+    await restarted.initialize()
+    const status = restarted.getStatus()
+    expect(status.status).toBe('paused')
+    expect(status.tasks.some((t) => t.lectureId === '01' && t.stage === 'logistics' && t.status === 'pending')).toBe(true)
+
+    await restarted.resume()
+    await restarted.waitForCompletion()
+    expect(ops.syncLogistics).toHaveBeenCalledTimes(1)
+    expect(item.courseLogisticsStatus).toBe('updated')
+    expect(restarted.getStatus().status).toBe('completed')
+  })
 })

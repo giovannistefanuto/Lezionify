@@ -40,6 +40,14 @@ export function describeLectureMaterial(lecture: Lecture): LectureMaterialDescri
         tooltip: 'Dispensa bilingue pronta; estrazione note d’esame da verificare'
       }
     }
+    if (lecture.courseCode && (lecture.courseLogisticsStatus === 'pending' || lecture.courseLogisticsStatus === 'failed')) {
+      return {
+        code: 'IT/ENG',
+        note: 'Note corso?',
+        cls: 'pipeline-partial',
+        tooltip: 'Dispensa bilingue pronta; aggiornamento delle note del corso da completare'
+      }
+    }
     return {
       code: 'IT/ENG',
       note: null,
@@ -48,6 +56,22 @@ export function describeLectureMaterial(lecture: Lecture): LectureMaterialDescri
     }
   }
   if (lecture.markdownFileName) {
+    if (lecture.examNotesStatus === 'failed') {
+      return {
+        code: 'IT',
+        note: 'Note esame?',
+        cls: 'pipeline-partial',
+        tooltip: 'Dispensa italiana pronta; note d’esame da verificare e versione inglese mancante'
+      }
+    }
+    if (lecture.courseCode && (lecture.courseLogisticsStatus === 'pending' || lecture.courseLogisticsStatus === 'failed')) {
+      return {
+        code: 'IT',
+        note: 'Note corso?',
+        cls: 'pipeline-partial',
+        tooltip: 'Dispensa italiana pronta; note del corso da completare e versione inglese mancante'
+      }
+    }
     return {
       code: 'IT',
       note: 'ENG mancante',

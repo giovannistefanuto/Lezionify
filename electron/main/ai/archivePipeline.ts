@@ -42,10 +42,16 @@ interface ArchivePipelineOperations {
     signal?: AbortSignal
   ) => Promise<TranscribeAudioResult>
   generateNotes: (lectureId: string, jobId: string, signal?: AbortSignal) => Promise<GenerationResult>
+  syncLogistics?: (lectureId: string, jobId: string, signal?: AbortSignal) => Promise<GenerationResult>
   translate: (lectureId: string, jobId: string, signal?: AbortSignal) => Promise<GenerationResult>
 }
 
-const STAGES: ArchivePipelineStage[] = ['transcription', 'notes', 'translation']
+const STAGES: ArchivePipelineStage[] = [
+  'transcription',
+  'notes',
+  'logistics',
+  'translation'
+]
 
 function emptySummary(): ArchivePipelineStageSummary {
   return {
@@ -79,6 +85,7 @@ function emptyStatus(): ArchivePipelineStatus {
     stageSummaries: {
       transcription: emptySummary(),
       notes: emptySummary(),
+      logistics: emptySummary(),
       translation: emptySummary()
     }
   }
@@ -91,9 +98,10 @@ function cloneStatus(status: ArchivePipelineStatus): ArchivePipelineStatus {
     queuedExplicitImportLectureIds: [...(status.queuedExplicitImportLectureIds ?? [])],
     tasks: status.tasks.map((task) => ({ ...task })),
     stageSummaries: {
-      transcription: { ...status.stageSummaries.transcription },
-      notes: { ...status.stageSummaries.notes },
-      translation: { ...status.stageSummaries.translation }
+      transcription: { ...(status.stageSummaries?.transcription ?? emptySummary()) },
+      notes: { ...(status.stageSummaries?.notes ?? emptySummary()) },
+      logistics: { ...(status.stageSummaries?.logistics ?? emptySummary()) },
+      translation: { ...(status.stageSummaries?.translation ?? emptySummary()) }
     }
   }
 }
@@ -151,7 +159,7 @@ function isProviderPause(kind: PipelineFailureKind): boolean {
 }
 
 function isRetryableOnResume(kind: PipelineFailureKind | undefined): boolean {
-  return Boolean(kind && isProviderPause(kind))
+  return Boolean(kind && (isProviderPause(kind) || kind === 'cancelled'))
 }
 
 function resumeFailureKind(
@@ -218,9 +226,50 @@ export class ArchivePipeline {
           'Elaborazione interrotta dalla chiusura dell’app. Puoi riprenderla senza rifare il lavoro già salvato.',
         updatedAt: new Date().toISOString()
       }
+      await this.reconcileMissingTasks(true)
       this.refreshSummaries()
       await this.persistAndEmit()
       return
+    }
+
+    if (
+      loaded.status === 'completed' ||
+      loaded.status === 'completed_with_errors' ||
+      loaded.status === 'stopped'
+    ) {
+      const missingTasks = await this.buildTasks({
+        trigger: 'manual',
+        includeTranslation: loaded.includeTranslation
+      })
+      const pendingMissing = missingTasks.filter((task) => task.status === 'pending')
+      if (pendingMissing.length > 0 && loaded.status === 'completed') {
+        this.status = {
+          ...loaded,
+          runId: loaded.runId ?? randomUUID(),
+          status: 'paused',
+          activeStage: null,
+          currentLectureId: null,
+          currentLectureTitle: null,
+          completedAt: null,
+          stopRequested: false,
+          tasks: missingTasks,
+          message:
+            'Controllo all’avvio: rilevate attività incomplete nell’archivio. Premi «Riprendi elaborazione» per completare tutti i passaggi.',
+          updatedAt: new Date().toISOString()
+        }
+        this.refreshSummaries()
+        await this.persistAndEmit()
+        return
+      }
+    }
+
+    if (loaded.status === 'paused') {
+      const added = await this.reconcileMissingTasks(true)
+      if (added) {
+        this.refreshSummaries()
+        await this.persistAndEmit()
+        return
+      }
     }
 
     this.refreshSummaries()
@@ -354,26 +403,42 @@ export class ArchivePipeline {
         return { started: false, status: cloneStatus(this.status) }
       }
 
+      const retriedLectureIds = new Set<string>()
+      const updatedTasks: ArchivePipelineTask[] = this.status.tasks.map((task) => {
+        if (
+          task.status === 'running' ||
+          (task.status === 'failed' &&
+            isRetryableOnResume(resumeFailureKind(task)))
+        ) {
+          retriedLectureIds.add(task.lectureId)
+          return {
+            ...task,
+            status: 'pending',
+            startedAt: undefined,
+            completedAt: undefined,
+            error: undefined,
+            failureKind: undefined
+          }
+        }
+        return task
+      })
+      for (const task of updatedTasks) {
+        if (task.status === 'blocked' && retriedLectureIds.has(task.lectureId)) {
+          task.status = 'pending'
+          task.startedAt = undefined
+          task.completedAt = undefined
+          task.error = undefined
+          task.failureKind = undefined
+        }
+      }
       this.status = {
         ...this.status,
         status: 'planning',
         stopRequested: reservation.stopRequested,
         message: 'Ripresa dell’elaborazione dell’archivio…',
-        tasks: this.status.tasks.map((task) =>
-          task.status === 'running' ||
-          (task.status === 'failed' &&
-            isRetryableOnResume(resumeFailureKind(task)))
-            ? {
-                ...task,
-                status: 'pending',
-                startedAt: undefined,
-                completedAt: undefined,
-                error: undefined,
-                failureKind: undefined
-              }
-            : task
-        )
+        tasks: updatedTasks
       }
+      await this.reconcileMissingTasks(false)
       this.refreshSummaries()
       await this.persistAndEmit()
       if (reservation.stopRequested) {
@@ -661,6 +726,11 @@ export class ArchivePipeline {
       }
       if (stage === 'notes')
         return await this.operations.generateNotes(lectureId, jobId, controller.signal)
+      if (stage === 'logistics') {
+        return this.operations.syncLogistics
+          ? await this.operations.syncLogistics(lectureId, jobId, controller.signal)
+          : { success: true }
+      }
       return await this.operations.translate(lectureId, jobId, controller.signal)
     } catch (error) {
       if (error instanceof GeminiError) return pipelineFailureFromError(error)
@@ -675,13 +745,23 @@ export class ArchivePipeline {
     lecture: Lecture
   ): boolean {
     if (stage === 'transcription') return Boolean(lecture.transcriptFileName)
-    if (stage === 'notes') return Boolean(lecture.markdownFileName)
-    return Boolean(lecture.markdownEnFileName)
+    if (stage === 'notes') {
+      return Boolean(lecture.markdownFileName) && lecture.examNotesStatus !== 'failed'
+    }
+    if (stage === 'logistics') {
+      return (
+        !this.operations.syncLogistics ||
+        !lecture.courseCode ||
+        (lecture.courseLogisticsStatus !== 'pending' &&
+          lecture.courseLogisticsStatus !== 'failed')
+      )
+    }
+    return Boolean(lecture.markdownEnFileName) && !lecture.markdownEnNeedsUpdate
   }
 
   private isBlockedByDependency(task: ArchivePipelineTask): boolean {
     const dependsOn: ArchivePipelineStage[] =
-      task.stage === 'notes'
+      task.stage === 'notes' || task.stage === 'logistics'
         ? ['transcription']
         : task.stage === 'translation'
           ? ['transcription', 'notes']
@@ -697,6 +777,32 @@ export class ArchivePipeline {
         previous.status !== 'skipped'
       )
     })
+  }
+
+  private async reconcileMissingTasks(scopedToExistingLectures: boolean): Promise<boolean> {
+    const existingLectureIds = Array.from(
+      new Set(this.status.tasks.map((task) => task.lectureId))
+    )
+    if (scopedToExistingLectures && existingLectureIds.length === 0) return false
+    const expected = await this.buildTasks({
+      trigger: this.status.trigger ?? 'manual',
+      lectureIds: scopedToExistingLectures ? existingLectureIds : undefined,
+      includeTranslation: this.status.includeTranslation
+    })
+    const existingKeys = new Set(
+      this.status.tasks.map((task) => `${task.lectureId}:${task.stage}`)
+    )
+    let added = false
+    for (const candidate of expected) {
+      if (candidate.status !== 'pending') continue
+      const key = `${candidate.lectureId}:${candidate.stage}`
+      if (!existingKeys.has(key)) {
+        this.status.tasks.push(candidate)
+        existingKeys.add(key)
+        added = true
+      }
+    }
+    return added
   }
 
   private async completeTask(
@@ -730,7 +836,27 @@ export class ArchivePipeline {
         title: titleFor(lecture),
         courseCode: lecture.courseCode
       }
-      if (!lecture.transcriptFileName) {
+      const needsTranscription = !lecture.transcriptFileName
+      const needsNotes =
+        needsTranscription ||
+        !lecture.markdownFileName ||
+        lecture.examNotesStatus === 'failed'
+      const needsLogistics = Boolean(
+        this.operations.syncLogistics &&
+          lecture.courseCode &&
+          (!lecture.markdownFileName ||
+            lecture.courseLogisticsStatus === 'pending' ||
+            lecture.courseLogisticsStatus === 'failed')
+      )
+      const needsTranslation = Boolean(
+        options.includeTranslation &&
+          (needsTranscription ||
+            needsNotes ||
+            !lecture.markdownEnFileName ||
+            lecture.markdownEnNeedsUpdate)
+      )
+
+      if (needsTranscription) {
         tasks.push({
           ...base,
           stage: 'transcription',
@@ -754,7 +880,20 @@ export class ArchivePipeline {
               }
             : {})
         })
-        if (options.includeTranslation) {
+        if (needsLogistics) {
+          tasks.push({
+            ...base,
+            stage: 'logistics',
+            status: lecture.missingAudio ? 'blocked' : 'pending',
+            ...(lecture.missingAudio
+              ? {
+                  completedAt: new Date().toISOString(),
+                  error: 'Trascrizione non disponibile.'
+                }
+              : {})
+          })
+        }
+        if (needsTranslation) {
           tasks.push({
             ...base,
             stage: 'translation',
@@ -770,15 +909,13 @@ export class ArchivePipeline {
         continue
       }
 
-      if (!lecture.markdownFileName) {
+      if (needsNotes) {
         tasks.push({ ...base, stage: 'notes', status: 'pending' })
-        if (options.includeTranslation) {
-          tasks.push({ ...base, stage: 'translation', status: 'pending' })
-        }
-        continue
       }
-
-      if (options.includeTranslation && !lecture.markdownEnFileName) {
+      if (needsLogistics) {
+        tasks.push({ ...base, stage: 'logistics', status: 'pending' })
+      }
+      if (needsTranslation) {
         tasks.push({ ...base, stage: 'translation', status: 'pending' })
       }
     }
@@ -790,6 +927,7 @@ export class ArchivePipeline {
       {
         transcription: emptySummary(),
         notes: emptySummary(),
+        logistics: emptySummary(),
         translation: emptySummary()
       }
     for (const task of this.status.tasks) {
@@ -803,6 +941,7 @@ export class ArchivePipeline {
   private stageMessage(stage: ArchivePipelineStage): string {
     if (stage === 'transcription') return 'Trascrizione degli audio'
     if (stage === 'notes') return 'Generazione delle dispense italiane'
+    if (stage === 'logistics') return 'Aggiornamento delle note del corso'
     return 'Traduzione delle dispense in inglese'
   }
 

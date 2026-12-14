@@ -119,3 +119,89 @@
 .external-study-suspend-notice .external-study-actions {
   margin-top: 12px;
 }
+
+.external-study-manual-card {
+  margin-top: 32px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-card);
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.external-study-manual-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.external-study-manual-subtitle {
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.external-study-manual-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.external-study-manual-form .input-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.external-study-manual-form :is(input, select) {
+  font: inherit;
+  padding: 9px 12px;
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  background: var(--bg-content);
+  color: var(--text-main);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.external-study-manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .external-study-manual-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.external-study-manual-hint {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.external-study-manual-success {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  color: var(--primary, #15803d);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.external-study-manual-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}

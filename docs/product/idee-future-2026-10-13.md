@@ -78,6 +78,7 @@ soltanto dopo implementazione e verifiche pertinenti.
 | 120. [x] | Widget Android: periodi correnti anche da cache offline | 173 | Cambio giorno, lunedì, mese e anno; lezioni rimanenti invariate. |
 | 121. [x] | Verificare che tutti i test utili siano ancora attivi ed eseguiti | 174 | Completata il 10 dicembre: zero test soppressi/eliminati; riattivato `test:ipad-export` nel gate/CI, allineati `test:device-notices`/`test:android-periods` in CI e aggiunta guardia sui `.browser.tsx` orfani. |
 | 122. [x] | Cambiare, aumentare e diversificare le frasi di attrito del pulsante copia Memo | 175 | Completata il 10 dicembre: sostituite le 4 frasi con 24 frasi diversificate (19–22 parole), selezione senza ripetizioni ravvicinate e test unitari aggiornati. |
+| 123. [ ] | [R] Esporre il RAG di Lezionify online per interrogazioni da ChatGPT | 176 | Registrata il 14 dicembre: da approfondire con deep research dedicata e implementare singolarmente; domande aperte su protocollo (Actions/MCP), tunnel HTTPS e accensione. |
 
 **Richieste del 23 novembre:** l'utente autorizza unicamente 169–173,
 con chiarimenti confermati, collaudi e nuova release. Non è LISTA_ORDINE.
@@ -896,6 +897,25 @@ Richiesta originale dell'utente:
 - [x] Sostituire o rivedere le 4 frasi attuali di `COPY_PHRASES` in `src/utils/copyGuard.ts`.
 - [x] Aumentare sensibilmente il numero di frasi disponibili e diversificarne tono, struttura e formulazione per evitare l'assuefazione durante la copia in Memo (`src/components/CopyGuard.tsx`).
 - [x] Verificare eventuale selezione casuale/non ripetitiva e aggiornare i relativi test unitari senza indebolire il controllo di attrito.
+
+## Richieste del 14 dicembre 2026 — da approfondire in seguito
+
+### 176. Esporre il RAG di Lezionify online per interrogazioni da ChatGPT
+
+**Stato:** registrata il 14 dicembre 2026 per futura deep research e implementazione dedicata (non avviata ora su richiesta dell'utente).
+
+Richiesta originale dell'utente:
+
+> Aggiungere una funzione interessante, capire come far si che chatgpt possa utilizzare il rag. Della serie, chat fa una richiesta ad un server che dobbiamo settappare, acceso quando Lezionify è acceso, impostando tutti i parametri che chiede (tutti i parametri settabili del RAG, quanto grande una pagina... tutto, in modo che al massimo se pensa che la risposta non c'è o che ci siano dei problemi può fare molte richieste ed utilizzare il tutto al meglio) e poi Lezionify gli risponde con i contenuti e lui può utilizzarli per darmi una risposta. Quindi deve poter andare online.
+
+- [ ] Svolgere una deep research dedicata su architettura, sicurezza, limiti payload/timeout di ChatGPT e opzioni di esposizione HTTPS.
+- [ ] Esporre un server locale attivo quando Lezionify è aperto che offra tutti i parametri configurabili del RAG (corso, query semantica/lessicale, filtri per tipo fonte/lezione, dimensione pagina/finestra di contesto, offset/paginazione, lettura di sezioni o pagine PDF specifiche, conteggi e metadati delle fonti) in modo che ChatGPT possa effettuare più richieste mirate finché ha evidenza sufficiente.
+- [ ] Garantire autenticazione forte (token segreto Bearer), separazione dei dati personali, logging delle richieste ricevute e interruttore di accensione/spegnimento controllato.
+
+**Domande aperte da chiarire prima dell'implementazione:**
+1. **Modalità di integrazione con ChatGPT:** Custom GPT con Actions (REST + OpenAPI), server MCP remoto (ChatGPT MCP / connettori), oppure entrambi sullo stesso server locale?
+2. **Esposizione HTTPS online dal PC:** Cloudflare Tunnel (`cloudflared` Quick Tunnel o Named Tunnel), Tailscale Funnel, `ngrok`, oppure server locale con tunnel esterno configurabile dall'utente?
+3. **Accensione del server online:** interruttore in Lezionify con opzione di avvio automatico all'apertura dell'app, sempre acceso all'avvio, oppure solo accensione manuale on-demand?
 
 ## Descrizioni delle attività sospese
 

@@ -140,5 +140,6 @@ export function summarizeArchivePipeline(status: ArchivePipelineStatus): Archive
 export const PIPELINE_STAGE_LABELS: Record<ArchivePipelineStage, string> = {
   transcription: 'Trascrizioni',
   notes: 'Dispense ITA',
+  logistics: 'Note del corso',
   translation: 'Versioni ENG'
 }

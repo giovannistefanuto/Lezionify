@@ -24,6 +24,7 @@ export type GeminiModel =
 export interface Lecture {
   mathRepair?: Partial<Record<'it' | 'en', { status: 'pending' | 'running' | 'completed' | 'failed'; at: string; error?: string }>>
   examNotesStatus?: 'present' | 'absent' | 'failed'
+  courseLogisticsStatus?: 'pending' | 'updated' | 'absent' | 'failed'
   studyCompletionOperationId?: string
   markdownEnNeedsUpdate?: boolean
   id: string
@@ -302,7 +303,11 @@ export interface BatchTranslationSummary {
  * sono deliberate e tracciabili: non contengono mai chiavi API o contenuti
  * delle lezioni.
  */
-export type ArchivePipelineStage = 'transcription' | 'notes' | 'translation'
+export type ArchivePipelineStage =
+  | 'transcription'
+  | 'notes'
+  | 'logistics'
+  | 'translation'
 
 export type ArchivePipelineTaskStatus =
   | 'pending'
