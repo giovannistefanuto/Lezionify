@@ -14,6 +14,15 @@ x &= 1 \\
 const source = `# Lezione sintetica\n\nSostituendo iterativamente:\n\n${formula}\n\nIl testo continua.\n\n## Ultimo capitolo\n\nFine della lezione.`
 
 describe('display math compatibility', () => {
+  it('uses display spacing for isolated single-line fractions', () => {
+    const equation = String.raw`$$\frac{\left(a-\mu(s,\theta_\mu)\right)^2}{2\sigma(s,\theta_\sigma)^2}$$`
+    const fixed = normalizeDisplayMath(equation)
+    const html = renderToStaticMarkup(React.createElement(ReactMarkdown, { remarkPlugins: [remarkMath], rehypePlugins: [rehypeKatex] }, fixed))
+    expect(html).toContain('katex-display')
+    expect(html).not.toContain('katex-error')
+    expect(normalizeDisplayMath(fixed)).toBe(fixed)
+    expect(normalizeDisplayMath('$$x$$ e $$y$$')).toBe('$$x$$ e $$y$$')
+  })
   it('rende epsilon e cases con delimitatori Gemini senza inglobare il seguito', () => {
     const source = String.raw`Politica \(\epsilon\)-greedy e \(\epsilon\)-soft.
 

@@ -116,6 +116,19 @@ Output Format (Formato Richiesto):
 Usa Markdown strutturato (H3 per i titoli principali della sezione, H4 per sottosezioni, Bullet points).
 ATTENZIONE: NON inserire un titolo principale H1 o H2 per l'intera lezione, restituisci solo il contenuto relativo a questa sezione.`
 
+export function lectureCalendar(recordedAt?: string | null) {
+  const date = recordedAt?.slice(0, 10)
+  const start = new Date(date + 'T12:00:00Z')
+  if (!date || !Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== date)
+    return 'Data della lezione sconosciuta. Segnala le date relative come da verificare, senza inventarle.'
+  const calendar = Array.from({ length: 15 }, (_, offset) =>
+    new Date(start.getTime() + offset * 86400000).toLocaleDateString('it-IT', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+    }))
+  return `Oggi nella trascrizione è ${calendar[0]}. Calendario a partire da domani: ${calendar.slice(1).join(', ')}.
+Per ogni riferimento relativo (anche in inglese) indica la data assoluta con anno e la fonte (lezione del ${calendar[0]}). Per un giorno prossimo usa la prima occorrenza successiva, salvo indicazioni diverse come "della settimana prossima". Se giorno e data sono in conflitto, segnala entrambi come da verificare. Se manca un giorno determinabile, conserva la frase con fonte e "data da verificare". Non presumere il calendario delle lezioni.`
+}
+
 export const EXAM_NOTES_EXTRACTION_INSTRUCTION = `Sei un assistente didattico universitario attento e scrupoloso.
 Il tuo compito è analizzare la trascrizione di una lezione e identificare ESCLUSIVAMENTE avvisi, indicazioni reali o raccomandazioni esplicite pronunciate a voce dal docente riguardo all'esame:
 - Date e modalità della prova o prove intermedie.
@@ -151,6 +164,8 @@ Se trovi informazioni logistiche, estraile in un elenco puntato Markdown chiaro 
 
 export const COURSE_LOGISTICS_MERGE_PROMPT = `Sei l'archivista logistico del corso.
 Il tuo compito è aggiornare il file riepilogativo delle "Informazioni sul Corso e l'Esame" unendo le vecchie informazioni con quelle nuove emerse dall'ultima lezione.
+
+Mantieni le date assolute e la lezione di origine per ogni avviso. Non ridurre date a riferimenti relativi. Non reinterpretare vecchi avvisi senza fonte usando la data della nuova lezione.
 
 REGOLA CRITICA: NON DEVI ASSOLUTAMENTE CANCELLARE, RIASSUMERE TROPPO O PERDERE NESSUNA INFORMAZIONE PRESENTE NEL FILE VECCHIO. Le informazioni nuove vanno ACCODATE o integrate in modo incrementale sotto le sezioni pertinenti (es. Modalità d'esame, Laboratori, Homework, Consigli del Docente).
 
@@ -998,6 +1013,7 @@ NON generare altre sezioni e NON inserire note per l'esame.`
   }
 
   async extractExamNotes(params: {
+    recordedAt?: string | null
     apiKey?: string
     keys?: KeyConfig[]
     model: GeminiModel
@@ -1026,7 +1042,7 @@ NON generare altre sezioni e NON inserire note per l'esame.`
           model: m,
           contents: prompt,
           config: {
-            systemInstruction: EXAM_NOTES_EXTRACTION_INSTRUCTION,
+            systemInstruction: EXAM_NOTES_EXTRACTION_INSTRUCTION + '\n' + lectureCalendar(params.recordedAt),
             abortSignal: s
           }
         })
@@ -1260,6 +1276,7 @@ Genera la dispensa didattica strutturata per questa lezione seguendo rigorosamen
       try {
         onProgress?.('Estrazione delle note importanti per l’esame…', 48)
         examNotes = await this.extractExamNotes({
+          recordedAt,
           keys: keyConfigs,
           model,
           transcript,
@@ -1871,6 +1888,7 @@ Return ONLY the verbatim transcript:`
   }
 
   async extractCourseLogistics(params: {
+    recordedAt?: string | null
     apiKey?: string
     keys?: KeyConfig[]
     model?: string
@@ -1895,7 +1913,7 @@ Return ONLY the verbatim transcript:`
           contents: [`Trascrizione Lezione:\n\n${params.transcript}`],
           config: {
             abortSignal: s,
-            systemInstruction: COURSE_LOGISTICS_EXTRACTION_PROMPT,
+            systemInstruction: COURSE_LOGISTICS_EXTRACTION_PROMPT + '\n' + lectureCalendar(params.recordedAt),
             temperature: 0.2
           }
         })

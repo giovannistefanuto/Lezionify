@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { GeminiService } from '../../electron/main/gemini'
+import { GeminiService, lectureCalendar } from '../../electron/main/gemini'
 import { GeminiRequestManager } from '../../electron/main/ai/geminiRequestManager'
 import { GeminiTransport } from '../../electron/main/ai/geminiTransport'
 import { DEFAULT_GEMINI_POLICY } from '../../electron/main/ai/geminiPolicy'
@@ -11,7 +11,7 @@ it('sostituisce due risposte interrotte e termina al terzo tentativo senza conca
   vi.spyOn(transport, 'generateContentStream').mockImplementation(async params => {
     calls++
     params.onChunk(calls < 3 ? 'parziale' : 'completa')
-    if (calls < 3) throw new Error('503 Service unavailable')
+    if (calls < 3) throw new Error(calls === 1 ? 'terminated' : '503 Service unavailable')
     return { data: 'completa' }
   })
   const service = new GeminiService({ requestManager: new GeminiRequestManager({ ...DEFAULT_GEMINI_POLICY, rpmLimit: 10000 }, transport) })
@@ -83,4 +83,10 @@ it('il limite di due recuperi conta le chiamate fisiche anche quando un recupero
   expect(calls).toBe(3)
   expect(retries).toHaveBeenCalledTimes(2)
   expect(answer).toBe('completa')
+})
+
+it('ancora il calendario alla registrazione anche a cavallo di anno', () => {
+  expect(lectureCalendar('2027-10-01T10:00')).toContain('lunedì 4 ottobre 2027')
+  expect(lectureCalendar('2026-12-31T23:59')).toContain('venerdì 1 gennaio 2027')
+  expect(lectureCalendar('2026-02-30')).toContain('sconosciuta')
 })

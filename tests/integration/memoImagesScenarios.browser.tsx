@@ -153,6 +153,10 @@ export async function runMemoImagesScenarios(root: Root, api: any) {
       document.querySelectorAll('.memo-image-gallery img').length === 2,
       'Miniature visibili'
     )
+    const gallery = document.querySelector<HTMLElement>('.memo-image-gallery')!
+    check(!gallery.closest('.postit-todo'), 'Le immagini non devono occupare la lista')
+    const thumb = gallery.querySelector('figure')!.getBoundingClientRect()
+    check(thumb.width <= 75 && thumb.width * 5 + 20 <= gallery.clientWidth + 1, 'Spazio per cinque miniature')
     await ipc.invoke('capture-video-import', 'audit-memo-images')
     await render(null)
     await render(<Harness />)

@@ -1,6 +1,6 @@
 # Guida alle skill Codex per Lezionify
 
-Guida pratica in italiano, aggiornata il 21 ottobre 2026.
+Guida pratica in italiano, aggiornata il 14 dicembre 2026.
 
 Questa guida spiega quando usare le otto skill installate dalla raccolta di
 Matt Pocock, come richiamarle e quali risultati aspettarsi. Gli esempi sono
@@ -26,6 +26,7 @@ iniziale; per la nona skill vedi [Intervista con grilling](#intervista-con-grill
 - [Come combinarle](#come-combinarle)
 - [Intervista con grilling](#intervista-con-grilling)
 - [Design frontend e audit UX](#design-frontend-e-audit-ux)
+- [Spec, planning, chiusura branch e orchestrazione feature](#spec-planning-chiusura-branch-e-orchestrazione-feature)
 - [Domande frequenti e manutenzione](#domande-frequenti-e-manutenzione)
 - [Fonti e versione](#fonti-e-versione)
 
@@ -54,6 +55,10 @@ letta tramite il rimando in `AGENTS.md`, senza richiedere una copia personale.
 | Vuoi migliorare `AGENTS.md`, una skill o istruzioni per altri agenti | `writing-for-agents` | Indicazioni con condizioni di uso e criteri di completamento chiari |
 | Vuoi realizzare o rifinire una schermata mantenendo le convenzioni dell'app | `frontend-design` | UI funzionante e controllo visuale degli stati interessati |
 | Vuoi valutare l'esperienza di un flusso prima di modificarlo | `product-design-audit` | Problemi UX e rischi di accessibilità collegati a schermate osservate |
+| Vuoi guidare una nuova feature end-to-end collegando tutte le fasi | `new-feature-workflow` | Sequenza ordinata con gate espliciti da chiarimento a chiusura branch |
+| Devi scrivere una specifica formale prima di toccare il codice | `spec-driven-development` | Specifica con obiettivi, confini, casi limite e criteri di accettazione |
+| Devi scomporre una specifica in task piccoli, ordinati e verificabili | `planning-and-task-breakdown` | Piano operativo con task atomici e criteri di verifica |
+| L'implementazione è finita e vuoi chiudere il branch (merge, PR o pulizia) | `finishing-a-development-branch` | Verifica test finale, scelta integrazione guidata e cleanup sicuro |
 
 Per Lezionify, le skill da usare più spesso sono `diagnosing-bugs`, `tdd` e
 `code-review`. Le altre servono quando emerge il problema specifico indicato.
@@ -693,6 +698,40 @@ supporti richiamabili, senza aggiungerli come ulteriori skill attive. Per
 Lezionify rimangono vincolanti local-first, uso di dati sintetici nei prototipi
 e invii AI espliciti. Le skill di design affiancano i collaudi funzionali e
 la revisione del codice. Disponibili dal turno successivo all'installazione.
+
+## Spec, planning, chiusura branch e orchestrazione feature
+
+Il 14 dicembre 2026 sono state aggiunte quattro skill globali in
+`C:/Users/Utente/.codex/skills/` (raggiungibili anche da
+`C:/Users/Utente/.gemini/config/skills/` tramite junction), esterne al
+repository e senza duplicare `tdd`, `code-review` o `diagnosing-bugs`:
+
+- `spec-driven-development` (da [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)):
+  scrittura della specifica formale (obiettivi, confini, casi limite, criteri di
+  accettazione) prima del codice.
+- `planning-and-task-breakdown` (da [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)):
+  scomposizione della specifica in task piccoli, ordinati e verificabili, con
+  `references/shared/definition-of-done.md`.
+- `finishing-a-development-branch` (da [obra/superpowers](https://github.com/obra/superpowers)):
+  chiusura del branch a implementazione completata (verifica test, scelta tra
+  merge locale, push + PR, mantenimento o scarto e pulizia sicura senza
+  cancellare file non committati).
+- `new-feature-workflow` (skill locale scritta seguendo `writing-for-agents`):
+  orchestra la sequenza con gate espliciti senza duplicare le regole delle
+  singole fasi:
+  `grilling` → `spec-driven-development` → `planning-and-task-breakdown` →
+  `codebase-design` → `tdd` → `product-design-qa`/`playwright` → `code-review` →
+  `finishing-a-development-branch`.
+
+Per Lezionify queste skill affiancano il metodo senza sostituire le regole di
+`AGENTS.md`, `LISTA_ORDINE` o `lezionify-release`.
+
+Fonti locali:
+
+- [spec-driven-development](C:/Users/Utente/.codex/skills/spec-driven-development/SKILL.md).
+- [planning-and-task-breakdown](C:/Users/Utente/.codex/skills/planning-and-task-breakdown/SKILL.md).
+- [finishing-a-development-branch](C:/Users/Utente/.codex/skills/finishing-a-development-branch/SKILL.md).
+- [new-feature-workflow](C:/Users/Utente/.codex/skills/new-feature-workflow/SKILL.md).
 
 ## Fonti e versione
 

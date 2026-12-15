@@ -322,7 +322,7 @@ export function QnaSidebar({
             </div>
           )
         })}
-        {error && <div className="qna-error" role="alert">{error} La bozza è disponibile per riprovare.</div>}
+        {error && <div className="qna-error" role="alert">{error} {inputText.trim() && !isGenerating && <button type="button" className="secondary-button" onClick={handleSend}>Riprova</button>}</div>}
       </div>
 
       <div className="qna-input-container">

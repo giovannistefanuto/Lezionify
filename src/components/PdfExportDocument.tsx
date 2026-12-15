@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { PdfExportDocument as Document } from '../../shared/pdfExport'
 import { MarkdownViewer } from './MarkdownViewer'
 import { MermaidPrintContext } from './MermaidDiagram'
@@ -19,6 +20,8 @@ function PdfNotesPage({ english }: { english: boolean }) {
 }
 
 export function PdfExportDocument({ token }: { token: string }) {
+  const host = useRef<HTMLDivElement>(null)
+  const [paper] = useState(() => globalThis.document.createElement('div'))
   const [document, setDocument] = useState<Document | null>(null)
   useEffect(() => {
     let canceled = false
@@ -32,16 +35,19 @@ export function PdfExportDocument({ token }: { token: string }) {
     let timer: ReturnType<typeof setTimeout>
     const prepare = async () => {
       if (canceled) return
+      // Mermaid measures temporary SVGs in document.body. Keep thousands of
+      // KaTeX nodes out of those DOM searches until every diagram has settled.
+      if (paper.querySelector('.mermaid-diagram[data-render-state="loading"]')) {
+        timer = setTimeout(() => void prepare().catch(() => { if (!canceled) void window.archive.pdfExportReady(token, true) }), 100)
+        return
+      }
+      host.current?.appendChild(paper)
       globalThis.document.body.getBoundingClientRect()
       await globalThis.document.fonts.ready
       await Promise.all(Array.from(globalThis.document.images).map(image => image.complete ? Promise.resolve() : new Promise<void>(resolve => {
         image.addEventListener('load', () => resolve(), { once: true })
         image.addEventListener('error', () => resolve(), { once: true })
       })))
-      if (globalThis.document.querySelector('.mermaid-diagram[data-render-state="loading"]')) {
-        timer = setTimeout(() => void prepare().catch(() => { if (!canceled) void window.archive.pdfExportReady(token, true) }), 100)
-        return
-      }
       await globalThis.document.fonts.ready
       // Hidden/minimized windows can suspend animation frames. Printing performs
       // its own layout; a task boundary and layout flush suffice after assets settle.
@@ -50,12 +56,12 @@ export function PdfExportDocument({ token }: { token: string }) {
       if (!canceled) await window.archive.pdfExportReady(token, false)
     }
     void prepare().catch(() => { if (!canceled) void window.archive.pdfExportReady(token, true) })
-    return () => { canceled = true; clearTimeout(timer) }
-  }, [document, token])
+    return () => { canceled = true; clearTimeout(timer); paper.remove() }
+  }, [document, token, paper])
   if (!document) return <p>Preparazione PDF…</p>
   const missing = document.lectures.filter(lecture => !lecture.markdown).length
   const english = document.language === 'en'
-  return <MermaidPrintContext.Provider value={true}><main className="pdf-export-document" lang={document.language}>
+  return <div ref={host}>{createPortal(<MermaidPrintContext.Provider value={true}><main className="pdf-export-document" lang={document.language}>
     {document.lectures.length > 1 && <section className="pdf-export-cover">
       <p>Lezionify · {english ? 'Lecture notes' : 'Dispense'} · {document.language.toUpperCase()}</p>
       <h1>{document.title}</h1>
@@ -71,5 +77,5 @@ export function PdfExportDocument({ token }: { token: string }) {
       <header><p>{document.title} · {document.language.toUpperCase()}</p><h1>{english ? 'Exam Indications' : 'Indicazioni per l’Esame'}</h1></header>
       <MarkdownViewer content={document.consolidatedExamNotes} />
     </article>}
-  </main></MermaidPrintContext.Provider>
+  </main></MermaidPrintContext.Provider>, paper)}</div>
 }

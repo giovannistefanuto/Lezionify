@@ -78,6 +78,12 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react(), pdfAssets()],
+    define: {
+      __WINDOWS_RELEASES__: JSON.stringify(Object.fromEntries(
+        readdirSync('docs/releases').filter(name => /^\d+\.\d+\.\d+\.md$/.test(name))
+          .map(name => [name.slice(0, -3), readFileSync(resolve('docs/releases', name), 'utf8')])
+      ))
+    },
     root: '.',
     build: {
       rollupOptions: {

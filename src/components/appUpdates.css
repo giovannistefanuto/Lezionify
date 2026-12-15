@@ -166,3 +166,9 @@ dialog.app-update-panel::backdrop { background: rgba(0, 0, 0, .45); }
 .dark-theme .app-update-home-error {
   color: #fca5a5;
 }
+
+.update-history { margin-top: 12px; overflow-wrap: anywhere; }
+.update-history summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.update-history details { border-top: 1px solid var(--border-card); }
+.update-history input { width: 100%; padding: 8px; margin-bottom: 10px; }
+.update-history h2 { font-size: 1rem; }

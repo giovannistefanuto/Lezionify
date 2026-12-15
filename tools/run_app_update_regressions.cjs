@@ -9,7 +9,7 @@ const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lezionify-update-'))
 const screenshot = path.join(root, 'local-artifacts/app-update-ui.png')
 try {
   buildSync({ entryPoints: ['electron/main/appUpdater.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: path.join(directory, 'service.cjs') })
-  buildSync({ entryPoints: ['tests/integration/appUpdates.browser.tsx'], bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', external: ['electron'], outfile: path.join(directory, 'ui.js'), loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' } })
+  buildSync({ entryPoints: ['tests/integration/appUpdates.browser.tsx'], bundle: true, platform: 'browser', format: 'iife', define: { __WINDOWS_RELEASES__: JSON.stringify({ '0.9.0': 'Prima versione', '0.10.0': 'Seconda versione' }) }, jsx: 'automatic', external: ['electron'], outfile: path.join(directory, 'ui.js'), loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' } })
   fs.writeFileSync(path.join(directory, 'index.html'), '<meta charset="utf-8"><link rel="stylesheet" href="ui.css"><div id="root"></div><script src="ui.js"></script>')
   fs.writeFileSync(path.join(directory, 'main.cjs'), `
     const { app, BrowserWindow, ipcMain } = require('electron');

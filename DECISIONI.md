@@ -7801,3 +7801,58 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Setup 353289935 byte SHA256 47eef490055323032951ed28bde056cc5b8a09388e3e4315d84bfc855326007b. Tag v0.23.0 sul commit dei binari e sorgenti pubblicati; nessun materiale personale negli asset. Authenticode NotSigned, AuditShell Windows passato, nessuna installazione sul profilo personale.
 - **Follow-up:** Upgrade su Windows temporaneo, UAC, SmartScreen, hardware reale e NVDA non collaudati. Incolla combinato verificato in Chromium nativo, non in ogni chat esterna.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.23.0.md, docs/quality/memo-immagini-focus-lock-2026-12-14.md, DECISIONI.md
+
+## D-0709 — Completamento skill globali per workflow feature end-to-end
+
+- **Data:** 2026-12-14
+- **Stato:** accettata
+- **Area:** configurazione-agenti
+- **Decisione:** Installate nelle skill globali (C:/Users/Utente/.codex/skills, collegata via junction a C:/Users/Utente/.gemini/config/skills) spec-driven-development e planning-and-task-breakdown da addyosmani/agent-skills, finishing-a-development-branch da obra/superpowers, e creata la skill globale di orchestrazione new-feature-workflow secondo writing-for-agents; aggiornata docs/product/guida-skill-codex.md.
+- **Motivazione:** Coprire le fasi mancanti di specifica formale, scomposizione in task verificabili, chiusura branch/PR e orchestrazione end-to-end senza duplicare le skill gia' presenti (tdd, code-review, diagnosing-bugs) ne' replicarne le regole.
+- **Impatto:** Le quattro nuove skill globali sono disponibili dalla sessione successiva per qualsiasi progetto del profilo e documentate nella guida di Lezionify; nessun impatto su runtime, dipendenze o pacchetto dell'app.
+- **Follow-up:** Verificare il caricamento automatico delle nuove skill alla prossima sessione; mantenere aggiornamenti manuali delle copie installate.
+- **File coinvolti:** docs/product/guida-skill-codex.md, DECISIONI.md
+
+## D-0710 — Cronologia Windows, Memo compatto e recupero Q&A
+
+- **Data:** 2026-12-15
+- **Stato:** accettata
+- **Area:** desktop
+- **Decisione:** Incorporare le note Windows numeriche in fase di build e renderle ricercabili nelle impostazioni. Spostare le miniature sotto Note o dopo la lista aggregata. Offrire Riprova sulla bozza e riconoscere ulteriori interruzioni socket nel recupero limitato esistente.
+- **Motivazione:** Consultazione offline, più righe per le attività e recupero esplicito dopo errori di rete.
+- **Impatto:** Nessuna migrazione. I due recuperi automatici richiedono un errore temporaneo, tempo disponibile e supporto al reset.
+- **Follow-up:** Collaudare ordine, ricerca, larghezza, annullamento e ripristino bozza.
+- **File coinvolti:** electron.vite.config.ts, src/components/AppUpdates.tsx, src/components/QuickCaptureOverlay.tsx, src/components/memo.css, src/components/QnaSidebar.tsx, electron/main/ai/geminiErrors.ts
+
+## D-0711 — Calendario della registrazione e resa delle dispense
+
+- **Data:** 2026-12-15
+- **Stato:** accettata
+- **Area:** dispense
+- **Decisione:** Fornire alle estrazioni il calendario della lezione e chiedere la conservazione delle fonti nel riepilogo. Normalizzare i doppi dollari isolati come formule a blocco. Differire il layout PDF e dimensionare il timeout sul numero di lezioni fino a 15 minuti.
+- **Motivazione:** Evitare riferimenti temporali ambigui e frazioni compresse. Il precedente limite fisso interrompeva corsi ricchi di diagrammi.
+- **Impatto:** Nessuna reinterpretazione automatica delle vecchie note. Solo presentazione per le formule.
+- **Follow-up:** Controllare indicazioni ambigue e corsi molto grandi.
+- **File coinvolti:** electron/main/archive.ts, electron/main/gemini.ts, src/utils/markdownMath.ts, src/components/PdfExportDocument.tsx, electron/main/pdfExport.ts
+
+## D-0712 — Confronto esplorativo del tempo residuo
+
+- **Data:** 2026-12-15
+- **Stato:** accettata
+- **Area:** studio
+- **Decisione:** Conservare il metodo attuale. Prova locale su 92 osservazioni di 17 lezioni, 8 valutabili dopo almeno 8 lezioni precedenti. MLP tanh di 4 neuroni con cinque inizializzazioni, stima, tempo trascorso, posizione e metodo come ingressi.
+- **Motivazione:** MAE medio per lezione 37,2 minuti sia attuale sia con correzione mediana. Rete da 32,4 a 43,8 minuti, media 37,9. Campione ridotto e risultato instabile.
+- **Impatto:** Nessuna nuova dipendenza o modifica alle previsioni. Dati individuali esclusi.
+- **Follow-up:** Ripetere su più lezioni con separazione temporale per lezione.
+- **File coinvolti:** shared/studyForecast.ts, src/hooks/useStudyEstimate.ts, DECISIONI.md
+
+## D-0713 — Preparazione separata delle dispense per il PDF
+
+- **Data:** 2026-12-15
+- **Stato:** accettata
+- **Area:** pdf
+- **Decisione:** Costruire il contenuto in un contenitore DOM separato tramite portale React fino al completamento dei diagrammi, quindi collegarlo prima della misurazione e della stampa.
+- **Motivazione:** Nascondere soltanto il documento non evita le ricerche nel DOM durante la generazione dei diagrammi. Il prototipo separato ha esportato tutte le dispense senza omissioni.
+- **Impatto:** Stesso renderer e stampa locale. Nessuna modifica alle fonti. Le estrazioni segnalano anche conflitti espliciti tra giorno e data.
+- **Follow-up:** Ripetere il collaudo sul pacchetto di produzione.
+- **File coinvolti:** src/components/PdfExportDocument.tsx, electron/main/gemini.ts

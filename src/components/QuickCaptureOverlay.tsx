@@ -426,7 +426,6 @@ function CaptureGroup({
               +
             </button>
           </form>
-          <MemoImageGallery capture={capture} />
           <div className="postit-todo-list">
             {!todos.length && (
               <p className="memo-empty">
@@ -476,6 +475,7 @@ function CaptureGroup({
           </div>
         </div>
       )}
+      {all && <MemoImageGallery capture={capture} />}
       {!all && (
         <div className="postit-card postit-notes">
           <div className="postit-header">
@@ -517,6 +517,7 @@ function CaptureGroup({
               }}
             />
           </div>
+          {!notesOnly && <MemoImageGallery capture={capture} />}
         </div>
       )}
     </fieldset>
@@ -541,7 +542,7 @@ function MemoImageGallery({ capture }: { capture: Capture }) {
     {error && <p role="alert">{error}</p>}
     <div>{images.map(image => <figure key={image.id}>
       {urls[image.id] ? <img src={urls[image.id]} alt={`IMMAGINE ${image.number}`} /> : <span>Caricamento…</span>}
-      <figcaption>[IMMAGINE {image.number}] <button type="button" aria-label={`Rimuovi IMMAGINE ${image.number}`} onClick={() => capture.removeImage(image.id)}>×</button></figcaption>
+      <figcaption title={`IMMAGINE ${image.number}`}>#{image.number} <button type="button" aria-label={`Rimuovi IMMAGINE ${image.number}`} onClick={() => capture.removeImage(image.id)}>×</button></figcaption>
     </figure>)}</div>
   </section>
 }

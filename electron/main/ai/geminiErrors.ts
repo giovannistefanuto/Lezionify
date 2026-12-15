@@ -272,7 +272,7 @@ export function normalizeGeminiError(error: unknown): GeminiError {
     }, error)
   }
 
-  if (/fetch failed|ECONNRESET|ECONNREFUSED|ENOTFOUND|network error/i.test(rawMsg)) {
+  if (/fetch failed|^terminated$|UND_ERR_SOCKET|socket hang up|other side closed|ERR_INCOMPLETE_CHUNKED_ENCODING|ECONNRESET|ECONNREFUSED|ENOTFOUND|network error/i.test(rawMsg)) {
     return new GeminiError({
       category: 'network_error',
       statusCode,

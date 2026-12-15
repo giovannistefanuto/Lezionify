@@ -230,6 +230,25 @@ export function AppUpdateHomeBanner() {
   return null
 }
 
+declare const __WINDOWS_RELEASES__: Record<string, string>
+const historyFiles = typeof __WINDOWS_RELEASES__ === 'undefined' ? {} : __WINDOWS_RELEASES__
+const releases = Object.entries(historyFiles).map(([version, notes]) => ({ version, notes }))
+  .sort((a, b) => b.version.localeCompare(a.version, 'it', { numeric: true }))
+
+function ReleaseHistory() {
+  const [query, setQuery] = useState('')
+  const matches = releases.filter(({ version, notes }) => (version + ' ' + notes).toLowerCase().includes(query.trim().toLowerCase()))
+  return <details className="update-history">
+    <summary>Cronologia aggiornamenti ({releases.length})</summary>
+    <input type="search" aria-label="Cerca negli aggiornamenti" placeholder="Cerca versione o novità…" value={query} onChange={event => setQuery(event.target.value)} />
+    {!matches.length && <p>Nessun aggiornamento trovato.</p>}
+    {matches.map(({ version, notes }) => <details key={version}>
+      <summary>Lezionify {version}</summary>
+      <Suspense fallback={<p>Caricamento…</p>}><UpdateNotes skipHtml disallowedElements={['img', 'a']} unwrapDisallowed>{notes.replace(/^# .*\n/, '')}</UpdateNotes></Suspense>
+    </details>)}
+  </details>
+}
+
 export function AppUpdateSettings({ onClose }: { onClose: () => void }) {
   const updates = useAppUpdates()
   if (!updates.state) return null
@@ -237,5 +256,6 @@ export function AppUpdateSettings({ onClose }: { onClose: () => void }) {
     <h4>Aggiornamenti dell’app</h4>
     <p>Lezionify {updates.state.currentVersion} · {updates.state.phase === 'ready' ? 'Aggiornamento pronto' : updates.state.version ? `Disponibile ${updates.state.version}` : 'Controllo automatico ogni minuto'}</p>
     <button type="button" className="secondary-button" onClick={() => { onClose(); updates.open() }}>Versione, novità e aggiornamenti</button>
+    <ReleaseHistory />
   </section>
 }

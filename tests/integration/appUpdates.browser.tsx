@@ -98,6 +98,17 @@ async function run() {
   await act(async () => { root.render(<AppUpdates canRestart={false}><AppUpdateHomeBanner /><button>Archivio</button><AppUpdateSettings onClose={() => {}} /></AppUpdates>); await wait() })
   assert(!document.querySelector('[role="dialog"]'), 'Available update must not auto-open a blocking modal')
   assert(document.querySelector('.app-update-home-banner.is-available'), 'Quiet Home update banner missing')
+  const history = document.querySelector<HTMLDetailsElement>('.update-history')!
+  history.open = true
+  assert(history.querySelector(':scope > details > summary')?.textContent === 'Lezionify 0.10.0', 'Release order')
+  const search = history.querySelector('input')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'prima')
+    search.dispatchEvent(new Event('input', { bubbles: true }))
+    await wait()
+  })
+  assert(history.querySelectorAll('details').length === 1 && history.textContent?.includes('0.9.0'), 'Release search')
+  history.open = false
   assert(downloads === 0, 'Downloaded before consent')
   await click('Dopo')
   assert(!document.querySelector('.app-update-home-banner'), 'Dopo must snooze banner for today')

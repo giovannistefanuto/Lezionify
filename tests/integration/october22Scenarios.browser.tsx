@@ -53,6 +53,9 @@ export async function runOctober22Scenarios(root: Root, api: any) {
     check(sentLength === 'medium', 'Medium choice not sent')
     check(document.querySelector<HTMLTextAreaElement>('.qna-input-row textarea')!.value === 'Domanda sintetica', 'Failed send lost draft')
     check(document.querySelector('.qna-error')?.getAttribute('role') === 'alert', 'Errors not announced')
+    sentLength = ''
+    await click('Riprova')
+    check(sentLength === 'medium', 'Retry did not resend restored draft with selected length')
     check(document.querySelectorAll('[aria-label="Chiudi Q&A"]').length === 1, 'Duplicate Q&A close')
     await click('Torna alle discussioni')
     check(document.activeElement?.getAttribute('data-thread-id') === thread.id, 'Discussion focus not restored')

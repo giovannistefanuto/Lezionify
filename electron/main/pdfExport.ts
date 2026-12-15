@@ -255,11 +255,14 @@ export class PdfExportService {
         timer = setTimeout(
           () =>
             reject(
-              new Error(
+              new PdfSelectionError(
                 'La preparazione del PDF ha superato il tempo disponibile.'
               )
             ),
-          120_000
+          Math.min(900_000, 120_000 + (document.lectures.length - 1) * 25_000)
+        )
+        window!.webContents.once('render-process-gone', () =>
+          reject(new PdfSelectionError('Memoria o risorse insufficienti per il PDF. Prova a esportare meno lezioni per volta.'))
         )
         window!.once('closed', () =>
           reject(new Error('Esportazione PDF interrotta.'))

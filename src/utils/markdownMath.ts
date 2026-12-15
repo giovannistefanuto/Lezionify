@@ -47,7 +47,9 @@ export function normalizeDisplayMath(markdown: string): string {
       }
       if (inlineTicks || body.slice(i, i + 2) !== '$$' || body[i - 1] === '$' || body[i + 2] === '$') continue
       if (opening) {
-        if (markdown.slice(opening.offset + 2, offset + i).includes('\n')) {
+        const expression = markdown.slice(opening.offset + 2, offset + i)
+        // remark-math treats a same-line pair as inline, compressing tall fractions.
+        if (expression.includes('\n') || (expression.trim() && !body.slice(i + 2).trim())) {
           const afterOpen = opening.offset + 2
           if (!/^[ \t]*\r?\n/.test(markdown.slice(afterOpen))) insertions.push({ offset: afterOpen, text: opening.newline + opening.indent })
           if (body.slice(0, i).trim()) insertions.push({ offset: offset + i, text: opening.newline + opening.indent })

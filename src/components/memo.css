@@ -391,9 +391,11 @@
 .memo-image-gallery figcaption { display: flex; align-items: center; justify-content: space-between; font-size: .8rem; }
 .memo-view-buttons { flex-wrap: wrap; }
 
-.postit-todo .memo-image-gallery { margin-top: 12px; padding-top: 10px; }
-.postit-todo .memo-image-gallery h3 { font-size: .9rem; margin: 0 0 8px; }
-.postit-todo .memo-image-gallery p { display: none; }
-.postit-todo .memo-image-gallery > div { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 5px; }
-.postit-todo .memo-image-gallery figure { flex: 0 0 150px; }
-.postit-todo .memo-image-gallery img { height: 65px; }
+.postit-notes:has(.memo-image-gallery) .postit-textarea { min-height: 120px; }
+.capture-fields .memo-image-gallery { min-width: 0; margin-top: 8px; padding-top: 6px; }
+.memo-image-gallery h3 { font-size: .86rem; margin: 0 0 4px; }
+.memo-image-gallery p:not([role]) { display: none; }
+.capture-fields .memo-image-gallery > div { flex-wrap: nowrap; overflow-x: auto; gap: 5px; }
+.capture-fields .memo-image-gallery figure { flex: 0 0 clamp(48px, calc(20% - 4px), 74px); width: auto; padding: 3px; }
+.capture-fields .memo-image-gallery img { display: block; height: 32px; }
+.memo-image-gallery button { min-width: 24px; min-height: 24px; }

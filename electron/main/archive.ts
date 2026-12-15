@@ -1491,6 +1491,7 @@ export class ArchiveService {
       })
 
       const extractedInfo = await this.geminiService.extractCourseLogistics({
+        recordedAt: lecture.recordedAt,
         signal,
         keys: managedKeys,
         model: settings.model,
@@ -1657,7 +1658,7 @@ export class ArchiveService {
         if (!expected || !transcript) throw new Error('Dispensa o trascrizione vuota.')
         const keys = await this.getManagedKeys()
         if (!keys.length) throw new Error('Configura una chiave Gemini nelle Impostazioni.')
-        const notes = await this.geminiService.extractExamNotes({ keys, model: (await this.settingsService.getSettings()).model, transcript, courseCode: lecture.courseCode, signal })
+        const notes = await this.geminiService.extractExamNotes({ recordedAt: lecture.recordedAt, keys, model: (await this.settingsService.getSettings()).model, transcript, courseCode: lecture.courseCode, signal })
         if (signal.aborted) throw new Error('Estrazione annullata.')
         if (await this.storage.readTranscript(lecture.transcriptFileName) !== transcript) throw new Error('La trascrizione è cambiata. Riprova.')
         const markdown = notes ? expected.trimEnd() + '\n\n---\n\n' + notes : expected
