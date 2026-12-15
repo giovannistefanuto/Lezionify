@@ -2,6 +2,14 @@
 
 ## Stato attuale
 
+Windows 0.24.0 pubblicata e verificata il 15 dicembre 2026, commit dei binari
+`24ea97b2577395c45855affd8af88fb247eb485d`. `electron.vite.config.ts` incorpora
+le note numeriche in `docs/releases/` per la ricerca offline in `AppUpdates`.
+`gemini.ts` costruisce il calendario della lezione a partire da `recordedAt`.
+`PdfExportDocument` prepara le dispense in un portale React separato dal DOM
+visibile fino al completamento dei diagrammi. `markdownMath.ts` normalizza
+le formule isolate con doppi dollari anche su una sola riga.
+
 Windows 0.23.0 pubblicata e verificata il 14 dicembre (D-0706–D-0708),
 commit dei binari `8099ec1e84d91369e2e319facc20d8a2c857aae4`: `MemoImages` archivia PNG locali e prepara clipboard
 con Memo.txt e file numerati; `useQuickCapture` e `QuickCaptureOverlay` gestiscono

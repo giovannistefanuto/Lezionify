@@ -7856,3 +7856,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Stesso renderer e stampa locale. Nessuna modifica alle fonti. Le estrazioni segnalano anche conflitti espliciti tra giorno e data.
 - **Follow-up:** Ripetere il collaudo sul pacchetto di produzione.
 - **File coinvolti:** src/components/PdfExportDocument.tsx, electron/main/gemini.ts
+
+## D-0714 — Windows 0.24.0 pubblicata, installata e verificata
+
+- **Data:** 2026-12-15
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata v0.24.0 su 24ea97b2577395c45855affd8af88fb247eb485d con i tre asset verificati e manifesto anonimo identico. Aggiornamento locale autorizzato dalla 0.23.0 dopo backup integrale verificato SHA-256.
+- **Motivazione:** Completati tutti i controlli release-20261215-122458 inclusi 1134 test unitari, integrazioni Electron, copia nativa e PDF.
+- **Impatto:** Installer 353394868 byte SHA-256 2832c0968ebab06b0c9415401b168747e92d9074bd654b71537a65c8aa51897c. ASAR installato identico, AuditShell superato, profilo invariato prima del riavvio e app avviata. Le istruzioni Gemini si applicano alle nuove estrazioni.
+- **Follow-up:** Installer senza firma Authenticode. SmartScreen su installazione pulita e NVDA non verificati.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.24.0.md, DECISIONI.md

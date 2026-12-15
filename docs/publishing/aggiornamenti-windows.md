@@ -1,5 +1,25 @@
 # Aggiornamenti Windows
 
+## Windows 0.24.0 — 15 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.24.0)
+con [note della versione](../releases/0.24.0.md) e commit dei binari
+`24ea97b2577395c45855affd8af88fb247eb485d` presente su `origin/main`.
+La cronologia è consultabile offline in Impostazioni → Avvisi e App.
+Le nuove estrazioni Gemini ricevono il calendario della registrazione.
+Nessuna riscrittura retroattiva del riepilogo. Vedi D-0710–D-0713.
+
+Preparazione completa `release-20261215-122458` superata in tutti e cinque i passaggi.
+1.134 test unitari in 111 file, integrazioni Electron, prove di copia e incolla
+di Memo, riavvio di Sessione, raccolte e PDF. Nei tentativi iniziali gli appunti
+di Windows erano occupati. Ripetuto il ciclo completo dopo il ripristino
+dell’accesso. Verificati contenuto NSIS, installer, blockmap e manifesto pubblico.
+Setup di 353394868 byte con SHA-256
+`2832c0968ebab06b0c9415401b168747e92d9074bd654b71537a65c8aa51897c`.
+Authenticode NotSigned. Upgrade da 0.23.0 verificato su Windows con backup,
+controllo del profilo prima del riavvio, confronto ASAR, AuditShell e avvio.
+SmartScreen su installazione pulita e NVDA non collaudati.
+
 ## Windows 0.23.0 — 14 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.23.0),
