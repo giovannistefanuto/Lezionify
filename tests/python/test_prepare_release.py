@@ -22,7 +22,7 @@ class PrepareReleaseTests(unittest.TestCase):
             with patch.object(release, '__file__', str(root / 'tools/prepare_release.py')), \
                     patch.object(sys, 'argv', ['prepare_release.py']), \
                     patch.object(release, 'fingerprint', return_value='same'), \
-                    patch.object(release, 'backup_previous'), \
+                    patch.object(release, 'backup_previous', side_effect=lambda _, target: target), \
                     patch.object(release, 'commands', return_value=plan):
                 with self.assertRaises(ValueError):
                     release.main()
@@ -71,15 +71,15 @@ class PrepareReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'dist').mkdir()
-            (root / 'package.json').write_text('{"version":"2"}')
-            (root / 'dist/latest.yml').write_text('version: 1\n')
-            for name in ('Lezionify-Setup-1.exe', 'Lezionify-Setup-1.exe.blockmap'):
+            (root / 'package.json').write_text('{"version":"2.0.0"}')
+            (root / 'dist/latest.yml').write_text('version: 1.0.0\n')
+            for name in ('Lezionify-Setup-1.0.0.exe', 'Lezionify-Setup-1.0.0.exe.blockmap'):
                 (root / 'dist' / name).write_bytes(b'synthetic')
             target = root / 'backup'
             release.backup_previous(root, target)
             self.assertEqual(len(json.loads((target / 'backup.json').read_text())['files']), 3)
-            self.assertEqual((target / 'Lezionify-Setup-1.exe').read_bytes(), b'synthetic')
-            (root / 'package.json').write_text('{"version":"1"}')
+            self.assertEqual((target / 'Lezionify-Setup-1.0.0.exe').read_bytes(), b'synthetic')
+            (root / 'package.json').write_text('{"version":"1.0.0"}')
             with self.assertRaises(ValueError):
                 release.backup_previous(root, root / 'another')
             self.assertFalse((root / 'another').exists())

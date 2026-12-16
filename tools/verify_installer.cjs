@@ -113,7 +113,7 @@ async function main() {
   const saved = JSON.parse(fs.readFileSync(path.join(backup, 'backup.json'), 'utf8'))
   for (const item of saved.files) assert.equal(await hash(path.join(backup, item.name)), item.sha256, 'Backup mismatch: ' + item.name)
   const result = { verifiedBuildFiles, setupBytes: fs.statSync(setup).size, setupSha256: await hash(setup), manifestSha512: sha512, backupFilesVerified: saved.files.length, runtimeVerified: true, noPrivateArtifacts: true, featuresVerified: true }
-  fs.writeFileSync(path.join(backup, 'verification.json'), JSON.stringify(result, null, 2) + '\n')
+  if (!process.argv.includes('--report-only')) fs.writeFileSync(path.join(backup, 'verification.json'), JSON.stringify(result, null, 2) + '\n')
   console.log(JSON.stringify(result, null, 2))
 }
 main().catch(error => { console.error('Installer verification failed: ' + error.message); process.exitCode = 1 })

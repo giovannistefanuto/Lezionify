@@ -35,6 +35,32 @@ class ReleaseSkillTests(unittest.TestCase):
         self.tool.find = lambda: copy.deepcopy(self.remote)
         self.tool.request = self.request
 
+    def test_retention_cli_requires_successful_public_verification(self):
+        import sys
+        import contextlib
+        import io
+        sys.path.insert(0, str(ROOT / 'tools'))
+        self.tool.repo = 'giovannistefanuto/Lezionify'
+        argv = ['helper', 'verify', '--root', str(self.tool.root), '--repo', self.tool.repo]
+        with patch.object(sys, 'argv', argv), patch.object(MODULE, 'Release', return_value=self.tool), \
+             patch('release_retention.after_verified') as cleanup, \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            with patch.object(self.tool, 'run', side_effect=MODULE.ReleaseError('verification failed')):
+                self.assertEqual(MODULE.main(), 1)
+            cleanup.assert_not_called()
+            self.tool.verified_setup = 'abc'
+            self.tool.verified_source = 'a' * 40
+            cleanup.return_value = {'state': 'completed'}
+            with patch.object(self.tool, 'run', return_value={'public': True}):
+                self.assertEqual(MODULE.main(), 0)
+                cleanup.assert_called_once_with(self.tool.root, self.tool.version, 'a' * 40, 'abc')
+                cleanup.side_effect = OSError('busy')
+                self.assertEqual(MODULE.main(), 0)
+                cleanup.reset_mock()
+                argv[1] = 'publish'
+                self.assertEqual(MODULE.main(), 0)
+                cleanup.assert_not_called()
+
     def asset(self, name):
         return {'name':name,'size':12,'digest':'sha256:abc','state':'uploaded',
                 'browser_download_url':'https://github.com/example/app/releases/download/v0.2.3/'+name}

@@ -177,6 +177,8 @@ class Release:
             manifest = next(a for a in release['assets'] if a['name'] == 'latest.yml')
             content = self.request(manifest['browser_download_url'], public=True, raw=True)
             require(content == (self.root / 'dist/latest.yml').read_bytes(), 'Manifesto pubblico differente.')
+            self.verified_source = expected
+            self.verified_setup = assets[self.names[0]]['digest'].removeprefix('sha256:')
             return {'url': release['html_url'], 'public': True, 'assetsVerified': self.names, 'publicManifestIdentical': True}
         head = self.pushed_head(source_commit) if source_commit else self.pushed_head()
         self.authenticate()
@@ -218,7 +220,18 @@ def main():
     parser.add_argument('--source-commit', help='SHA del setup già verificato, solo per resume/publish dopo modifiche a helper, test o documentazione.')
     args = parser.parse_args()
     try:
-        print(json.dumps(Release(args.root, args.repo).run(args.action, args.source_commit), ensure_ascii=False))
+        tool = Release(args.root, args.repo)
+        result = tool.run(args.action, args.source_commit)
+        if args.action == 'verify' and tool.repo.lower() == 'giovannistefanuto/lezionify':
+            # Publication is already confirmed. A local housekeeping failure
+            # must never invite a second publish or change the remote release.
+            try:
+                sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+                from release_retention import after_verified
+                result['retention'] = after_verified(tool.root, tool.version, tool.verified_source, tool.verified_setup)
+            except Exception as error:
+                result['retention'] = {'state': 'incomplete', 'reason': type(error).__name__}
+        print(json.dumps(result, ensure_ascii=False))
         return 0
     except ReleaseError as error:
         print(str(error), file=sys.stderr)

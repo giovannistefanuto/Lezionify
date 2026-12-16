@@ -177,6 +177,15 @@ e SHA256 degli asset uguali ai file locali.
 
 ## 6. Pubblicazione e conferma
 
+La preparazione locale riusa i backup identici. La verifica pubblica finale
+esegue automaticamente la pulizia prudente descritta in
+`docs/publishing/aggiornamenti-windows.md`, sezione Conservazione automatica
+degli installer Windows. Esegui `verify` dal checkout principale pulito prima
+del commit documentale. Controlla il campo `retention` e riferisci i byte
+rimossi e gli eventuali impedimenti separatamente dalla pubblicazione.
+Un problema locale non richiede una nuova pubblicazione. Non cancellare
+manualmente varianti escluse. Per l’anteprima usa `python tools/release_retention.py`.
+
 Con pubblicazione già autorizzata, procedi senza una nuova conferma:
 
 ```powershell

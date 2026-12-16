@@ -1237,3 +1237,14 @@ Test dedicati in `studyHistory.test.ts`, `studyHistoryArchive.test.ts` e
 `studyHistoryScenarios.browser.tsx`; misura sintetica in
 `tools/benchmark_study_history.cjs`. Uso, contratti, recupero e limiti:
 [cronologia e stima](docs/product/cronologia-stima-2026-11-09.md).
+
+## Conservazione degli installer Windows
+
+`tools/prepare_release.py` riusa il backup della versione precedente quando
+i tre file sono identici e registra la provenienza del nuovo setup.
+`tools/release_retention.py` gestisce anteprima, esclusioni, blocco tra
+processi e rimozione delle sole coppie duplicate al termine di
+`skills/lezionify-release/scripts/github_release.py verify`.
+Regole e rapporti sono descritti in
+[Conservazione automatica degli installer Windows](docs/publishing/aggiornamenti-windows.md#conservazione-automatica-degli-installer-windows).
+I test isolati sono in `tests/python/test_release_retention.py`.

@@ -7867,3 +7867,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Installer 353394868 byte SHA-256 2832c0968ebab06b0c9415401b168747e92d9074bd654b71537a65c8aa51897c. ASAR installato identico, AuditShell superato, profilo invariato prima del riavvio e app avviata. Le istruzioni Gemini si applicano alle nuove estrazioni.
 - **Follow-up:** Installer senza firma Authenticode. SmartScreen su installazione pulita e NVDA non verificati.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.24.0.md, DECISIONI.md
+
+## D-0716 — Riuso dei backup e pulizia dopo verifica pubblica
+
+- **Data:** 2026-12-16
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Riutilizzare i backup identici durante la preparazione e rimuovere dopo verifica pubblica solo coppie installer e blockmap con copia locale verificata, conservando le tre versioni recenti in dist e almeno una copia per build. Registro locale e anteprima senza modifiche.
+- **Motivazione:** Tentativi ripetuti moltiplicavano i backup. Le vecchie build omonime possono avere funzionalità differenti, perciò nome e numero non bastano.
+- **Impatto:** Pulizia vincolata al checkout principale, commit, esito della preparazione e SHA-256. Nessuna cancellazione in caso di preparazione fallita. Esclusi profili personali, codice, worktree, modelli e dipendenze. Nessuna modifica ai binari applicativi.
+- **Follow-up:** Controllare retention.json al termine della prima release successiva. Le versioni storiche 0.1.0 rimangono escluse.
+- **File coinvolti:** tools/release_retention.py, tools/prepare_release.py, tools/verify_installer.cjs, skills/lezionify-release/scripts/github_release.py, skills/lezionify-release/SKILL.md, tests/python/test_release_retention.py, tests/python/test_release_skill.py, tests/python/test_prepare_release.py, docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md

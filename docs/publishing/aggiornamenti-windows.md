@@ -615,6 +615,62 @@ il connettore GitHub: se il repository diventa
 privato, predisporre un feed pubblico separato o progettare autenticazione utente,
 senza incorporare un PAT condiviso.
 
+## Conservazione automatica degli installer Windows
+
+Il flusso locale protegge i dati del profilo e conserva una copia locale
+di ogni build distinta. Non occorre lanciare una pulizia manuale.
+
+1. `npm run release:local` verifica il manifesto corrente e i tre file del
+   backup precedente. Riusa la cartella se i tre SHA-256 coincidono. In tal
+   caso il risultato della verifica del nuovo installer rimane nel log del
+   tentativo, senza sovrascrivere il vecchio `verification.json`. Prima del
+   packaging ricontrolla i file e si ferma se esistono già i binari di
+   destinazione. Non sostituire una build omonima senza averla identificata.
+2. Dopo pubblicazione eseguire il consueto `github_release.py verify` della
+   skill. Solo dopo la conferma di release pubblica, tag, digest e manifesto
+   parte la pulizia del PC. Servono un ultimo rapporto completo di
+   preparazione con versione e hash del setup corrispondenti, checkout
+   principale pulito su main e HEAD coincidente con il commit dei binari.
+   Il controllo va quindi eseguito prima del commit documentale finale.
+   Il workflow che produce soltanto una bozza su GitHub non interviene sul PC.
+3. Il rapporto `local-artifacts/release-<data-ora>/retention.json` registra
+   byte rimossi, copie mantenute, versioni protette e operazioni saltate.
+   Il giornale `retention-*.jsonl` conserva il dettaglio in caso di interruzione.
+   Se lo stato della pulizia indica un problema, controllare il rapporto e
+   la copia mantenuta. La pubblicazione già confermata rimane valida.
+   Una seconda verifica dopo un rapporto concluso non ripete la pulizia.
+
+Per vedere un piano senza modificare i file, eseguire dalla radice:
+
+```powershell
+python tools/release_retention.py
+```
+
+L’anteprima considera il manifesto locale attuale. Le condizioni della
+pubblicazione vengono valutate solo nell’esecuzione automatica. Per tenere
+ferma una versione aggiungere un file `KEEP` nella cartella del backup prima
+di avviare la release. `dist/KEEP` sospende l’intera pulizia.
+
+### Limiti della selezione
+
+- Sono candidati solo il setup NSIS e la relativa blockmap in `dist` o in
+  `local-artifacts/installer-backups/AAAAMMGG-HHMMSS`. Niente rimozioni
+  ricorsive. Manifesti, log e rapporti restano consultabili. Per ripetere
+  un controllo storico usare la copia indicata dal campo `keep`.
+- Sono ammessi solo tag Windows numerici già integrati in main e precedenti
+  alla release verificata. In `dist` restano sempre la release corrente e
+  le due precedenti disponibili nella cronologia. Tra i backup completi
+  viene mantenuto il più recente. Si confrontano i byte tramite SHA-256,
+  compreso il manifesto quando si confrontano due backup. File discordanti,
+  protezioni, metadati mancanti, link o percorsi non riconosciuti comportano
+  l’esclusione. I nomi uguali non provano che due binari siano identici.
+- Non rientrano nella selezione profili e backup personali, sorgenti,
+  dipendenze, worktree, Android, versioni portatili, modelli, file di recupero,
+  ambienti di prova e cartelle di lavoro della release. Le varianti 0.1.0
+  precedenti alla convenzione di versionamento sono esplicitamente escluse.
+  La 0.2.5 locale per il widget Android (D-0564 e D-0565) è priva di tag.
+  La release 0.5.0 ha una copia di lavoro separata che va conservata.
+
 ## Profili di preparazione locale
 
 Il comando `npm run release:local -- --dry-run` mostra il piano senza creare

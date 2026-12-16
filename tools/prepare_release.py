@@ -10,6 +10,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_retention as retention
+
 
 UI_FILES = {'src/styles.css', 'src/qna.css', 'src/components/QnaImagePreview.tsx'}
 
@@ -72,26 +75,42 @@ def commands(profile, backup):
     ]
 
 
+def check_target(root):
+    upcoming = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
+    for name in retention.names(upcoming)[:2]:
+        if os.path.lexists(root / 'dist' / name):
+            raise ValueError('Binari di destinazione già presenti. Verificare la build prima di proseguire.')
+    return upcoming
+
+
 def backup_previous(root, destination):
-    # Read previous version from the existing feed, before packaging replaces it.
-    lines = (root / 'dist/latest.yml').read_text(encoding='utf-8').splitlines()
-    version = next(line.split(':', 1)[1].strip().strip('\"\'') for line in lines if line.startswith('version:'))
-    if version == json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']:
-        raise ValueError('Il feed locale ha gia la versione da costruire: conserva gli asset e verifica lo stato prima di ricostruire.')
-    names = [f'Lezionify-Setup-{version}.exe', f'Lezionify-Setup-{version}.exe.blockmap', 'latest.yml']
-    for name in names:
-        if not (root / 'dist' / name).is_file():
-            raise ValueError(f'Backup sorgente mancante: {name}')
-    destination.mkdir(parents=True, exist_ok=False)
+    dist = root / 'dist'
+    if not retention.safe(root, dist / 'latest.yml'):
+        raise ValueError('Manifesto locale mancante o collegato')
+    version = retention.manifest_version(dist / 'latest.yml')
+    upcoming = check_target(root)
+    if tuple(map(int, version.split('.'))) >= tuple(map(int, upcoming.split('.'))):
+        raise ValueError('Il feed locale non è precedente alla nuova release. Verificare gli asset.')
+    names = retention.names(version)
+    if not all(retention.safe(root, dist / name) for name in names):
+        raise ValueError('Backup sorgente incompleto o collegato')
+    hashes = tuple(retention.digest(dist / name) for name in names)
+    previous = retention.reusable(root, version, hashes)
+    if previous:
+        return previous
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if not retention.safe(root, destination.parent, True):
+        raise ValueError('Percorso backup non sicuro')
+    destination.mkdir(exist_ok=False)
     entries = []
-    for name in names:
-        source, target = root / 'dist' / name, destination / name
-        shutil.copy2(source, target)
-        sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
-        if sha(source) != sha(target):
+    for name, sha in zip(names, hashes):
+        target = destination / name
+        shutil.copy2(dist / name, target)
+        if retention.digest(target) != sha:
             raise ValueError(f'Backup non corrispondente: {name}')
-        entries.append({'name': name, 'sha256': sha(target)})
+        entries.append({'name': name, 'sha256': sha})
     (destination / 'backup.json').write_text(json.dumps({'files': entries}, indent=2), encoding='utf-8')
+    return destination
 
 
 def main():
@@ -111,9 +130,19 @@ def main():
     print(json.dumps({'profile': args.profile, 'base': args.base, 'changed': scope, 'commands': plan}, indent=2), flush=True)
     if args.dry_run:
         return
+    with retention.release_lock(root):
+        prepare(root, args, scope, directory, backup, plan)
+
+
+def prepare(root, args, scope, directory, backup, plan):
     directory.mkdir(parents=True, exist_ok=False)
     before = fingerprint(root)
-    backup_previous(root, backup)
+    saved = backup_previous(root, backup)
+    if saved != backup:
+        print(f'Backup identico già verificato: {saved.name}', flush=True)
+        backup = saved
+        plan = commands(args.profile, backup)
+        plan[-1].append('--report-only')
     report = {'profile': args.profile, 'base': args.base, 'changed': scope,
               'checksNotRun': ['Python', 'Node benchmarks', 'updater', 'other Electron scenarios', 'collections', 'PDF export', 'RAG retrieval'] if args.profile == 'ui' else [],
               'sourceFingerprint': before, 'backup': str(backup), 'steps': [], 'complete': False}
@@ -121,6 +150,18 @@ def main():
         for index, command in enumerate(plan):
             if fingerprint(root) != before:
                 raise ValueError('Sorgenti cambiati durante la preparazione: interrompere e ricollaudare.')
+            if 'electron-builder' in command:
+                check_target(root)
+                # The gate can take minutes. Refuse to overwrite a changed feed
+                # or continue with a backup modified while checks were running.
+                prior = retention.manifest_version(backup / 'latest.yml')
+                recorded = json.loads((backup / 'backup.json').read_text(encoding='utf-8'))['files']
+                hashes = {item['name']: item['sha256'] for item in recorded}
+                for name in retention.names(prior):
+                    if (not retention.safe(root, backup / name) or not retention.safe(root, root / 'dist' / name)
+                            or retention.digest(backup / name) != hashes.get(name)
+                            or retention.digest(root / 'dist' / name) != hashes.get(name)):
+                        raise ValueError('Backup o feed modificati durante il collaudo.')
             executable = shutil.which(command[0] + '.cmd' if os.name == 'nt' and command[0] == 'npm' else command[0])
             if not executable:
                 raise ValueError(f'Eseguibile mancante: {command[0]}')
@@ -134,6 +175,9 @@ def main():
                 raise ValueError(f'Passaggio fallito, vedere {log}. Nessuna pubblicazione eseguita.')
         if fingerprint(root) != before:
             raise ValueError('Sorgenti cambiati durante la verifica finale.')
+        version = json.loads((root / 'package.json').read_text(encoding='utf-8'))['version']
+        report['releaseVersion'] = version
+        report['setupSha256'] = retention.digest(root / 'dist' / retention.names(version)[0])
         report['complete'] = True
     finally:
         (directory / 'report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
