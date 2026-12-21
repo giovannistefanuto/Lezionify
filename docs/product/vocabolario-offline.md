@@ -34,8 +34,8 @@ contiene solo i modelli. Se mancano, il vocabolario offre un collegamento alla
 sezione corretta, senza avviare download da solo. La bozza resta disponibile
 quando torni dalle Impostazioni e lo stato dei modelli viene ricontrollato.
 
-Formule delimitate in LaTeX, codice tra backtick e URL restano invariati;
-il testo attorno viene tradotto sul PC. La qualità dei termini tecnici non è
+Formule delimitate in LaTeX, codice tra backtick, espressioni matematiche/codice come `f(x)`, `Q(s, a)`, `TD(0)`, `policy[state]` e URL restano invariati;
+il testo attorno viene tradotto sul PC. Il vocabolario include anche un glossario tecnico CS/ML/RL locale (`shared/technicalGlossary.ts`) unito ai dizionari EN ↔ IT senza alterare i file FreeDict/WikDict. La qualità dei termini tecnici nelle frasi libere non è
 sempre affidabile: è una traduzione, non una revisione o una spiegazione.
 
 ## Dizionari, dati e licenze

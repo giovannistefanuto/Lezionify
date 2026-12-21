@@ -70,7 +70,7 @@ body {
   margin: 0;
   min-width: 900px;
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg-app);
   color: var(--text-main);
   transition:
@@ -4806,6 +4806,7 @@ h2 {
 .qna-image-library { width: 100%; padding: 8px; }
 .qna-image-library ul { max-height: 320px; overflow: auto; padding: 12px; }
 .qna-image-library-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Keep body out of the scroll chain so sticky navigation stays anchored to the viewport. */
 /* Lock background document scroll whenever any sheet, overlay, dialog, or drawer is open above the page. */
 html:has(
   dialog[open],
@@ -4821,20 +4822,7 @@ html:has(
   .focus-mode-overlay,
   .detail-drawer
 ),
-body:has(
-  dialog[open],
-  [role="dialog"],
-  [role="alertdialog"],
-  .modal-overlay,
-  .modal-backdrop,
-  .quick-capture-backdrop,
-  .home-pause-backdrop,
-  .music-backdrop,
-  .course-chat-overlay,
-  .pdf-export-overlay,
-  .focus-mode-overlay,
-  .detail-drawer
-) {
+body:has(.focus-mode-overlay, .detail-drawer) {
   overflow: hidden !important;
   overscroll-behavior: none;
 }

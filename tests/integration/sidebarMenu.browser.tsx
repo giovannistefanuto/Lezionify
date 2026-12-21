@@ -29,6 +29,30 @@ export async function runSidebarMenuScenario(root: Root) {
       theme="light" onToggleTheme={() => {}} onOpenCourseManagement={() => {}} />
     <div style={{ height: 2500 }} aria-hidden="true" />
   </div>))
+  window.scrollTo(0, 270)
+  if (window.scrollY < 250) throw new Error('Sidebar fixture must scroll')
+  const failures: string[] = []
+  for (const name of ['repetition-overlay', 'quick-capture-backdrop']) {
+    const overlay = document.createElement('div')
+    overlay.className = name
+    overlay.setAttribute('role', 'dialog')
+    document.body.append(overlay)
+    const rect = document.querySelector('.sidebar')!.getBoundingClientRect()
+    if (rect.top !== 0 || rect.bottom < innerHeight - 1) failures.push(name + ' top=' + rect.top)
+    overlay.remove()
+  }
+  window.scrollTo(0, 0)
+  const key = 'lezionify:music-source:v1'
+  const saved = localStorage.getItem(key)
+  localStorage.setItem(key, 'youtube')
+  await act(async () => document.querySelector<HTMLButtonElement>('.music-launch-button')!.click())
+  await act(async () => document.querySelector<HTMLButtonElement>('.youtube-collection-card')!.click())
+  if (!document.querySelector('.music-dialog') || navigations !== 1) failures.push('music closed or navigated')
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+  if (saved === null) localStorage.removeItem(key)
+  else localStorage.setItem(key, saved)
+  navigations = 0
+  if (failures.length) throw new Error(failures.join(', '))
   const pause = document.querySelector<HTMLButtonElement>('.home-pause-button')!
   const session = document.querySelector('.session-sidebar-button')!
   const usbBtn = document.querySelector<HTMLButtonElement>('[aria-label="Apri registratore USB"]')!

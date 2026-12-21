@@ -97,6 +97,32 @@ it('limita il contratto IPC e non interpreta mai input come un percorso o URL', 
   for (const direction of ['../ita-eng', null, 'https://example.test']) await expect(service.lookup('search', direction)).rejects.toThrow('non valida')
   expect((await service.lookup('../../settings.json', 'en-it')).entries).toEqual([])
 })
+it('il glossario tecnico CS/ML/RL copre overfitting e termini RL con rilevamento automatico offline', async () => {
+  const fetch = vi.fn(() => { throw new Error('Network disabled') })
+  vi.stubGlobal('fetch', fetch)
+  const service = new LocalDictionaryService(resolve('public/dictionaries'))
+  for (const [word, direction, expected] of [
+    ['overfitting', 'en-it', 'sovraadattamento'],
+    ['sovraadattamento', 'it-en', 'overfitting'],
+    ['underfitting', 'en-it', 'sottoadattamento'],
+    ['backpropagation', 'en-it', 'retropropagazione'],
+    ['hyperparameters', 'en-it', 'iperparametro'],
+    ['dropout', 'en-it', 'dropout (regolarizzazione)'],
+    ['embedding', 'en-it', 'embedding (rappresentazione vettoriale)'],
+    ['deadlock', 'en-it', 'stallo (deadlock)']
+  ] as const) {
+    const [en, it] = await Promise.all([service.lookup(word, 'en-it'), service.lookup(word, 'it-en')])
+    expect(detectDictionaryDirection(en, it), word).toBe(direction)
+    const active = direction === 'en-it' ? en : it
+    const translations = active.entries.flatMap(item => item.senses.flatMap(sense => sense.translations))
+    expect(translations, word).toContain(expected)
+  }
+  const policy = await service.lookup('policy', 'en-it')
+  expect(policy.entries.some(item => item.pronunciation === 'glossario tecnico')).toBe(true)
+  expect(policy.entries.flatMap(item => item.senses.flatMap(sense => sense.translations))).toContain('politica (policy)')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 it('consente un nuovo tentativo dopo un errore locale senza esporre percorsi o ricerche', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'lezionify-dictionary-'))
   try {

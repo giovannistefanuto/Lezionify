@@ -209,7 +209,9 @@ export function Sidebar({
 
   return (
     <aside className={`sidebar ${isCollapsed ? 'is-collapsed' : ''}`} onClickCapture={event => {
-      const target = event.target instanceof Element ? event.target.closest('button') : null
+      // React also captures clicks from dialogs portalled outside the sidebar.
+      if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return
+      const target = event.target.closest('button')
       if (target && !target.matches('.sidebar-collapse-btn, .theme-toggle-btn, [aria-label="Apri Memo"]')) { announceMenuNavigation(); onNavigate?.() }
     }}>
       {/* Expanded Sidebar Header */}

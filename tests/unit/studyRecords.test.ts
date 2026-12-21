@@ -13,10 +13,14 @@ describe('record di studio dal calendario locale', () => {
     totals.set('2026-11-19', 599)
     expect(studyRecords(totals, '2026-11-20').currentStreakDays).toBe(1)
   })
-  it('usa settimane lunedì-domenica e giorni consecutivi durante il cambio ora', () => {
+  it('usa sette giorni mobili e giorni consecutivi durante il cambio ora', () => {
     const result = studyRecords(new Map([['2026-10-24',600], ['2026-10-25',600], ['2026-10-26',601]]), '2026-10-26')
     expect(result.currentStreakDays).toBe(3)
-    expect(result.records.bestWeek).toEqual({ date: '2026-10-19', seconds: 1200 })
+    expect(result.records.bestWeek).toEqual({ date: '2026-10-20', seconds: 1801 })
+  })
+  it('conta dal mercoledì al martedì ed esclude il mercoledì successivo', () => {
+    const totals = new Map([['2026-12-23', 500], ['2026-12-29', 700], ['2026-12-30', 499]])
+    expect(studyRecords(totals, '2026-12-30').records.bestWeek).toEqual({ date: '2026-12-23', seconds: 1200 })
   })
   it('interrompe la serie nei giorni mancanti e mantiene la prima data in parità', () => {
     const result = studyRecords(new Map([['2026-11-01',600], ['2026-11-03',600]]), '2026-11-04')

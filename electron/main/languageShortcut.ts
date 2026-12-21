@@ -1,6 +1,6 @@
 import type { WebContents } from 'electron'
 
-/** Deliver the app shortcut before Chromium's fullscreen focus/navigation defaults. */
+/** Deliver the app shortcut before Chromium's focus/navigation defaults during lecture reading. */
 export function installLanguageShortcut(contents: WebContents) {
   let active = false
   const listener = (event: Electron.Event, input: Electron.Input) => {

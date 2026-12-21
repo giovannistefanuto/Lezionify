@@ -9,7 +9,7 @@ export function validatePhrase(text: unknown, direction: unknown): asserts text 
 
 // Translate prose only: protected material is never replaced with model-generated placeholders.
 export function phraseSegments(text: string): { text: string; protected: boolean }[] {
-  const pattern = /```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|https?:\/\/[^\s<>]+/g
+  const pattern = /```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|https?:\/\/[^\s<>]+|\b(?:[A-Za-z]|TD|MC|DP|ReLU|argmax|argmin|softmax|log|exp|sin|cos|min|max)\([^()\n]{1,40}\)|\b[A-Za-z][A-Za-z0-9_]*\[[^\]\n]{1,32}\]/g
   const segments: { text: string; protected: boolean }[] = []
   let cursor = 0
   for (const match of text.matchAll(pattern)) {

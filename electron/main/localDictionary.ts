@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { DictionaryIndex, type DictionaryData, type DictionaryLookupDirection, type DictionaryResult } from '../../shared/dictionary'
+import { technicalGlossaryEntries } from '../../shared/technicalGlossary'
 
 /** The only inputs are query/direction; callers cannot supply paths or URLs. */
 export class LocalDictionaryService {
@@ -13,7 +14,11 @@ export class LocalDictionaryService {
     let index = this.indexes.get(direction)
     if (!index) {
       const file = direction === 'it-it' ? 'ita-ita.json.gz' : direction === 'en-it' ? 'eng-ita.json' : 'ita-eng.json'
-      index = readFile(join(this.directory, file)).then(raw => new DictionaryIndex(JSON.parse((direction === 'it-it' ? gunzipSync(raw) : raw).toString('utf8')) as DictionaryData))
+      index = readFile(join(this.directory, file)).then(raw => {
+        const data = JSON.parse((direction === 'it-it' ? gunzipSync(raw) : raw).toString('utf8')) as DictionaryData
+        const entries = direction === 'it-it' ? data.entries : [...data.entries, ...technicalGlossaryEntries(direction)]
+        return new DictionaryIndex({ ...data, entries })
+      })
       this.indexes.set(direction, index)
     }
     try { return (await index).lookup(input, direction) }

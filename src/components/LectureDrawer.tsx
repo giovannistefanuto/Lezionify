@@ -416,7 +416,7 @@ export function LectureDrawer({
 
   useEffect(() => {
     if (!selectedLecture || (!isFullScreen && activeTab !== 'markdown')) return
-    void window.archive.setLanguageShortcutActive?.(isFullScreen).catch(() => {})
+    void window.archive.setLanguageShortcutActive?.(true).catch(() => {})
     const trace = (stage: string, event: KeyboardEvent, outcome?: string) => {
       if (!window.archive.languageShortcutDiagnosticsEnabled || !(event.ctrlKey || event.metaKey) ||
         (event.key.toLowerCase() !== 'l' && event.code !== 'KeyL')) return

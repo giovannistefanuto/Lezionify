@@ -15,6 +15,13 @@ it('conserva formule codice URL e spazi senza placeholder traducibili', () => {
   expect(() => validatePhrase('hello', '../../')).toThrow()
 })
 
+it('protegge anche chiamate matematiche e indicizzazioni come f(x), Q(s, a), TD(0) e policy[state] senza toccare parentesi di prosa', () => {
+  const text = 'Se x > 0, restituire f(x); usa Q(s, a), O(n log n), TD(0) e policy[state] (esempio normale).'
+  const segments = phraseSegments(text)
+  expect(segments.map(item => item.text).join('')).toBe(text)
+  expect(segments.filter(item => item.protected).map(item => item.text)).toEqual(['f(x)', 'Q(s, a)', 'O(n log n)', 'TD(0)', 'policy[state]'])
+})
+
 it('nessun download implicito e installazione fallita recuperabile senza frasi nella rete', async () => {
   const root = await mkdtemp(join(tmpdir(), 'lezionify-offline-'))
   const requests: string[] = []

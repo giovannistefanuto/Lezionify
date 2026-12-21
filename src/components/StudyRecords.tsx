@@ -16,7 +16,7 @@ export function StudyRecords({ analytics }: { analytics: StudyAnalytics | null }
     <div className="chart-card-header"><h3 id="study-records-title">I tuoi record</h3><span className="chart-legend">Dallo storico disponibile · corsi attivi</span></div>
     <dl className="study-records-grid">
       <div><dt>Giorno migliore</dt><dd>{records?.bestDay ? duration(records.bestDay.seconds) : '—'}</dd><small>{records?.bestDay ? dateLabel(records.bestDay.date) : 'Nessuno studio registrato'}</small></div>
-      <div><dt>Settimana migliore</dt><dd>{records?.bestWeek ? duration(records.bestWeek.seconds) : '—'}</dd><small>{records?.bestWeek ? `${dateLabel(records.bestWeek.date)} – ${dateLabel(addCalendarDays(records.bestWeek.date, 6))}` : 'Da lunedì a domenica'}</small></div>
+      <div><dt>Settimana migliore</dt><dd>{records?.bestWeek ? duration(records.bestWeek.seconds) : '—'}</dd><small>{records?.bestWeek ? `${dateLabel(records.bestWeek.date)} – ${dateLabel(addCalendarDays(records.bestWeek.date, 6))}` : '7 giorni consecutivi'}</small></div>
       <div><dt>Concentrazione consecutiva</dt><dd>{records?.longestFocusSeconds != null ? duration(records.longestFocusSeconds) : '—'}</dd><small>Solo intervalli osservati, senza pause. Sessioni rettificate escluse.</small></div>
       <div><dt>Serie migliore</dt><dd>{records?.bestStreak ? `${records.bestStreak.days} ${records.bestStreak.days === 1 ? 'giorno' : 'giorni'}` : '—'}</dd><small>{records?.bestStreak ? `${dateLabel(records.bestStreak.start)} – ${dateLabel(records.bestStreak.end)}` : 'Almeno 10 minuti al giorno'}</small></div>
     </dl>

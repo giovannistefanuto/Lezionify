@@ -32,7 +32,7 @@ soltanto dopo implementazione e verifiche pertinenti.
 
 | Ordine e stato | Attività | Voce | Difficoltà stimata e motivo |
 | --- | --- | --- | --- |
-| 22. [ ] | Collaudi residui del traduttore offline | 7 | Media: prove tecniche, formule/codice e glossario; funzione base già integrata. |
+| 22. [x] | Collaudi residui del traduttore offline | 7 | Completata il 16 dicembre (0.25.0): glossario tecnico CS/ML/RL locale, protezione espressioni `f(x)`/`policy[state]`, 10 traduzioni WASM reali senza rete e test unitari/integrazione. |
 | 27. [ ] | Anticipazione automatica Mermaid → iPad → nota Notability corrente | 63 | Riattivata il 12 novembre: soglie 5 minuti/10 secondi, PNG iCloud e registro implementati; prova finale sulla nota personale ancora aperta. |
 | 30. [ ] | Completare transizioni canzone → canzone / canzone → suono | 38 | Alta e vincolata ai player: dissolvenze offline già implementate, limiti D-0370. |
 | 36. [ ] | RAG: valutare le risposte complete sulle fonti reali | 90 | Medio/alta: giudizi annotati, budget AI tracciato e prove ripetute. |
@@ -147,7 +147,9 @@ direzione/rilevamento lingua e qualità delle frasi. Nessuna correzione avviata.
 - [x] **Parole e locuzioni:** funzione già implementata secondo D-0250 e D-0251, con Ctrl+T e dizionari locali inglese ↔ italiano.
 - [x] **Frasi libere:** Mozilla/Bergamot EN ↔ IT integrato e collaudato; download esplicito dei modelli, nessun fallback online (D-0307/D-0308).
 - [x] Recuperare il lavoro precedente e confrontare motori locali con piloti sintetici sul PC dell'utente.
-- [ ] Ampliare le prove tecniche, verificare protezione di formule/codice e glossario, poi collaudare integrazione e installer.
+- [x] Ampliare le prove tecniche, verificare protezione di formule/codice e glossario, poi collaudare integrazione e installer.
+
+Completamento del 16 dicembre 2026 (0.25.0): aggiunto glossario tecnico locale CS/ML/RL in `shared/technicalGlossary.ts` (inclusi `overfitting` ↔ `sovraadattamento`, `policy`, `reward`, `backpropagation`, `dropout`, `embedding`, `deadlock` con riconoscimento automatico EN/IT), estesa la protezione in `shared/offlineTranslation.ts` a espressioni come `f(x)`, `Q(s, a)`, `O(n log n)`, `TD(0)` e `policy[state]` senza toccare le parentesi di prosa, ed eseguite 10 traduzioni WASM offline reali con `tools/check_translation_technical.cjs` (zero rete).
 
 Chiarimento del 13 ottobre: **solo traduzione, senza spiegazioni**. Disponibile
 la [ricerca con tre piloti locali e piano di integrazione](../research/traduzione-frasi-offline-2026-10-13.md):
@@ -748,6 +750,7 @@ Il precedente problema del cerchio con Ctrl non dimostra la causa del mancato
 cambio lingua con Ctrl+L. La successiva autorizzazione porta al percorso nativo in Full Focus, cattura
 DOM, supporto KeyL e filtro dei soli dialoghi visibili, con collaudi Electron.
 Il sintomo personale non è stato riprodotto: verifica ancora aperta.
+Aggiornamento del 16 dicembre 2026 (0.25.0): intercettazione nativa Electron `before-input-event` estesa anche alla lettura ordinaria della dispensa (`LectureDrawer.tsx`), oltre che a Full Focus; `--language-shortcut-only` verificato verde. Resta aperta la sola conferma personale sull'episodio storico della cornice gialla.
 [Ricerca, implementazione e limiti della 0.4.0](../quality/studio-connessioni-2026-11-20.md).
 
 - [ ] Riprodurre e indagare la segnalazione «Ctrl+L va a selezionare la schermata ma non cambia la lingua».

@@ -2,6 +2,15 @@
 
 ## Stato attuale
 
+Windows 0.25.0 (16 dicembre 2026): `shared/technicalGlossary.ts` e
+`LocalDictionaryService` integrano un glossario tecnico locale CS/ML/RL nei
+dizionari EN ↔ IT senza alterare i file FreeDict/WikDict e con rilevamento
+automatico della direzione (voce 7). `shared/offlineTranslation.ts` estende la
+protezione alle espressioni matematiche e indicizzazioni non delimitate come
+`f(x)`, `Q(s, a)`, `O(n log n)`, `TD(0)` e `policy[state]`. `LectureDrawer.tsx`
+attiva l'intercettazione nativa `before-input-event` di `Ctrl+L` anche nella
+lettura ordinaria della dispensa (voce 33).
+
 Windows 0.24.0 pubblicata e verificata il 15 dicembre 2026, commit dei binari
 `24ea97b2577395c45855affd8af88fb247eb485d`. `electron.vite.config.ts` incorpora
 le note numeriche in `docs/releases/` per la ricerca offline in `AppUpdates`.

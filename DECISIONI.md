@@ -7868,6 +7868,17 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Follow-up:** Installer senza firma Authenticode. SmartScreen su installazione pulita e NVDA non verificati.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md, docs/releases/0.24.0.md, DECISIONI.md
 
+## D-0715 — Glossario tecnico offline, protezione espressioni e Ctrl+L nativo in vista ordinaria
+
+- **Data:** 2026-12-16
+- **Stato:** accettata
+- **Area:** traduttore-e-shortcut
+- **Decisione:** Integrare un glossario tecnico locale CS/ML/RL in shared/technicalGlossary.ts unito a runtime da LocalDictionaryService nei soli dizionari EN/IT senza alterare i JSON FreeDict/WikDict. Estendere phraseSegments in shared/offlineTranslation.ts per proteggere espressioni matematiche e indicizzazioni come f(x), Q(s, a), O(n log n), TD(0) e policy[state]. Attivare l intercettazione nativa Electron di Ctrl+L anche nella lettura ordinaria della dispensa in LectureDrawer.tsx.
+- **Motivazione:** Completare la voce 7 risolvendo i termini tecnici mancanti come overfitting con riconoscimento automatico EN/IT e proteggendo espressioni matematiche non delimitate da LaTeX; rafforzare la voce 33 portando la stessa protezione nativa Ctrl+L di Full Focus anche alla vista ordinaria.
+- **Impatto:** Nessuna nuova dipendenza, nessuna migrazione dati, nessuna chiamata AI o di rete. I dizionari FreeDict/WikDict conservano licenza e checksum invariati. Voci 131, 134 e 33 mantengono i rispettivi confini di verifica personale/dati reali.
+- **Follow-up:** Gate completo e release Windows 0.25.0; verificare su uso reale eventuali nuovi termini tecnici da aggiungere al glossario.
+- **File coinvolti:** shared/technicalGlossary.ts, electron/main/localDictionary.ts, shared/offlineTranslation.ts, src/components/DictionaryOverlay.tsx, src/components/LectureDrawer.tsx, electron/main/languageShortcut.ts, tests/unit/dictionary.test.ts, tests/unit/offlineTranslation.test.ts, tools/check_translation_technical.cjs, docs/releases/0.25.0.md
+
 ## D-0716 — Riuso dei backup e pulizia dopo verifica pubblica
 
 - **Data:** 2026-12-16
@@ -7878,3 +7889,25 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Pulizia vincolata al checkout principale, commit, esito della preparazione e SHA-256. Nessuna cancellazione in caso di preparazione fallita. Esclusi profili personali, codice, worktree, modelli e dipendenze. Nessuna modifica ai binari applicativi.
 - **Follow-up:** Controllare retention.json al termine della prima release successiva. Le versioni storiche 0.1.0 rimangono escluse.
 - **File coinvolti:** tools/release_retention.py, tools/prepare_release.py, tools/verify_installer.cjs, skills/lezionify-release/scripts/github_release.py, skills/lezionify-release/SKILL.md, tests/python/test_release_retention.py, tests/python/test_release_skill.py, tests/python/test_prepare_release.py, docs/publishing/aggiornamenti-windows.md, STRUTTURA_PROGETTO.md
+
+## D-0717 — Barra stabile e comandi di Musica
+
+- **Data:** 2026-12-21
+- **Stato:** accettata
+- **Area:** interfaccia
+- **Decisione:** Bloccare lo scorrimento alla radice durante i dialoghi e limitare la navigazione ai pulsanti realmente contenuti nella barra.
+- **Motivazione:** Il body spostava la barra sticky e React propagava i clic dei portali alla navigazione.
+- **Impatto:** Ripasso e Memo conservano la barra e Musica resta aperta.
+- **Follow-up:** Test Electron dopo scorrimento e selezione raccolta.
+- **File coinvolti:** src/styles.css, src/components/Sidebar.tsx, tests/integration/sidebarMenu.browser.tsx
+
+## D-0718 — Record su sette giorni mobili
+
+- **Data:** 2026-12-21
+- **Stato:** accettata
+- **Area:** statistiche
+- **Decisione:** Sommare sette date locali consecutive terminando a ogni giorno positivo, con precedenza al primo massimo.
+- **Motivazione:** Includere periodi a cavallo del lunedì.
+- **Impatto:** Ricalcolo da storico senza migrazioni.
+- **Follow-up:** Verificare il cambio ora e il confine di otto giorni.
+- **File coinvolti:** shared/studyRecords.ts, src/components/StudyRecords.tsx, tests/unit/studyRecords.test.ts
