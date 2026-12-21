@@ -1,5 +1,20 @@
 # Aggiornamenti Windows
 
+## Windows 0.25.0 — 21 dicembre 2026
+
+[Release stabile verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.25.0)
+con [note](../releases/0.25.0.md) e commit `3b00256c4840b9c88b2d551c50fc0801e06979ab`.
+Preparazione completa `release-20261221-191258`, 1.137 test unitari in 111 file,
+scenari Electron di navigazione, Musica, Memo e riavvio, controlli PDF e NSIS.
+Setup di 353399102 byte, SHA-256
+`feca8faf67be5bb0eded4853e0b699b42755b20c95cb0551da3f8f269685f829`.
+Ripresa della stessa bozza dopo interruzione, tre asset verificati e manifesto
+pubblico identico. Upgrade da 0.24.0 con backup, confronto del profilo prima
+del riavvio, ASAR identico, AuditShell e finestra avviata.
+Firma NotSigned. Servizi musicali simulati, nessuna prova con account esterni.
+Interazione manuale dopo installazione, Windows temporaneo, UAC e SmartScreen
+non collaudati.
+
 ## Windows 0.24.0 — 15 dicembre 2026
 
 [Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.24.0)

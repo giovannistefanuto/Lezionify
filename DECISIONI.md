@@ -7911,3 +7911,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Ricalcolo da storico senza migrazioni.
 - **Follow-up:** Verificare il cambio ora e il confine di otto giorni.
 - **File coinvolti:** shared/studyRecords.ts, src/components/StudyRecords.tsx, tests/unit/studyRecords.test.ts
+
+## D-0719 — Pubblicazione e installazione Windows 0.25.0
+
+- **Data:** 2026-12-21
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.25.0 dal commit 3b00256c4840b9c88b2d551c50fc0801e06979ab con SHA256 feca8faf67be5bb0eded4853e0b699b42755b20c95cb0551da3f8f269685f829.
+- **Motivazione:** Distribuire le correzioni della barra e di Musica, il record mobile e il glossario offline dopo il gate completo.
+- **Impatto:** Upgrade 0.24.0 verificato con backup, confronto del profilo, ASAR, menu Start e avvio. Tre file e manifesto pubblico verificati.
+- **Follow-up:** Installer non firmato. Servizi musicali esterni simulati, interazioni sul profilo installato non collaudate.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/releases/0.25.0.md
