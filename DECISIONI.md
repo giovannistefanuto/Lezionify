@@ -7933,3 +7933,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Nessuna nuova dipendenza, nessuna migrazione dati, nessuna chiamata AI o di rete. Verifica visiva indipendente su modello diverso (Gemini Carbon High) superata con 0 difetti residui su 7 scenari.
 - **Follow-up:** Gate completo, release Windows 0.26.0 e installazione locale autorizzata.
 - **File coinvolti:** shared/archive.ts, electron/main/archive.ts, src/utils/studyTrendChart.ts, src/components/StudyTrendChart.tsx, src/components/studyTrendChart.css, src/components/Dashboard.tsx, src/components/StudyDayTimeline.tsx, tests/unit/studyTrendChart.test.ts, tests/unit/studyStatistics.test.ts, tests/integration/studyTrendScenarios.browser.tsx, tests/integration/hookRegression.browser.tsx, tools/run_hook_regressions.cjs, docs/releases/0.26.0.md, STRUTTURA_PROGETTO.md
+
+## D-0721 — Windows 0.26.0 pubblicata, verificata e installata localmente
+
+- **Data:** 2026-12-23
+- **Stato:** accettata
+- **Area:** release
+- **Decisione:** Pubblicata v0.26.0 su 09725e5e7ca951eaecba0aa8b5c1651438765980 con i tre asset verificati, manifesto pubblico identico e pulizia automatica completata (353651689 byte rimossi). Eseguito upgrade locale autorizzato dalla 0.25.0 alla 0.26.0 con backup JSON profilo, verifica ASAR identico, AuditShell e riavvio app.
+- **Motivazione:** Completati tutti i cinque passaggi di release-20261223-131521 inclusi 1143 test unitari in 112 file, 69 Python, 55 Node, suite Electron completa (timeout alzato a 240s per i 29 scenari) e visual QA indipendente.
+- **Impatto:** Setup 353407895 byte SHA-256 dde1bcccef90871e1e00daf346e0882cb3195b290f4021c69f15af6d456d2f8e. ASAR installato identico (b8d1fd67850eadd315358dc8a1d1743041d7116784b5044d378229fb9adaf365), 15 file JSON profilo invariati prima del riavvio, AuditShell passato e app avviata.
+- **Follow-up:** Installer NotSigned; Windows temporaneo pulito, UAC, SmartScreen e NVDA non collaudati.
+- **File coinvolti:** docs/publishing/aggiornamenti-windows.md, DECISIONI.md

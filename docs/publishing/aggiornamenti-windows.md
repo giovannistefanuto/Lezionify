@@ -1,5 +1,45 @@
 # Aggiornamenti Windows
 
+## Windows 0.26.0 — 23 dicembre 2026
+
+[Release pubblica stabile e verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.26.0)
+con [note](../releases/0.26.0.md) e commit dei binari
+`09725e5e7ca951eaecba0aa8b5c1651438765980` presente su `origin/main`.
+Nuovo grafico a linea **Andamento dello studio** in cima ad *Approfondimenti,
+Grafici e Storico* (`StudyTrendChart`, `studyTrendChart.ts`,
+`dailyCourseHistory` opzionale), con intervalli 30 gg/2m/3m/6m/Tutto, medie
+mobili 1/3/5/10 gg con traccia giornaliera di sfondo, scala Y sul picco, filtro
+per corso attivo, click-to-inspect verso *La mia giornata* e preferenze in sola
+memoria di sessione (default 30 gg + 3 gg a ogni riavvio).
+
+Preparazione completa `release-20261223-131521`: tutti e cinque i passaggi
+verdi, impronta sorgenti
+`3316b0add95e3ba795537ffa19548035914ba518b8bee7d3806a2f6072ee44e1`, 1.143 test
+unitari in 112 file, 69 Python, 55 Node, inventario, typecheck, lint, periodi
+Android, avvisi nativi, retrieval RAG, updater, iPad, suite React/Electron con
+riavvio (inclusi nuovi scenari `studyTrendScenarios.browser.tsx` e revisione
+visiva indipendente su 7 screenshot), raccolte, Sessione compilata e PDF reali.
+Build unica e compressione invariata; backup identico riutilizzato
+`local-artifacts/installer-backups/20261223-130154`.
+
+| Asset | Byte | SHA256 |
+| --- | ---: | --- |
+| `Lezionify-Setup-0.26.0.exe` | 353407895 | `dde1bcccef90871e1e00daf346e0882cb3195b290f4021c69f15af6d456d2f8e` |
+| `Lezionify-Setup-0.26.0.exe.blockmap` | 361988 | `bc2090b74c7b5226ac1f65a18df0f948b53884bc04dc3ae9bcc38f5563c42730` |
+| `latest.yml` | 2370 | `26817f7580fdb2b486f6b0e200e1f43e1f0f44b67c94386907b5f839a01f03d4` |
+
+Tre asset `uploaded` verificati tramite API GitHub, release stabile `latest`,
+manifesto pubblico anonimo identico (`publicManifestIdentical=true`) e pulizia
+automatica completata (`353.651.689` byte rimossi, 7 versioni protette, 0 coppie
+saltate, rapporto `local-artifacts/release-20261223-131521/retention.json`).
+Aggiornamento locale autorizzato su questo PC dalla 0.25.0 alla 0.26.0 dopo
+backup dei 15 JSON del profilo (`local-artifacts/profile-backups/pre-0.26.0-20261223-134342`),
+ASAR installato identico (`b8d1fd67850eadd315358dc8a1d1743041d7116784b5044d378229fb9adaf365`),
+profilo invariato prima del riavvio (`mismatches=0`), `AuditShell` passato e
+applicazione avviata.
+Firma effettiva `NotSigned`. Upgrade su Windows temporaneo pulito, UAC,
+SmartScreen e screen reader NVDA non collaudati.
+
 ## Windows 0.25.0 — 21 dicembre 2026
 
 [Release stabile verificata](https://github.com/giovannistefanuto/Lezionify/releases/tag/v0.25.0)
