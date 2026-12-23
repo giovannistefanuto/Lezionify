@@ -2,6 +2,20 @@
 
 ## Stato attuale
 
+Windows 0.26.0 (23 dicembre 2026): aggiunto il grafico a linea interattivo
+**Andamento dello studio** in `src/components/StudyTrendChart.tsx`
+(`studyTrendChart.css`) e la logica pura in `src/utils/studyTrendChart.ts`,
+integrato in cima ad *Approfondimenti, Grafici e Storico* in `Dashboard.tsx`
+e collegato al click a `StudyDayTimeline.tsx` (inclusa sincronizzazione del
+filtro corso e rispetto di `prefers-reduced-motion`). `shared/archive.ts` ed
+`electron/main/archive.ts` espongono `dailyCourseHistory` (opzionale,
+retrocompatibile, filtrato sui corsi attivi). Supporta intervalli `30 gg`,
+`2 mesi`, `3 mesi`, `6 mesi`, `Tutto`, medie mobili `1/3/5/10 gg` con traccia
+giornaliera di sfondo, scala Y dinamica sul picco e preferenze solo in memoria
+di sessione (default `30 gg` + `3 gg` a ogni riavvio). Collaudi in
+`tests/unit/studyTrendChart.test.ts` e
+`tests/integration/studyTrendScenarios.browser.tsx` (`--study-trend-only`).
+
 Windows 0.25.0 (16 dicembre 2026): `shared/technicalGlossary.ts` e
 `LocalDictionaryService` integrano un glossario tecnico locale CS/ML/RL nei
 dizionari EN ↔ IT senza alterare i file FreeDict/WikDict e con rilevamento

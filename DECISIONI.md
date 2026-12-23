@@ -7922,3 +7922,14 @@ Non modificare manualmente la sezione `Registro`: aggiungi le nuove decisioni es
 - **Impatto:** Upgrade 0.24.0 verificato con backup, confronto del profilo, ASAR, menu Start e avvio. Tre file e manifesto pubblico verificati.
 - **Follow-up:** Installer non firmato. Servizi musicali esterni simulati, interazioni sul profilo installato non collaudate.
 - **File coinvolti:** docs/publishing/aggiornamenti-windows.md, docs/releases/0.25.0.md
+
+## D-0720 — Grafico storico andamento studio con medie mobili e filtro corso
+
+- **Data:** 2026-12-23
+- **Stato:** accettata
+- **Area:** statistiche-ui
+- **Decisione:** Aggiungere StudyTrendChart in cima ad Approfondimenti, Grafici e Storico con asse X continuo giornaliero, asse Y scalato sul picco visibile, intervalli 30 gg/2m/3m/6m/Tutto, medie mobili trailing 1/3/5/10 gg (con traccia giornaliera di sfondo per N>1), filtro per corso attivo tramite dailyCourseHistory opzionale, tooltip interattivo con click-to-inspect verso StudyDayTimeline e preferenze solo in memoria di sessione (default 30 gg + 3 gg a ogni riavvio).
+- **Motivazione:** Permettere di osservare il trend plurimensile dello studio integrato coerentemente nel tema e nei dati locali di Lezionify senza dipendenze esterne, mantenendo retrocompatibilita su StudyAnalytics.
+- **Impatto:** Nessuna nuova dipendenza, nessuna migrazione dati, nessuna chiamata AI o di rete. Verifica visiva indipendente su modello diverso (Gemini Carbon High) superata con 0 difetti residui su 7 scenari.
+- **Follow-up:** Gate completo, release Windows 0.26.0 e installazione locale autorizzata.
+- **File coinvolti:** shared/archive.ts, electron/main/archive.ts, src/utils/studyTrendChart.ts, src/components/StudyTrendChart.tsx, src/components/studyTrendChart.css, src/components/Dashboard.tsx, src/components/StudyDayTimeline.tsx, tests/unit/studyTrendChart.test.ts, tests/unit/studyStatistics.test.ts, tests/integration/studyTrendScenarios.browser.tsx, tests/integration/hookRegression.browser.tsx, tools/run_hook_regressions.cjs, docs/releases/0.26.0.md, STRUTTURA_PROGETTO.md

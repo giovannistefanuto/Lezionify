@@ -21,11 +21,21 @@ function compact(segments: StudySegment[]) {
   }
   return result
 }
-export function StudyDayTimeline({ courses = [], refreshToken = 0 }: { courses?: string[]; refreshToken?: number }) {
+export function StudyDayTimeline({ courses = [], refreshToken = 0, externalDate = null }: { courses?: string[]; refreshToken?: number; externalDate?: { date: string; courseCode?: string | null; nonce: number } | null }) {
   const [boundary, setBoundary] = useState(() => localStorage.getItem('study-day-boundary') || '13:00')
   useEffect(() => { const update = () => setBoundary(localStorage.getItem('study-day-boundary') || '13:00'); window.addEventListener('study-day-boundary-change', update); return () => window.removeEventListener('study-day-boundary-change', update) }, [])
   const [date, setDate] = useState(formatLocalCalendarDate)
   const [course, setCourse] = useState<string | undefined>()
+  const sectionRef = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!externalDate?.date) return
+    setDate(externalDate.date)
+    if (externalDate.courseCode !== undefined) {
+      setCourse(externalDate.courseCode ?? undefined)
+    }
+    const instant = document.hidden || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    sectionRef.current?.scrollIntoView({ behavior: instant ? 'instant' : 'smooth', block: 'nearest' })
+  }, [externalDate?.date, externalDate?.courseCode, externalDate?.nonce])
   const [source, setSource] = useState<StudyProvenance | undefined>()
   const [allHours, setAllHours] = useState(false)
   const [day, setDay] = useState<StudyDay | null>(null)
@@ -73,7 +83,7 @@ export function StudyDayTimeline({ courses = [], refreshToken = 0 }: { courses?:
   const splitTotals = useMemo(() => calculateStudyPeriods(day, date, boundary), [day, date, boundary])
   const creditLabel = (c: StudyCredit) => `${sources[c.provenance]}${c.quality === 'declared' ? ' · orario dichiarato' : c.quality === 'estimated' ? ' · orario stimato' : ''}`
   if (!window.archive.getStudyDay) return null
-  return <section className="study-day" aria-labelledby="study-day-title">
+  return <section ref={sectionRef} className="study-day" aria-labelledby="study-day-title">
     <header className="study-day-header"><div><p className="study-day-eyebrow">CRONOLOGIA LOCALE</p><h3 id="study-day-title">La mia giornata</h3><p>Studio, strumenti e interruzioni, con la loro provenienza.</p></div>
       <div className="study-day-date"><button type="button" aria-label="Giorno precedente" onClick={()=>shiftDay(-1)}>‹</button>
         <label>Giorno<input type="date" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value)}} /></label>

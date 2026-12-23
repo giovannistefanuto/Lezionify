@@ -105,6 +105,9 @@ describe('Statistiche dei corsi attivi e media per lezione', () => {
     expect(analytics.todaySeconds).toBe(3600)
     expect(analytics.todayByCourse).toEqual({ A: 3600 })
     expect(analytics.dailyHistory).toEqual([{ date: formatLocalCalendarDate(), totalSeconds: 3600 }])
+    expect(analytics.dailyCourseHistory).toEqual({
+      A: [{ date: formatLocalCalendarDate(), totalSeconds: 3600 }]
+    })
     expect(
       analytics.weekDays.reduce((sum, day) => sum + day.totalSeconds, 0)
     ).toBe(3600)

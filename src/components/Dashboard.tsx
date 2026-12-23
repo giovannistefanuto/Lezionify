@@ -1,5 +1,6 @@
 import { formatExamPace, futureExamLectures } from '../utils/examPace'
 import { StudyHistoryOverview } from './StudyHistoryOverview'
+import { StudyTrendChart } from './StudyTrendChart'
 import { StudyRecords } from './StudyRecords'
 import { StudyDayTimeline } from './StudyDayTimeline'
 import { StudyTimeRemovalDialog } from './StudyTimeRemovalDialog'
@@ -149,6 +150,11 @@ export function Dashboard({
   const [manualDate, setManualDate] = useState(formatLocalCalendarDate())
   const [manualStart, setManualStart] = useState('')
   const [timelineRevision, setTimelineRevision] = useState(0)
+  const [selectedTimelineDate, setSelectedTimelineDate] = useState<{
+    date: string
+    courseCode?: string | null
+    nonce: number
+  } | null>(null)
   const [isSavingManualTime, setIsSavingManualTime] = useState(false)
   const [manualTimeError, setManualTimeError] = useState<string | null>(null)
   const manualCourseTouchedRef = React.useRef(false)
@@ -354,6 +360,29 @@ export function Dashboard({
     }
   }
 
+
+  const courseColors = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(settings.courses ?? {}).map(([code, def]) => [code, def?.color])
+      ),
+    [settings.courses]
+  )
+
+  const handleSelectTrendDay = useCallback(
+    (date: string, courseCode: string | null) => {
+      const timelineCourse =
+        courseCode === 'Senza corso' || courseCode === 'NON ASSEGNATO'
+          ? ''
+          : courseCode
+      setSelectedTimelineDate((previous) => ({
+        date,
+        courseCode: timelineCourse,
+        nonce: (previous?.nonce ?? 0) + 1
+      }))
+    },
+    []
+  )
 
   return (
     <>
@@ -883,6 +912,19 @@ export function Dashboard({
             </div>
           </div>
 
+          <StudyTrendChart
+            analytics={analytics}
+            courses={courseStats.map((c) => c.courseCode)}
+            archivedCourseCodes={archivedCourseCodes ?? settings.archivedCourseCodes}
+            courseColors={courseColors}
+            today={examToday}
+            onSelectDay={
+              typeof window.archive?.getStudyDay === 'function'
+                ? handleSelectTrendDay
+                : undefined
+            }
+          />
+
           <div className="study-charts-grid">
             <StudyHistoryOverview history={analytics?.dailyHistory} />
 
@@ -931,7 +973,11 @@ export function Dashboard({
           </div>
           <div style={{ marginTop: 16 }}><StudyHistoryOverview history={analytics?.dailyHistory} view="averages" /></div>
           <StudyRecords analytics={analytics} />
-          <StudyDayTimeline courses={courseStats.map(c=>c.courseCode)} refreshToken={timelineRevision} />
+          <StudyDayTimeline
+            courses={courseStats.map((c) => c.courseCode)}
+            refreshToken={timelineRevision}
+            externalDate={selectedTimelineDate}
+          />
         </div>
 
       </section>

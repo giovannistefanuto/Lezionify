@@ -3275,6 +3275,20 @@ export class ArchiveService {
       averageStudySeconds: average.count > 0 ? Math.round(average.seconds / average.count) : null
     })).sort((a, b) => a.courseCode.localeCompare(b.courseCode))
 
+    const courseDates = new Map<string, Array<{ date: string; totalSeconds: number }>>()
+    for (const [date, byCourse] of coursesByDate) {
+      for (const [courseCode, seconds] of Object.entries(byCourse)) {
+        if (seconds <= 0) continue
+        const entries = courseDates.get(courseCode) ?? []
+        entries.push({ date, totalSeconds: seconds })
+        courseDates.set(courseCode, entries)
+      }
+    }
+    const dailyCourseHistory: Record<string, Array<{ date: string; totalSeconds: number }>> = {}
+    for (const [courseCode, entries] of courseDates) {
+      dailyCourseHistory[courseCode] = entries.sort((a, b) => a.date.localeCompare(b.date))
+    }
+
     return {
       courseLectureAverages,
       sourceBreakdown: {
@@ -3285,6 +3299,7 @@ export class ArchiveService {
       todayByCourse,
       weekDays,
       dailyHistory: [...totalsByDate].map(([date, totalSeconds]) => ({ date, totalSeconds })).sort((a, b) => a.date.localeCompare(b.date)),
+      dailyCourseHistory,
       weekAvgDailySeconds,
       monthAvgDailySeconds,
       totalSemesterSeconds,

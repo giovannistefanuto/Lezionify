@@ -1,5 +1,6 @@
 import { runMemoImagesScenarios } from './memoImagesScenarios.browser'
 import { runStudyGoalsScenarios } from './studyGoalsScenarios.browser'
+import { runStudyTrendScenarios } from './studyTrendScenarios.browser'
 import { runProductAuditScenarios } from './productAuditScenarios.browser'
 import { runDecember4Scenarios } from './december4Scenarios.browser'
 import { runNovember27Scenarios } from './november27Scenarios.browser'
@@ -396,6 +397,11 @@ async function run() {
   if (new URLSearchParams(location.search).has('studyGoalsOnly')) {
     await runStudyGoalsScenarios(root, api)
     require('electron').ipcRenderer.send('done', 'PASS: offline layout, translator top layer, study goals and completion')
+    return
+  }
+  if (new URLSearchParams(location.search).has('studyTrendOnly')) {
+    await runStudyTrendScenarios(root, api)
+    require('electron').ipcRenderer.send('done', 'PASS: study trend chart ranges, moving averages, session persistence, course filter, click-to-inspect and responsive layout')
     return
   }
   if (new URLSearchParams(location.search).has('productAuditOnly')) {
@@ -2074,6 +2080,7 @@ flowchart TD
   await runDecember4Scenarios(root, api)
   await runMemoImagesScenarios(root, api)
   await runStudyGoalsScenarios(root, api)
+  await runStudyTrendScenarios(root, api)
   await runProductAuditScenarios(root, api)
   await runNovember20Scenarios(root, api)
   await runLanguageShortcutScenarios(root)
