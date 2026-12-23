@@ -60,6 +60,7 @@ Non richiedono una voce: correzioni puramente tipografiche, formattazione senza 
 - Conserva sempre l'audio originale e la trascrizione grezza: il materiale generato dall'AI e' una derivazione, non la fonte primaria.
 - Mantieni `IDEA_INIZIALE.md` come punto di partenza storico. Le scelte successive vanno in `DECISIONI.md`; aggiorna `STRUTTURA_PROGETTO.md` quando cambia la struttura reale del repository.
 - Prima di aggiungere una dipendenza, verifica se risolve un bisogno concreto e registra la scelta.
+- **Revisione indipendente su modello diverso (codice e UI/UX):** per ogni modifica non banale, delega la revisione del codice (`code-review`: Standards e Spec) e, quando cambia l'interfaccia, la verifica visiva sugli screenshot reali (chiaro/scuro, finestra stretta, zoom e stati interattivi pertinenti) a subagenti a contesto pulito su un **modello diverso** da quello che ha scritto il codice; correggi i difetti emersi e ricontrolla prima di chiudere o pubblicare. Se l'ambiente offre un solo modello, usa comunque subagenti a contesto pulito e dichiara il limite.
 
 ## Push automatico dopo la rigenerazione dell'installer generale
 

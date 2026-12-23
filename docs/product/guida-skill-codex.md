@@ -308,8 +308,7 @@ esamina due aspetti separati:
 - **Spec:** corrispondenza con la richiesta originale, inclusi comportamenti
   mancanti, parziali, errati o aggiunti senza necessità.
 
-Le due analisi vengono affidate a subagenti distinti, quando gli strumenti lo
-consentono. Una valutazione positiva su un asse non annulla i problemi sull'altro.
+Le due analisi vengono affidate a subagenti distinti su un **modello diverso** da quello autore (quando l'ambiente permette di sceglierlo; altrimenti a contesto pulito dichiarando il limite). Una valutazione positiva su un asse non annulla i problemi sull'altro.
 
 ### Cosa fornire
 
@@ -662,7 +661,9 @@ pacchetto Electron e alle dipendenze dell'app:
 - `frontend-design`: implementazione e rifinitura di componenti e schermate.
   Per Lezionify privilegiare leggibilità, ergonomia durante lo studio,
   componenti esistenti e prestazioni. Verificare il risultato in Electron,
-  comprese finestre strette, zoom e stati vuoti, caricamento ed errore pertinenti.
+  comprese finestre strette, zoom e stati vuoti, caricamento ed errore pertinenti,
+  sottoponendo gli screenshot reali alla revisione visiva indipendente su modello
+  diverso prevista da `AGENTS.md`.
 - `product-design-audit`: revisione di un flusso con schermate attuali e rilievi
   legati a passaggi osservati. Adatta a Focus, Q&A, Memo e impostazioni.
   Le immagini da sole non dimostrano la piena accessibilità.

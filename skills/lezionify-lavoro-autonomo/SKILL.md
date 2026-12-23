@@ -58,9 +58,11 @@ disponibili, annunciandole prima dell'uso. Per un bug usa `diagnosing-bugs`;
 per UI e flussi scegli il supporto di design necessario. Istruzioni e test
 proporzionati alla modifica evitano una pipeline di skill fine a sé stessa.
 
-Implementa, esegui i test pertinenti e correggi le regressioni. Per cambiamenti
-visivi verifica l'interfaccia funzionante negli stati interessati. Conserva le
-fonti originali e usa dati sintetici nei collaudi; le chiamate AI con dati
+Implementa, esegui i test pertinenti e correggi le regressioni. Prima di
+preparare la release, completa la revisione indipendente su modello diverso
+prevista da `AGENTS.md` (codice e, per cambiamenti visivi, screenshot reali
+degli stati interessati), risolvendo i difetti emersi. Conserva le fonti
+originali e usa dati sintetici nei collaudi; le chiamate AI con dati
 personali o costi richiedono l'autorizzazione prevista dal progetto.
 Registra le decisioni tramite `tools/append_decision.py` e aggiorna i documenti
 coinvolti. Segna una voce completata solo dopo implementazione e verifica:
